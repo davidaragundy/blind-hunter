@@ -1,6 +1,6 @@
 # Credits
 
-- **Hands and shotgun:** ["FPS Arms remington (shotgun)"](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by Cransh on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Arms by bumstrum, Remington 870 by tris09. Changed: sleeves toned down, textures packed and compressed.
+- **Hands and shotgun:** ["FPS Arms remington (shotgun)"](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by Cransh on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Arms by bumstrum, Remington 870 by tris09. Changed: gloves and skin recoloured, arms rounded off, textures packed and compressed.
 - **Walls, floors, wood and furniture:** scans from [Poly Haven](https://polyhaven.com), CC0.
 - **The dead man and how he moves:** Zombie Male and Zombie Animation Pack from Fab, Fab Standard License. They may ship inside the game but never on their own, so the file is not in this repository. Do not take it out of a published build or use it anywhere else.
 - **Sounds and voices:** made for this game with ElevenLabs (elevenlabs.io), except the recordings below.

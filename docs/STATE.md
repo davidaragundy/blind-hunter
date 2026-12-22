@@ -12,6 +12,7 @@ Handoff notes, 22 December 2026. The README explains the files, controls and how
 - The three enemies (`src/game/enemy.ts`): crawler, Pa with his shovel, and the mimic, all looked at in every pose. Without an enemy model every place still works, only empty.
 - The basement story (`src/levels/basement.ts`): find Nora, throw the breaker, come back past the mimic and Pa, hold out 68 s for the lift, ride up. The lift waits above you instead of coming down on your head.
 - Sound finds its way round corners on its own coarse grid with a cache (`waft` in `level.ts`). Before, it took a sixth of a computer's time in the basement.
+- Gun and hands (`src/game/arms.ts`): the bought takes move the fingers, springs add sway, kick and weight. The gun cants to show the port, the bolt drags the empty out and it is thrown, then lands in the world as a real thing. Timings: slide back .44 s, home .595 s; sounds and shell hang on those.
 
 ## Still to do
 - David has not judged the basement, the 3D sound or the new effects. Nobody has run it on a real iPhone; the cloud machine draws in software, so it cannot measure frame rate.
