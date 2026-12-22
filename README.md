@@ -24,7 +24,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `src/engine/` | `view` picture and quality levels, `audio` positioned sound, `physics` Rapier, `nav` ways to walk, `anim` blended clips, `input`, `assets` |
 | `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you and the gun, `enemy`, `ragdoll`, `door`, `fx` |
 | `src/levels/` | one file per place: its sounds, what comes next, and its story as a list of steps (`src/game/stage.ts` has the words for it) |
-| `src/ui/` | menus, touch controls, styles |
+| `src/ui/` | menus, the crosshair (`sight`), touch controls, styles |
 | `src/settings.ts` | what the player chose |
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
@@ -56,5 +56,7 @@ A story must also work when `s.spawn` returns null, because the zombie is not in
 - Metres. In code, x and z are the floor and y is up. In level scripts, x and y are the floor and z is up, in centimetres for furniture. Turns are degrees: 0 looks along +x, 90 along +z.
 - Every sound belongs to something you could point at. No music, no unexplained ambience. Use `sound.play(name, where, volume)`; the way round corners is worked out for you.
 - Anything loud calls `level.noise(where, metres)`, so enemies can hear it.
+- The mouse is taken once and kept, even after dying: browsers show their own Escape notice every time it is taken again after Escape. Go through `input.lock()` and `input.fill()`, nothing else.
+- The crosshair ring is drawn from `hunter.spread`, the same number the pellets use. Change the spread there and nowhere else.
 - Doors open from any shot fired towards them. Nobody should ever be stuck.
 - Never commit `raw/` or `public/assets/enemy.bin`.

@@ -1,5 +1,5 @@
 import './ui/style.css'; import { Game } from './game/game'; import { UI } from './ui/ui'; import { FIRST, PLACES } from './levels'; import { careful } from './engine/assets';
-const game = new Game(document.getElementById('view') as HTMLCanvasElement), ui = new UI(game, document.getElementById('ui')!); (window as any).game = game;
+const game = new Game(document.getElementById('view') as HTMLCanvasElement), ui = new UI(game, document.getElementById('ui')!); Object.assign(window, { game, ui });
 /** Add ?fps to the address to see how it runs. */
 const meter = location.search.includes('fps') ? document.body.appendChild(Object.assign(document.createElement('div'), { style: 'position:fixed;left:50%;bottom:6px;font-size:13px;translate:-50% 0' })) : null; let frames = 0, since = performance.now(), note = '';
 let ready = false; game.view.gl.domElement.addEventListener('webglcontextlost', () => { note += ' context lost'; if (!ready) careful.retry(); });
