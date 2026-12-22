@@ -30,6 +30,7 @@ const fence = (q, a, b, h = 2.1) => { const n = Math.round(Math.hypot(b[0] - a[0
 p = k.pile('r9_CagePosts', R); fence(p, [21.6, 2.02], [21.6, 2.9]); fence(p, [21.6, 3.84], [21.6, 4.6]); fence(p, [21.6, 4.6], [19.02, 4.6]); for (const c of [[21.6, 4.6], [21.6, 2.9], [21.6, 3.84]]) p.bar([...c, 0], [...c, H], .028, 12);
 p = k.pile('CageDoor', R, [21.6, 2.92, 0]); fence(p, [21.6, 2.95], [21.6, 3.81], 2.05); p.bar([21.62, 3.76, .95], [21.62, 3.76, 1.15], .03, 10);
 p = k.pile('Lift', R, [25, 4.4, 0]); for (const x of [24.08, 25.92]) for (const y of [3.28, 5.52]) p.bar([x, y, 0], [x, y, 2.15], .03, 10); for (const z of [.55, 1.05, 2.13]) p.bar([25.92, 3.28, z], [25.92, 5.52, z], .02).bar([24.08, 3.28, z], [25.92, 3.28, z], .02).bar([24.08, 5.52, z], [25.92, 5.52, z], .02); p.bar([24.08, 3.28, 2.13], [24.08, 5.52, 2.13], .02).bar([25, 4.4, 2.13], [25, 4.4, 9], .012); for (let i = 0; i < 24; i++) p.bar([24.08, 3.3 + i * .0965, .03], [25.92, 3.3 + i * .0965, .03], .02, 7);
+p = k.pile('r9_RailPosts', R); for (const y of [3.24, 5.56]) { fence(p, [24.05, y], [25.94, y], 2.3); for (const x of [24.05, 25.94]) p.bar([x, y, 0], [x, y, H + SHAFT], .028, 8); } // the lift runs down between these
 p = k.pile('r7_HooksChain', R); for (const [x, y] of [[22.8, 11.8], [23.1, 11.7], [23.45, 11.85], [23.8, 11.75], [24.2, 11.8]]) p.chain([x, y, H - .1], [x + .01, y + .01, .95 + rnd() * .5], 0);
 p = k.pile('r8_HooksChain', R); for (const y of [7.75, 8, 8.3, 8.55, 8.8]) p.chain([17.95 + rnd() * .12, y, H - .1], [17.95 + rnd() * .1, y + .01, 1.15 + rnd() * .3], 0);
 p = k.pile('r9_ChutePosts', R); for (const x of [24.15, 25.05]) p.board([x, 8.96, 1.75], [x, 8.5, 1.45], .5, .02, { up: [0, .5, .8] }); p.board([24.6, 8.98, 1.78], [24.6, 8.45, 1.4], .9, .02);
@@ -61,6 +62,6 @@ const within = (x, y) => ROOMS.some((r) => x >= r[0] - .01 && x <= r[2] + .01 &&
 const line = (p, q) => { const n = Math.ceil(Math.hypot(p[0] - q[0], p[1] - q[1]) / .1); for (let i = 1; i < n; i++) if (!within(p[0] + (q[0] - p[0]) * i / n, p[1] + (q[1] - p[1]) * i / n)) return false; return true; };
 const sees = ROOMS.map((_, i) => ROOMS.map((_, j) => j).filter((j) => i === j || grid[i].some((p) => grid[j].some((q) => line(p, q)))));
 fs.writeFileSync('public/assets/basement.json', JSON.stringify({ shell: 'basement.glb', walk: ROOMS.map((r) => r.slice(0, 4)), sees, height: H, wet: [0, 1, 4, 9].map((i) => `r${i}_Floor`), start: { p: [3.4, 16.3], yaw: -20 },
-  posts: [[1, 13, 2.3, 16.75], [19, 4.55, 21.65, 4.65], [21.55, 2, 21.65, 2.92], [21.55, 3.82, 21.65, 4.65], [24.05, 3.2, 26, 3.33], [24.05, 5.47, 26, 5.6]],
-  doors: [{ leaf: 'CageDoor', hinge: [21.6, 2.92], width: .9, height: 2.05, open: 96, toward: 90, swing: -1, locked: true }], enemies: [], props: a.props }).replace(/},{"n"/g, '},\n{"n"'));
+  solid: [[1, 13, 2.3, 16.75], [19, 4.55, 21.65, 4.65], [21.55, 2, 21.65, 2.92], [21.55, 3.82, 21.65, 4.65], [24.02, 3.2, 26, 3.33], [24.02, 5.47, 26, 5.6]].map((r) => [...r, 3]), chains: [[22.6, 11.5, 24.4, 12.1], [17.75, 7.6, 18.2, 8.95]],
+  doors: [{ leaf: 'CageDoor', hinge: [21.6, 2.92], width: .9, height: 2.05, open: 96, toward: 90, swing: -1, locked: true, bars: true, creak: 'gate' }], enemies: [], props: a.props }).replace(/},{"n"/g, '},\n{"n"'));
 console.log(a.props.length, 'props; sees', sees.map((s) => s.length).join(' '));

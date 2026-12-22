@@ -29,6 +29,8 @@ for (const z of [.32, 1.05, 1.76]) p.board([hx + .03, hy + .04, z], [hx + .03, D
 const cx = X - .055, mid = (D0 + D1) / 2; p = k.pile('Chain', 'rusty_metal_02', [cx, mid, 1.02]);
 p.chain([cx, D0 - .13, 1.33], [cx, mid + .02, 1.02], .03).chain([cx, D1 + .13, 1.3], [cx, mid - .01, 1.02], .03).chain([cx + .005, D0 - .13, .93], [cx + .005, mid, 1.03], .05).chain([cx + .005, D1 + .13, .9], [cx + .005, mid, 1.03], .05);
 p.board([cx - .012, mid, .926], [cx - .012, mid, .984], .052, .024, { up: e, rough: 0 }).bar([cx - .012, mid - .016, .98], [cx - .012, mid - .016, 1.02], .0045).bar([cx - .012, mid + .016, .98], [cx - .012, mid + .016, 1.02], .0045).bar([cx - .012, mid - .018, 1.02], [cx - .012, mid + .018, 1.02], .0045);
+p = k.pile('Hatch', 'old_planks_02'); for (let i = 0; i < 5; i++) p.board([10.9, 2.16 + i * .17, .045 + rnd() * .006], [11.7, 2.16 + i * .17, .045 + rnd() * .006], .162, .035, { up, rough: .002 }); for (const x of [11.02, 11.58]) p.board([x, 2.08, .078], [x, 2.92, .078], .1, .028, { up, rough: .002 }); // the way down
+p = k.pile('HatchChain', 'rusty_metal_02'); p.bar([11.26, 2.24, .07], [11.26, 2.24, .115], .009).bar([11.36, 2.24, .07], [11.36, 2.24, .115], .009).bar([11.255, 2.24, .115], [11.365, 2.24, .115], .009);
 await k.write('public/assets/room.glb');
 
 const a = new Plan(), put = a.put.bind(a), loose = a.loose.bind(a), M = 'metal', S = 'soft';

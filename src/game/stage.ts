@@ -1,10 +1,11 @@
 /** What a place's story is written with. Every wait is a promise that belongs to one try: start over and the old ones simply never come. */
-import { Vector3 } from 'three'; import type { Game } from './game'; import { flat, turnTo, yawOf } from '../engine/maths';
-export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
+import { Vector3 } from 'three'; import type { Ending, Game, Saved } from './game'; import type { Kind } from './enemy'; import type { Voice } from '../engine/audio'; import { flat, turnTo, yawOf } from '../engine/maths';
+export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** Seconds an echo lasts here, .55 unless given. */ space?: number; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
-  time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; gone = false;
-  constructor(public game: Game) {}
+  time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
+  private taken: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; }
+  /** Where in the story this try starts: the name of a checkpoint, or nothing for the start. */ get from() { return this.kept.from; }
   get you() { return this.game.hunter; } get level() { return this.game.level; } get sound() { return this.game.sound; } door(leaf: string) { const d = this.game.doors.find((d) => d.name === leaf); if (!d) throw new Error('no door ' + leaf); return d; }
   until(test: () => boolean) { return new Promise<void>((done) => { this.waits.push({ test, done }); }); }
   wait(seconds: number) { const t = this.time + seconds; return this.until(() => this.time >= t); }
@@ -17,13 +18,30 @@ export class Stage {
   /** Words on screen for something said or thought. */
   say(text: string, seconds = 3) { this.game.onSay(text, seconds); }
   /** Something new to be afraid of. Null when the model is missing, so a story must cope without it. */
-  spawn(x: number, z: number, yaw = 0) { return this.game.spawn([x, z], yaw); }
+  spawn(x: number, z: number, yaw = 0, kind: Kind = 'dead') { return this.game.spawn([x, z], yaw, kind); }
+  /** Runs every frame until it returns true. */
+  each(f: (dt: number) => boolean | void) { let was = this.time; return this.until(() => { const dt = this.time - was; was = this.time; return !!f(dt); }); }
+  /** A sound that goes on by itself until it is stopped. It swells in, so it never starts with a click. */
+  loop(name: string, at: Vector3, volume = 1): Voice & { volume: number } { const v = this.sound.play(name, at, 0, { loop: true, pitch: 0 }) as Voice & { volume: number }; void this.each((dt) => (v.volume = Math.min(volume, v.volume + dt * volume / 1.5)) >= volume); return v; }
+  /** Somebody speaks from a place in the world, once whoever is talking has finished. knock: two knocks first. Comes back when the line is over. */
+  async speak(name: string, text: string, at: Vector3, { knock = false, volume = 1 } = {}) {
+    await this.until(() => this.time >= this.talk); const long = (knock ? this.sound.length('pipe') + .2 : 0) + this.sound.length(name); this.talk = this.time + long + .35; if (knock) { this.sound.play('pipe', at, volume, { pitch: 0 }); await this.wait(this.sound.length('pipe') + .2); } this.sound.play(name, at, volume, { pitch: 0 }); this.say(text, this.sound.length(name) + .7); await this.wait(this.sound.length(name) + .3);
+  }
+  /** What to do now. It comes back by itself when you have been at it for a while. */
+  goal(text: string) { this.game.goal = text; this.game.onGoal(text); this.goalAt = this.time; }
+  /** Dying from here on starts from here. You are given a few shells if you have almost none. */
+  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; this.kept.tube = Math.max(h.tube, 3); this.kept.reserve = Math.max(h.reserve, 6); this.kept.taken = [...this.taken]; this.game.save(this.kept); }
   /** On to the next place, with the shells and wounds you have. */
   leave(place: string) { if (!this.gone) { this.gone = true; this.game.leave(place); } }
-  win() { if (!this.gone) { this.gone = true; this.game.win(); } }
+  win(how?: Ending) { if (!this.gone && this.you.health > 0) { this.gone = true; this.game.win(how); } }
   tick(dt: number, use: boolean) {
     this.time += dt; for (const w of [...this.waits]) if (w.test()) { this.waits.splice(this.waits.indexOf(w), 1); w.done(); }
+    this.shells(); if (this.game.goal && this.time > this.goalAt + 50) { this.goalAt = this.time; this.game.onGoal(this.game.goal); }
     const h = this.you; let best = 1e9; this.offer = null; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (a < 60 || d < .5) && d < best) { best = d; this.offer = o; } }
     if (use && this.offer) { const o = this.offer; this.offers.splice(this.offers.indexOf(o), 1); this.offer = null; o.done(); }
+  }
+  /** Boxes of shells are picked up by walking past them. */
+  private shells() {
+    for (const [id, o] of this.level.items) { if (!id.startsWith('shells') || (o.visible = !this.taken.includes(id) && this.level.seen(o.position)) === false || flat(o.position, this.you.pos) > 1.2 || this.you.health <= 0) continue; this.taken.push(id); o.visible = false; this.you.reserve += 5; for (const d of [0, .17, .36]) this.sound.play('shellIn', o.position, .7, { delay: d }); this.say('Five shells.', 2); }
   }
 }

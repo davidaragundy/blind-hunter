@@ -47,6 +47,8 @@ export const porch: Place = { file: 'porch.json', next: 'room', async story(s) {
 
 `ground` in the JSON says what steps sound like in a rectangle, and `solid` lists fences and rails, which stop bodies but not sound. `tools/levels/porch.mjs` uses both.
 
+A story can also `speak` from a place, `loop` a sound, set a `goal`, and mark a `checkpoint`; `s.from` says which checkpoint this try starts at. Boxes in the JSON with an `id` that starts with `shells` are picked up by walking past them. `sees` and pieces named `r<number>_` let a big place draw only what can be seen. `src/levels/basement.ts` uses all of it.
+
 A story must also work when `s.spawn` returns null, because the zombie is not in the repository.
 
 ## Rules worth keeping

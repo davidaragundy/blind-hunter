@@ -2,8 +2,8 @@
 import R from '@dimforge/rapier3d-compat'; import * as T from 'three';
 export { R }; export const STEP = 1 / 60;
 const g = (member: number, meets: number) => (member << 16) | meets;
-/** 1 walls, 64 furniture, 2 loose things, 4 you, 8 bodies that walk, 16 ragdolls, 32 doors held shut */
-export const GROUP = { place: g(1, 0xffff), thing: g(64, 0xffff), loose: g(2, 65 | 2 | 4 | 8 | 16), you: g(4, 65 | 2 | 8 | 32), walker: g(8, 65 | 4 | 32), limp: g(16, 65 | 2 | 16), chain: g(2, 65 | 2), shut: g(32, 4 | 8), see: g(4, 65 | 32), wall: g(4, 1), door: g(4, 32), solid: g(4, 65) };
+/** 1 walls, 64 furniture, 2 loose things, 4 you, 8 bodies that walk, 16 ragdolls, 32 doors held shut, 128 barred doors held shut, which sound and sight pass */
+export const GROUP = { place: g(1, 0xffff), thing: g(64, 0xffff), loose: g(2, 65 | 2 | 4 | 8 | 16), you: g(4, 65 | 2 | 8 | 32 | 128), walker: g(8, 65 | 4 | 32 | 128), limp: g(16, 65 | 2 | 16), chain: g(2, 65 | 2), shut: g(32, 4 | 8), bars: g(128, 4 | 8), see: g(4, 65 | 32), wall: g(4, 1), door: g(4, 32), solid: g(4, 65) };
 export type Loose = { body: R.RigidBody; mesh: T.Object3D; name: string; kilos: number; sound: string; a: T.Vector3; b: T.Vector3; qa: T.Quaternion; qb: T.Quaternion; fast: number; quiet: number; live: boolean };
 export class Physics {
   world = new R.World({ x: 0, y: -9.81, z: 0 }); loose: Loose[] = []; private bank = 0; alpha = 0; onHit: (l: Loose, hard: number) => void = () => {}; onStep: ((dt: number) => void)[] = [];

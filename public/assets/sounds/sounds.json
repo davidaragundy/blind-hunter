@@ -40,6 +40,7 @@
 "paLights":[{"f":"paLights_01","len":1.73,"first":0.0692}],
 "pain":[{"f":"pain_01","len":2.8377,"first":0.012},{"f":"pain_02","len":3.1052,"first":0.0081},{"f":"pain_03","len":2.9715,"first":0.011},{"f":"pain_04","len":3.2751,"first":0.0081}],
 "palm":[{"f":"palm_01","len":0.3929,"first":0.0011},{"f":"palm_02","len":0.42,"first":0.0058},{"f":"palm_03","len":0.3307,"first":0.0106},{"f":"palm_04","len":0.42,"first":0.0022}],
+"clank":[{"f":"clank_01","len":0.44,"first":0.0022},{"f":"clank_02","len":0.48,"first":0.0022}],
 "pipe":[{"f":"pipe_01","len":1.3466,"first":0.0022}],
 "pstep":[{"f":"pstep_01","len":0.2902,"first":0.0022},{"f":"pstep_02","len":0.2994,"first":0.0016},{"f":"pstep_03","len":0.264,"first":0.0016},{"f":"pstep_04","len":0.2612,"first":0.003},{"f":"pstep_05","len":0.271,"first":0.0038},{"f":"pstep_06","len":0.2649,"first":0.0038},{"f":"pstep_07","len":0.2558,"first":0.0025},{"f":"pstep_08","len":0.2717,"first":0.0023}],
 "pumpBack":[{"f":"pumpBack_01","len":0.255,"first":0.0015},{"f":"pumpBack_02","len":0.255,"first":0.0013},{"f":"pumpBack_03","len":0.255,"first":0.0018},{"f":"pumpBack_04","len":0.255,"first":0.0024}],
