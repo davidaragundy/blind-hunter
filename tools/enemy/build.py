@@ -93,7 +93,7 @@ def body(who, out):
         if part == 'Head':
             for k in eye: d = P - k; marks['blood'] += 1.0 * near(P, k + [0, -.004, .02], .020) + .75 * np.exp(-(d[..., 0] / .011) ** 2) * step(.0, -.012, d[..., 1]) * step(-.12, -.02, d[..., 1]) * (P[..., 2] > .03); marks['black'] = np.maximum(marks['black'], .75 * near(P, k + [0, 0, .010], .0155))
             marks['blood'] += .95 * near(P * [1, .8, 1], (mouth + [0, -.012, .02]) * [1, .8, 1], .033) + .5 * np.exp(-(P[..., 0] / .028) ** 2) * step(mouth[1], mouth[1] - .03, P[..., 1]) * (P[..., 2] > .02); marks['sore'] += .16 * near(P, mouth + [.045, .02, -.01], .035) + .12 * near(P, eye[1] + [-.01, .055, 0], .03)
-            if look.get('hair'): E = (eye[0] + eye[1]) / 2; marks['black'] = np.maximum(marks['black'], .93 * step(-.006, .010, P[..., 1] - E[1] - np.interp(P[..., 2] - E[2], [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + .012 * noise(P * 60)))
+            if look.get('hair'): E = (eye[0] + eye[1]) / 2; marks['black'] = np.maximum(marks['black'], .99 * step(-.006, .010, P[..., 1] - E[1] - np.interp(P[..., 2] - E[2], [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + .012 * noise(P * 60)))
             if look.get('blind'):
                 for k in eye: marks['black'] = np.maximum(marks['black'], step(1.15, .75, np.linalg.norm((P - (k + [0, 0, .012])) / [.0165, .0125, .03], axis=-1)))
         else:
@@ -131,9 +131,9 @@ def body(who, out):
         t, t2 = triangles(d['fv'], d['fu']); no = normals(d['co'], t); tex = sorted(x for x in os.listdir(f) if x.endswith('.png')); im = photo(f'{f}/{tex[0]}', (512, 512)); y = np.stack([*np.meshgrid(np.arange(512) / 60, np.arange(512) / 60), np.ones((512, 512))], -1); im = im * rgb(.95, .80, .52) if name == 'Teeth' else im * rgb(.35, .24, .24); im = mix(im, im * rgb(.25, .13, .09), step(-.15, .5, fbm(y * 1.7, 4)) * .85)
         put(name, g.material(name, u8(im), None, u8(np.zeros((8, 8, 3)) + [1, .38, 0])), d['co'], no, d['uv'] * [1, -1] + [0, 1], d['w'], t, t2)
     if look.get('hair'): # wet and dark, fallen forward over the face
-        import hair; shell, st = (np.concatenate([h.co, suit['co']]), np.concatenate([tri, triangles(suit['fv'], suit['fu'])[0] + len(h.co)])); used = np.unique(st); back = np.full(len(shell), -1); back[used] = np.arange(len(used)); shell, st = shell[used], back[st]; co, no, uvs, t = hair.grow(shell, st, normals(shell, st), np.array(eye))
+        import hair; shell, st = (np.concatenate([h.co, suit['co']]), np.concatenate([tri, triangles(suit['fv'], suit['fu'])[0] + len(h.co)])); st = st[(np.abs(shell[st][..., 0]) < .15).all(1)]; used = np.unique(st); back = np.full(len(shell), -1); back[used] = np.arange(len(used)); shell, st = shell[used], back[st]; co, no, uvs, t = hair.grow(shell, st, normals(shell, st), np.array(eye))
         top, low = h.head_at['neck_02'][1] - .02, h.head_at['spine_05'][1] + .02; k = step(low, top, co[:, 1])[:, None]; w = np.zeros((len(co), len(names))); w[:, names.index('head')] = k[:, 0]; w[:, names.index('spine_05')] = 1 - k[:, 0]
-        tone, up, cover = hair.sheet(); c = (tone * (.45 + .55 * up))[..., None] * rgb(.042, .034, .030); put('Hair', g.material('Hair', u8(np.concatenate([c, cover[..., None]], -1)), None, u8(np.zeros((8, 8, 3)) + [1, .40, 0]), doubleSided=True, alphaMode='MASK', alphaCutoff=.4), co, no, uvs, w, t, t)
+        tone, up, cover = hair.sheet(); c = (tone * (.45 + .55 * up))[..., None] * rgb(.020, .016, .014); put('Hair', g.material('Hair', u8(np.concatenate([c, cover[..., None]], -1)), None, u8(np.zeros((8, 8, 3)) + [1, .40, 0]), doubleSided=True, alphaMode='MASK', alphaCutoff=.4), co, no, uvs, w, t, t)
     import motion; motion.add(g, h, R, par, who, look); g.save(f'{out}/{who}.glb'); print(who, 'triangles', sum(g.j['accessors'][p['indices']]['count'] // 3 for m in g.j['meshes'] for p in m['primitives']))
 
 
