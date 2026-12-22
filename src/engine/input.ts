@@ -7,9 +7,21 @@ export class Input {
     addEventListener('keydown', (e) => { if (!this.enabled) return; if (e.code === 'Escape' || e.code === 'KeyP') { this.onPause(); return; } if (e.repeat) return; this.keys.add(e.code); if (e.code === 'KeyR') this.reload = true; if (e.code === 'KeyE') this.use = true; if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault(); }); addEventListener('keyup', (e) => this.keys.delete(e.code)); addEventListener('blur', () => this.let());
     addEventListener('mousedown', (e) => { if (!this.enabled || !this.locked) return; if (e.button === 0) this.fire = true; if (e.button === 2) this.mouseAim = true; }); addEventListener('mouseup', (e) => { if (e.button === 2) this.mouseAim = false; }); addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (!this.enabled || !this.locked || Math.abs(e.movementX) + Math.abs(e.movementY) > 600) return; this.turn.x += e.movementX * .072 * settings.look; this.turn.y += e.movementY * .072 * settings.look * (settings.invert ? -1 : 1); });
+    void (async () => { if (document.fullscreenEnabled && (navigator as any).keyboard?.lock) try { this.canFill = (await navigator.permissions.query({ name: 'keyboard-lock' as any })).state === 'granted'; } catch { /* asks no permission, or has none: leave it */ } })();
     document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === el; if (!this.locked) this.let(); this.onLock(this.locked); });
   }
-  async lock() { try { await (this.el as any).requestPointerLock({ unadjustedMovement: true }); } catch { try { await this.el.requestPointerLock(); } catch { /* the browser said not yet: the next click asks again */ } } }
+  private raw = true;
+  /** True where a page may have Escape to itself in full screen. There Escape can pause without the browser's notice coming back. */ canFill = false;
+  /** Call after lock(), while the click still counts. */
+  async fill() { if (!this.canFill || !settings.full || document.fullscreenElement) return; try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await (navigator as any).keyboard.lock(['Escape']); } catch { /* then it stays in the window */ } }
+  /** Hides the pointer and takes the mouse; says whether that worked. The browser shows its own notice each time, unless the page itself let go last, so ask rarely and never twice. For about a second after Escape it refuses, so keep asking while the click still counts. */
+  async lock() {
+    for (const end = performance.now() + 1800; ;) {
+      if (document.pointerLockElement === this.el) return true; try { await this.ask(); return true; } catch (e) { if (this.raw && (e as Error)?.name === 'NotSupportedError') { this.raw = false; continue; } if (performance.now() > end || !navigator.userActivation?.isActive) return false; await new Promise((r) => setTimeout(r, 120)); }
+    }
+  }
+  /** Older browsers answer with an event instead of a promise. */
+  private ask() { return new Promise<void>((yes, no) => { const done = (f: () => void) => { document.removeEventListener('pointerlockchange', on); document.removeEventListener('pointerlockerror', off); clearTimeout(t); f(); }, on = () => done(yes), off = () => done(() => no(new Error('refused'))), t = setTimeout(off, 1000); const p = this.el.requestPointerLock(this.raw ? { unadjustedMovement: true } : undefined) as Promise<void> | undefined; if (p?.then) p.then(on, (e) => done(() => no(e))); else { document.addEventListener('pointerlockchange', on); document.addEventListener('pointerlockerror', off); } }); }
   let() { this.keys.clear(); this.mouseAim = false; this.pad = { x: 0, y: 0, run: false, aim: false }; this.fire = this.reload = this.use = false; }
   read() {
     const k = (...c: string[]) => c.some((n) => this.keys.has(n)) ? 1 : 0; let x = k('KeyD', 'ArrowRight') - k('KeyA', 'ArrowLeft') + this.pad.x, y = k('KeyW', 'ArrowUp') - k('KeyS', 'ArrowDown') + this.pad.y; this.run = !!k('ShiftLeft', 'ShiftRight') || this.pad.run; this.aim = this.mouseAim || this.pad.aim; this.stick.x = this.stick.y = 0;

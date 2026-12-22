@@ -1,7 +1,7 @@
 /** On-screen controls. Drag anywhere free to look; every button can be moved and resized in settings. */
 import type { Input } from '../engine/input'; import { LAYOUT, save, settings } from '../settings';
 const svg = (d: string) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICON: Record<string, string> = { fire: svg('<circle cx="12" cy="12" r="3.2" fill="currentColor"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/>'), aim: svg('<circle cx="12" cy="12" r="8"/><path d="M12 9v6M9 12h6"/>'), reload: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>'), run: svg('<path d="m6 17 5-5-5-5M13 17l5-5-5-5"/>'), move: '<i></i>', use: '<b></b>' };
+const ICON: Record<string, string> = { fire: '<svg viewBox="0 0 24 24" fill="currentColor"><g transform="rotate(38 12 12)"><path d="M7.5 5a2.5 2.5 0 0 1 2.5-2.5h4a2.5 2.5 0 0 1 2.5 2.5v10.5h-9z"/><rect x="6.5" y="17" width="11" height="5" rx="1.4"/></g></svg>', aim: svg('<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>'), reload: svg('<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v4.5h-4.5"/>'), run: svg('<path d="m6 17 5-5-5-5M13 17l5-5-5-5"/>'), move: '<i></i>', use: '<b></b>' };
 export class Pads {
   el = document.createElement('div'); private pads: Record<string, HTMLElement> = {}; private use = new Map<number, { id: string; x: number; y: number }>(); editing = false; picked = 'fire'; onPick = () => {};
   constructor(private input: Input) {
