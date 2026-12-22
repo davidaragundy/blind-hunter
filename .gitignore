@@ -1,7 +1,7 @@
 node_modules/
 dist/
 .DS_Store
-# Originals the web files are built from, and anything from Fab: its licence does not allow sharing it loose
+# Originals the web files are built from; enemy.bin is an old model that may not be shared
 raw/
 public/assets/enemy.bin
 __pycache__/

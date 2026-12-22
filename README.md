@@ -11,8 +11,6 @@ pnpm dev
 
 It prints two addresses: one for this computer, one for a phone on the same Wi-Fi. `pnpm build` writes the finished game to `dist/`.
 
-**The zombie is not in this repository.** Its licence allows it inside the game but not on its own, and this repository is public. Without `public/assets/enemy.bin` everything runs, but the hall is empty. Publish from a machine that has that file.
-
 ## Controls
 
 Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, click to shoot, R to reload. A gamepad works too. On a phone: a joystick, buttons you can move and resize in Settings, and drag anywhere else to turn.
@@ -29,6 +27,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
+| `tools/enemy/` | builds the people: `build.py` shapes and paints them, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
 | `tools/relief/` | the bumps of each wall and floor scan, enough to build a place without `raw/` |
 
 ## Adding a place
@@ -49,7 +48,19 @@ export const porch: Place = { file: 'porch.json', next: 'room', async story(s) {
 
 A story can also `speak` from a place, `loop` a sound, set a `goal`, and mark a `checkpoint`; `s.from` says which checkpoint this try starts at. Boxes in the JSON with an `id` that starts with `shells` are picked up by walking past them. `sees` and pieces named `r<number>_` let a big place draw only what can be seen. `src/levels/basement.ts` uses all of it.
 
-A story must also work when `s.spawn` returns null, because the zombie is not in the repository.
+A story must also work when `s.spawn` returns null: the tests play places empty.
+
+## Changing the people
+
+`tools/enemy/build.py` needs Python with numpy, scipy, numba and pillow, and two free downloads: MakeHuman's data folder (the `makehuman-data` package of Ubuntu or Debian, unpacked) and Quaternius's Universal Animation Library 1 and 2.
+
+```bash
+export MAKEHUMAN=<...>/usr/share/makehuman/data MOTION=<folder with both libraries>
+python3 tools/enemy/build.py /tmp/people        # or add names: dead crawler pa mimic
+node tools/enemy/pack.mjs /tmp/people
+```
+
+`people.json` tells the game when each foot lands, how fast each walk covers ground and when each blow hits, so sounds and damage follow the clips by themselves.
 
 ## Rules worth keeping
 
@@ -57,4 +68,4 @@ A story must also work when `s.spawn` returns null, because the zombie is not in
 - Every sound belongs to something you could point at. No music, no unexplained ambience. Use `sound.play(name, where, volume)`; the way round corners is worked out for you.
 - Anything loud calls `level.noise(where, metres)`, so enemies can hear it.
 - Doors open from any shot fired towards them. Nobody should ever be stuck.
-- Never commit `raw/` or `public/assets/enemy.bin`.
+- Never commit `raw/`. Everything in this repository is open, so only add files whose licence allows that.
