@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+# Originals the web files are built from, and anything from Fab: its licence does not allow sharing it loose
+raw/
+public/assets/enemy.bin
+__pycache__/
+*.local

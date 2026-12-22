@@ -1,0 +1,4 @@
+// A shut door stops you, and once shot it lets you through.
+await begin(); const g = game, h = g.hunter, d = g.doors[0]; g.enemies.length = 0; const key = (t) => window.dispatchEvent(new KeyboardEvent(t, { code: 'KeyW', key: 'w', bubbles: true }));
+h.pos.set(5.6, 0, 2.53); h.yaw = 0; key('keydown'); await step(4); key('keyup'); const shut = h.pos.x; if (shut > 6.5) throw new Error('walked through the shut door to x ' + shut.toFixed(2));
+g.input.fire = true; await step(8); if (!d.broken || !d.open) throw new Error('the shot did not open it'); h.pos.set(5.6, 0, 2.53); h.yaw = 0; key('keydown'); await step(4); key('keyup'); if (h.pos.x < 7.5) throw new Error('the open door still blocks, x ' + h.pos.x.toFixed(2)); log('door ok: shut stops at', shut.toFixed(2), 'open lets through to', h.pos.x.toFixed(2));

@@ -1,0 +1,58 @@
+# Blind Hunter
+
+A first person horror shooter where you are blind, for any browser, on a computer or a phone. A small lamp shows you the shotgun and little else. You find them by ear, and the muzzle flash is the only time you really see. Wear headphones.
+
+## Run it
+
+```bash
+pnpm install
+pnpm dev
+```
+
+It prints two addresses: one for this computer, one for a phone on the same Wi-Fi. `pnpm build` writes the finished game to `dist/`.
+
+**The zombie is not in this repository.** Its licence allows it inside the game but not on its own, and this repository is public. Without `public/assets/enemy.bin` everything runs, but the hall is empty. Publish from a machine that has that file.
+
+## Controls
+
+Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, click to shoot, R to reload. A gamepad works too. On a phone: a joystick, buttons you can move and resize in Settings, and drag anywhere else to turn.
+
+## Where things are
+
+| | |
+| --- | --- |
+| `src/engine/` | `view` picture and quality levels, `audio` positioned sound, `physics` Rapier, `nav` ways to walk, `anim` blended clips, `input`, `assets` |
+| `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you and the gun, `enemy`, `ragdoll`, `door`, `fx` |
+| `src/levels/` | one file per place: its sounds, what comes next, and its story as a list of steps (`src/game/stage.ts` has the words for it) |
+| `src/ui/` | menus, touch controls, styles |
+| `src/settings.ts` | what the player chose |
+| `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
+| `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
+| `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
+| `tools/relief/` | the bumps of each wall and floor scan, enough to build a place without `raw/` |
+
+## Adding a place
+
+1. Copy `tools/levels/room.mjs`, draw the new place, run it with node. It writes a `.glb` and a `.json` to `public/assets/`.
+2. Add `src/levels/<name>.ts` and list it in `src/levels/index.ts`.
+3. Play it with `?place=<name>` in the address. `?fps` shows how fast it runs.
+
+```ts
+export const porch: Place = { file: 'porch.json', next: 'room', async story(s) {
+  await s.wait(2); s.say('The chimes are by the door.');
+  await s.use(new Vector3(4, 1, 2), 'Open'); s.door('FrontDoor').unlock();
+  await s.enter([5, 1, 7, 3]); s.leave('room');
+} };
+```
+
+`ground` in the JSON says what steps sound like in a rectangle, and `solid` lists fences and rails, which stop bodies but not sound. `tools/levels/porch.mjs` uses both.
+
+A story must also work when `s.spawn` returns null, because the zombie is not in the repository.
+
+## Rules worth keeping
+
+- Metres. In code, x and z are the floor and y is up. In level scripts, x and y are the floor and z is up, in centimetres for furniture. Turns are degrees: 0 looks along +x, 90 along +z.
+- Every sound belongs to something you could point at. No music, no unexplained ambience. Use `sound.play(name, where, volume)`; the way round corners is worked out for you.
+- Anything loud calls `level.noise(where, metres)`, so enemies can hear it.
+- Doors open from any shot fired towards them. Nobody should ever be stuck.
+- Never commit `raw/` or `public/assets/enemy.bin`.
