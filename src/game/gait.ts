@@ -8,7 +8,7 @@ function spin(o: T.Object3D, by: T.Quaternion) { o.parent!.getWorldQuaternion(p)
 const angle = (x: number, y: number, z: number) => Math.acos(clamp((x * x + y * y - z * z) / (2 * x * y), -1, 1));
 
 export class Gait {
-  /** Degrees a second it is turning at. */ rate = 0; private limbs: Limb[]; private lean = 0; private pitch = 0; private look = 0; private speed = 0; private first = true; private life = Math.random() * 9; private jolt = 0; private next = 3 + Math.random() * 5; private side = 1;
+  /** Degrees a second it is turning at. */ rate = 0; private limbs: Limb[]; private lean = 0; private pitch = 0; private look = 0; private speed = 0; private first = true; private life = Math.random() * 9;
   constructor(private bones: Map<string, T.Bone>, private size: number, private crawls: boolean) {
     const limb = (n: string[]): Limb => ({ top: bones.get(n[0])!, mid: bones.get(n[1])!, end: bones.get(n[2])!, held: null, off: v(), was: v(), low: 9, step: 0, yaw: 0, turned: 0 });
     this.limbs = ['_l', '_r'].map((s) => limb((crawls ? ['upperarm', 'lowerarm', 'hand'] : ['thigh', 'calf', 'foot']).map((n) => n + s)));
@@ -25,7 +25,7 @@ export class Gait {
     if (alive && !this.crawls) { this.life += dt; const s = Math.sin(this.life * 1.35) * .9, sway = Math.sin(this.life * .61) * 1.1; axis.crossVectors(UP, f); for (const n of ['spine_01', 'spine_03']) { q.setFromAxisAngle(f, (this.lean + sway) / 2 * DEG); spin(bone(n), q); q.setFromAxisAngle(axis, (this.pitch + s) / 2 * DEG); spin(bone(n), q); } }
     // It hears first and walks second: the head finds the sound, and the rest follows.
     let want = 0; if (at && alive) { const h = root.position; if (Math.hypot(at.x - h.x, at.z - h.z) > .3) want = clamp(turnTo(yaw, yawOf({ x: at.x - h.x, z: at.z - h.z })), -62, 62); } this.look = chase(this.look, want, 5.5, dt);
-    if (alive && (this.next -= dt) < 0) { this.next = 4 + Math.random() * 7; this.jolt = 1; this.side = Math.random() < .5 ? -1 : 1; } this.jolt = Math.max(0, this.jolt - dt / .34); const cock = Math.sin(this.jolt * Math.PI) * 11 * this.side + this.look * .16;
+    const cock = this.look * .16;
     if (alive) for (const [n, k] of [['spine_05', .2], ['neck_01', .35], ['head', .45]] as const) { q.setFromAxisAngle(UP, -this.look * k * DEG); spin(bone(n), q); if (n !== 'spine_05') { q.setFromAxisAngle(f, cock * .5 * DEG); spin(bone(n), q); } }
     for (const l of this.limbs) this.plant(l, dt, yaw, floor, feet); this.first = false;
   }
