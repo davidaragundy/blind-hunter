@@ -31,9 +31,9 @@ export class Gait {
   }
   private plant(l: Limb, dt: number, yaw: number, floor: number, feet: boolean) {
     const at = l.end.getWorldPosition(v()), pace = this.first ? 9 : Math.hypot(at.x - l.was.x, at.z - l.was.z) / Math.max(dt, .001), y = at.y - floor; l.was.copy(at); l.low = this.first ? y : Math.min(y, l.low + dt * .02); const near = y < l.low + (l.held ? .05 : .03) * this.size, S = this.size;
-    if (l.held) { const far = Math.hypot(at.x - l.held.x, at.z - l.held.z); if (!feet || !near || far > .17 * S || pace > 2.2 || Math.abs(turnTo(l.yaw, yaw)) > 32) { if (near && feet && (far > .05 || Math.abs(turnTo(l.yaw, yaw)) > 25)) l.step = 1; l.held = null; } }
+    if (l.held) { const far = Math.hypot(at.x - l.held.x, at.z - l.held.z); if (!feet || !near || far > (this.crawls ? .13 : .17) * S || pace > 2.2 || Math.abs(turnTo(l.yaw, yaw)) > 32) { if (near && feet && (far > .05 || Math.abs(turnTo(l.yaw, yaw)) > 25)) l.step = 1; l.held = null; } }
     else if (feet && near && pace < .85 && l.step < .35 && !this.first && !(this.limbs.some((o) => o !== l && o.step > .5))) { l.held = at.clone().add(l.off).setY(at.y); l.yaw = yaw - l.turned; }
-    l.step = Math.max(0, l.step - dt / .3); if (l.held) { l.off.set(l.held.x - at.x, 0, l.held.z - at.z); l.turned = turnTo(l.yaw, yaw); } else { const k = Math.exp(-(l.step > 0 ? 9 : 14) * dt); l.off.multiplyScalar(k); l.turned *= k; }
+    l.step = Math.max(0, l.step - dt / .3); if (l.held) { l.off.set(l.held.x - at.x, 0, l.held.z - at.z); l.turned = turnTo(l.yaw, yaw); } else { const k = Math.exp(-(this.crawls ? 6 : l.step > 0 ? 9 : 14) * dt); l.off.multiplyScalar(k); l.turned *= k; }
     const lift = Math.sin(clamp(l.step) * Math.PI) * .05 * S; if (l.off.lengthSq() < 1e-7 && lift < .001 && Math.abs(l.turned) < .1) return;
     const keep = l.end.getWorldQuaternion(new T.Quaternion()); this.reach(l, t.copy(at).add(l.off).setY(at.y + lift)); q.setFromAxisAngle(UP, l.turned * DEG); keep.premultiply(q); l.mid.getWorldQuaternion(p); l.end.quaternion.copy(p.invert().multiply(keep)); l.end.updateMatrixWorld(true);
   }
