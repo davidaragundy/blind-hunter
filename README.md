@@ -20,14 +20,18 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | | |
 | --- | --- |
 | `src/engine/` | `view` picture and quality levels, `audio` positioned sound, `physics` Rapier, `nav` ways to walk, `anim` blended clips, `input`, `assets` |
-| `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you and the gun, `enemy`, `ragdoll`, `door`, `fx` |
+| `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you, `arms` the gun and hands (pose, springs, kick, the empty shell), `puffs` smoke, fire and sparks, `enemy`, `ragdoll`, `door`, `fx` |
 | `src/levels/` | one file per place: its sounds, what comes next, and its story as a list of steps (`src/game/stage.ts` has the words for it) |
-| `src/ui/` | menus, touch controls, styles |
+| `src/ui/` | menus, the crosshair (`sight`), touch controls, styles |
 | `src/settings.ts` | what the player chose |
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
+<<<<<<< HEAD
 | `tools/enemy/` | builds the people: `build.py` shapes and paints them, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
+=======
+| `tools/gun.mjs` | gun and arms: regrades leather and skin, rounds the mesh off. `tools/fx.py` draws smoke, fire and leather grain |
+>>>>>>> origin/main
 | `tools/relief/` | the bumps of each wall and floor scan, enough to build a place without `raw/` |
 
 ## Adding a place
@@ -67,5 +71,8 @@ node tools/enemy/pack.mjs /tmp/people
 - Metres. In code, x and z are the floor and y is up. In level scripts, x and y are the floor and z is up, in centimetres for furniture. Turns are degrees: 0 looks along +x, 90 along +z.
 - Every sound belongs to something you could point at. No music, no unexplained ambience. Use `sound.play(name, where, volume)`; the way round corners is worked out for you.
 - Anything loud calls `level.noise(where, metres)`, so enemies can hear it.
+- The mouse is taken once and kept, even after dying: browsers show their own Escape notice every time it is taken again after Escape. Go through `input.lock()` and `input.fill()`, nothing else.
+- The crosshair ring is drawn from `hunter.spread`, the same number the pellets use. Change the spread there and nowhere else.
+- The gun is drawn through its own longer lens (`view.near`), so its place in the picture is not its place in the world. Things that leave the gun start in `view.hands` and are moved across in `arms.ts`. When aiming, the front bead sits on the middle of the screen (`HOLD.aim`).
 - Doors open from any shot fired towards them. Nobody should ever be stuck.
 - Never commit `raw/`. Everything in this repository is open, so only add files whose licence allows that.
