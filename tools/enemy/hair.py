@@ -11,19 +11,19 @@ def grow(co, tri, nor, eye, locks=1250, steps=8, seed=4):
     line = np.interp(z, [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) - .010 * np.exp(-(x / .02) ** 2); scalp = (y > line) & (y < .2)
     t = tri[scalp]; area = np.linalg.norm(np.cross(co[t[:, 1]] - co[t[:, 0]], co[t[:, 2]] - co[t[:, 0]]), axis=1); front = np.exp(-((mid[scalp][:, 2] - E[2] + .02) / .045) ** 2); p = area * (1 + 1.6 * front + 2.6 * np.exp(-(x[scalp] / .03) ** 2) * (y[scalp] > .06)); k = t[r.choice(len(t), locks, p=p / p.sum())]
     b = r.dirichlet((1, 1, 1), locks); at = (co[k] * b[..., None]).sum(1); n0 = unit((nor[k] * b[..., None]).sum(1)); tree = cKDTree(co); part = .012 + .004 * r.normal(size=locks); side = np.where(at[:, 0] > part, 1., -1.)
-    fore = np.exp(-((at[:, 2] - E[2] + .005) / .035) ** 2) * (r.random(locks) < np.where(side > 0, .80, .38)); layer = r.uniform(.002, .011, locks); long = r.uniform(.26, .44, locks); fine = steps * 2; seg = long / fine
+    fore = np.exp(-((at[:, 2] - E[2] + .005) / .035) ** 2) * (r.random(locks) < np.where(side > 0, .80, .38)); layer = r.uniform(.002, .011, locks); long = r.uniform(.26, .44, locks); pick = np.array([0, 1, 2, 3, 5, 7, 10, 14, 20]); fine = 20; seg = long / fine # close together over the skull, wider where it hangs
     d = np.stack([side * (1 - .55 * fore), -.15 + 0 * side, -.35 + 1.15 * fore], 1); d = unit(d - n0 * (d * n0).sum(1, keepdims=True) + n0 * .06); P, N = [at + n0 * .0008], [n0]; wave = r.uniform(0, 50, (locks, 3)); q = at
     for s in range(fine):
         cling = np.interp(q[:, 1] - E[1], [-.14, -.06], [.12, .75]) * (1 - .5 * fore)
-        fall = min(1, .14 + .08 * s); d = unit(d * (1 - fall * .6) + np.array([0, -1., 0]) * fall + .16 * np.stack([noise(q * 9 + wave + c * 7) for c in range(3)], 1)); q = q + d * seg[:, None]
-        for _ in range(2): _, i = tree.query(q); away = ((q - co[i]) * nor[i]).sum(1); near = np.linalg.norm(q - co[i], axis=1) < .05; push = np.where(near, np.where(away < layer, layer - away, (layer - away) * cling), 0); q = q + nor[i] * push[:, None]
+        fall = min(1, .10 + .06 * s); lie = layer * min(1, .3 + .1 * s); d = unit(d * (1 - fall * .6) + np.array([0, -1., 0]) * fall + min(.16, .02 * s) * np.stack([noise(q * 9 + wave + c * 7) for c in range(3)], 1)); q = q + d * seg[:, None]
+        for _ in range(2): _, i = tree.query(q); away = ((q - co[i]) * nor[i]).sum(1); near = np.linalg.norm(q - co[i], axis=1) < .05; push = np.where(near, np.where(away < lie, lie - away, (lie - away) * cling), 0); q = q + nor[i] * push[:, None]
         d = unit(q - P[-1]); P.append(q); N.append(unit(N[-1] * .45 + nor[i] * .55))
     P, N = np.stack(P, 1), np.stack(N, 1)
-    for _ in range(3): P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25 # wet hair bends, it has no corners
-    P, N = P[:, ::2].copy(), unit(N[:, ::2])
-    for _ in range(2): f = P[:, 1:].reshape(-1, 3); _, i = tree.query(f); away = ((f - co[i]) * nor[i]).sum(1); low = np.repeat(layer * .6 + .0025, steps); near = np.linalg.norm(f - co[i], axis=1) < .05; P[:, 1:] = (f + nor[i] * np.where(near, np.maximum(low - away, 0), 0)[:, None]).reshape(locks, steps, 3) # out of the skull again
+    for _ in range(5): P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25 # wet hair bends, it has no corners
+    P, N = P[:, pick].copy(), unit(N[:, pick])
+    for _ in range(2): f = P[:, 1:].reshape(-1, 3); _, i = tree.query(f); away = ((f - co[i]) * nor[i]).sum(1); low = (layer[:, None] * np.minimum(1, .3 + .1 * pick[1:]) * .6 + .0018).ravel(); near = np.linalg.norm(f - co[i], axis=1) < .05; P[:, 1:] = (f + nor[i] * np.where(near, np.maximum(low - away, 0), 0)[:, None]).reshape(locks, steps, 3) # out of the skull again
     tame = np.abs(P[..., 0]).max(1) < .112; P, N, n0, locks = P[tame], N[tame], n0[tame], int(tame.sum()); D = unit(np.gradient(P, axis=1)); W = unit(np.cross(D, N)); N = unit(np.cross(W, D)); N = np.where((N * np.stack([n0] * (steps + 1), 1)).sum(-1, keepdims=True) < -.6, -N, N)
-    v = np.linspace(0, 1, steps + 1); wide = r.uniform(.0018, .0044, locks)[:, None] * np.interp(v, [0, .2, .6, 1], [.5, 1, .8, .2]); L, R = P - W * wide[..., None] / 1, P + W * wide[..., None] / 1; tile = r.integers(0, 4, locks)[:, None] / 4.
+    v = pick / fine; wide = r.uniform(.0018, .0044, locks)[:, None] * np.interp(v, [0, .2, .6, 1], [.5, 1, .8, .2]); L, R = P - W * wide[..., None] / 1, P + W * wide[..., None] / 1; tile = r.integers(0, 4, locks)[:, None] / 4.
     pts = np.stack([L, R], 2).reshape(-1, 3); uv = np.stack([np.stack([tile + .005 + 0 * v, 0 * tile + v], -1), np.stack([tile + .245 + 0 * v, 0 * tile + v], -1)], 2).reshape(-1, 2); round_ = np.stack([unit(N - .45 * W), unit(N + .45 * W)], 2).reshape(-1, 3)
     a = (np.arange(locks)[:, None] * (steps + 1) + np.arange(steps)).ravel() * 2; return pts, round_, uv, np.concatenate([np.stack([a, a + 1, a + 2], 1), np.stack([a + 1, a + 3, a + 2], 1)])
 
