@@ -1,14 +1,15 @@
 /** The dead man. He is as blind as you: he goes where the last noise was. */
 import * as T from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'; import type { Sound } from '../engine/audio'; import type { Level } from './level'; import type { Game } from './game'; import type { P2 } from '../engine/nav'; import { Player, clipsOf } from '../engine/anim'; import { GROUP, R } from '../engine/physics'; import { Ragdoll } from './ragdoll'; import { Gait } from './gait'; import { Face, softSkin } from './face'; import { chase, clamp, DEG, ease, flat, heading, pick, turnTo, yawOf } from '../engine/maths';
 type State = 'idle' | 'search' | 'hunt' | 'attack' | 'stagger' | 'dead' | 'windup' | 'leap' | 'retreat' | 'rise';
-/** dead: walks and runs. crawler: drags itself on its hands, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic: stands still and talks like someone you trust. */
-export type Kind = 'dead' | 'crawler' | 'pa' | 'mimic';
+/** dead: walks and runs. crawler (Cody): drags himself on his elbows, crying, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic (Lindsey): stands still and talks like someone you trust. dustin: sits at supper. */
+export type Kind = 'dead' | 'crawler' | 'pa' | 'mimic' | 'dustin';
 type Traits = { health: number; idle: string; walk: string; run: string; slow: number; fast: number; reach: number; bite: number; half: number; size: number; /** Never stays put for long: it drifts your way even when it hears nothing. */ hound?: boolean; };
 const KINDS: Record<Kind, Traits> = {
   dead: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.35, bite: 45, half: .55, size: 1 },
   crawler: { health: 95, idle: 'Laying_Idle_A', walk: 'Belly_Crawling_A', run: 'Belly_Crawling_B', slow: .75, fast: 1.4, reach: 1.05, bite: 34, half: .05, size: 1, hound: true },
   pa: { health: 330, idle: 'Idle_A', walk: 'Walk_C', run: 'Walk_C', slow: .8, fast: 1.05, reach: 1.7, bite: 60, half: .62, size: 1.06, hound: true },
   mimic: { health: 120, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 2.3, reach: 1.45, bite: 60, half: .55, size: 1 },
+  dustin: { health: 150, idle: 'Idle_A', walk: 'Walk_C', run: 'Run_A', slow: .7, fast: 1.2, reach: 1.4, bite: 40, half: .55, size: 1 },
 };
 /** What people.json says of each clip: when the feet land and which, how fast the ground goes by, and when a blow arrives. */
 export type Facts = Record<string, { seconds: number; lands?: number[]; feet?: string; speed?: number; hit?: number }>;
@@ -49,7 +50,7 @@ export class Enemy {
   private face() { this.root.rotation.y = (90 - this.yaw) * DEG; }
   private step(v: T.Vector3, dt: number) { const b = this.pos.clone(); this.legs.computeColliderMovement(this.body, { x: v.x * dt, y: 0, z: v.z * dt }, undefined, GROUP.walker, (c) => c !== this.body); const m = this.legs.computedMovement(); this.pos.x += m.x; this.pos.z += m.z; this.body.setTranslation({ x: this.pos.x, y: this.mid, z: this.pos.z }); this.kick.setNextKinematicTranslation({ x: this.pos.x, y: .4, z: this.pos.z }); return flat(b, this.pos) / Math.max(dt, .001); }
   /** He smiles at you until he is crossed. */
-  private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = 0; if (this.facing) f.only('wide'); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
+  private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = 0; if (this.facing) f.only('wide'); else if (this.kind === 'crawler') f.only('cry', this.state === 'idle' ? .45 : 1); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
   tick(dt: number, game: Game) {
     this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
     if (this.facing) { this.loom(dt); return; }
