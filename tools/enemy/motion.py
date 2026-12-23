@@ -125,11 +125,18 @@ class Clip:
 
     def curl(self, s, degs, spread=0):
         """Fingers towards the palm, joint by joint."""
-        h = self.w[f'hand_{s}']; R = self.b.R[f'hand_{s}']; B = self.b; e = B.at[f'hand_{s}']; d = unit(B.at[f'middle_01_{s}'] - e); u = unit(np.cross(B.at[f'index_01_{s}'] - e, B.at[f'pinky_01_{s}'] - e)) * (1 if s == 'r' else -1); side = np.cross(d, -u); axis = np.einsum('nij,j->ni', h, R.T @ side); back = np.einsum('nij,j->ni', h, R.T @ u)
+        h = self.w[f'hand_{s}']; R = self.b.R[f'hand_{s}']; B = self.b; e = B.at[f'hand_{s}']; d = unit(B.at[f'middle_01_{s}'] - e); u = unit(np.cross(B.at[f'index_01_{s}'] - e, B.at[f'pinky_01_{s}'] - e)) * (1 if s == 'r' else -1); side = np.cross(d, u); axis = np.einsum('nij,j->ni', h, R.T @ side); back = np.einsum('nij,j->ni', h, R.T @ u)
         for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
             for j in (1, 2, 3): self.bend(f'{f}_0{j}_{s}', axis, degs[j - 1] * (1 + .12 * ((i * 7 + j * 3) % 5 - 2)))
             if spread: self.bend(f'{f}_01_{s}', back, (i - 1.4) * spread * (1 if s == 'r' else -1))
         for j in (2, 3): self.bend(f'thumb_0{j}_{s}', axis, 14)
+        return self
+
+    def open(self, s):
+        """The hand as it is at rest, whatever the borrowed clip did with it."""
+        self.w = dict(self.w); k = self.w[f'hand_{s}'] @ self.b.R[f'hand_{s}'].T
+        for n in self.b.names:
+            if n.endswith('_' + s) and n.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky'): self.w[n] = k @ self.b.R[n]
         return self
 
     def carry(self, bone, old):
@@ -311,6 +318,7 @@ def add(g, h, R, par, who, look):
             r.w.update({q: np.repeat(stand.w[q][:1], len(t), 0) for q in stand.w if q.startswith(('foot', 'ball'))}); soften(r, ('upperarm_l', 'upperarm_r')); jaw(r, path(t, [(0, 0.), (up, 10.), (dn, 20.), (length, 0.)])); r.travel = path(t, [(0, [0, 0, 0.]), (up, [0, 0, 0.]), (dn, [0, 0, .34]), (length, [0, 0, .36])]); return r
         out('Attack_B', swing(3., .95, 1), hit=.95); out('Attack_D', swing(2.3, .75, -1), hit=.75)
     if look.get('human'): supper(b, get, out, jaw, look)
+    if look.get('braces'): takes(b, get, out, jaw)
     for name, src, sec, k in (('Taking_Damage_A', 'Hit_Head', .7, 1), ('Taking_Damage_D', 'Hit_Chest', 1.0, 1), ('Taking_Damage_E', 'Hit_Head', 1.1, -1)):
         c = get(one, src, sec); s = Clip(b, {q: np.repeat(m[:1], len(c.t), 0) for q, m in stand.w.items()}, np.repeat(stand.hips[:1], len(c.t), 0), c.t); r = onto(c, s); u = path(c.t, [(0, 0.), (.09, 1.), (sec * .5, .45), (sec, 0.)]); r.bend('spine_02', X, -16 * u); r.bend('spine_04', Y, 20 * k * u); r.bend('head', X, -14 * u); jaw(r, 16 * u); out(name, r)
     # Played backwards by the game: from standing to flat on his back.
@@ -346,6 +354,32 @@ def supper(b, get, out, jaw, look):
         p = c.joints(); k = u[:, None]; c.limb('upperarm_l', held * (1 - k) + (np.array([.05, SEAT + .06, .30])) * k, [.3, .8, .5], None); floor = np.repeat([[-.62, .05, .30]], len(t), 0); free = p['hand_r']; c.limb('upperarm_r', free * (1 - k) + floor * k, [-1., .3, -.3], (unit(np.array([-.3, -.3, 1.]) * k + np.array([.3, -.1, 1.]) * (1 - k)), [0, -1., -.1])); jaw(c, 2 + 9 * path(t, [(0, 0.), (3.3, 0.), (4.2, 1.), (5, 1.)])); out('Sit_Under', c)
 
 
+GUN = (.06, 1.30, .37)  # where his hand closes round yours, from the floor between his feet: x to his left, y up, z ahead of him
+HOLE, BOLT = (-.17, 1.38, .30), (-.36, 1.23, .345)  # the broken panel and the bolt on your side of the door
+
+
+def takes(b, get, out, jaw):
+    """What Arlie does with his right hand when it is all you can see: he takes the revolver from you, and he feels for the bolt."""
+    def still(T, calm=.3): c = get(LIBS[0], 'Idle_Loop', T); n = len(c.t); c.w = {q: slerp(np.repeat(m[:1], n, 0), m, np.full((n, 1), calm)) for q, m in c.w.items()}; c.hips = c.hips[:1] * (1 - calm) + c.hips * calm; return c
+    row = lambda t, keys: path(t, [(a, np.array(v, float)) for a, v in keys])
+    def fingers(c, t, keys): k = row(t, keys); c.open('r').curl('r', (k[:, 0], k[:, 1], k[:, 2]))
+    gun = np.array(GUN)
+    # He is not angry. He closes his hand round yours, waits, turns it out of your fingers and looks at it.
+    T = 5.; c = still(T); t = c.t; lean = path(t, [(0, 0.), (.3, 0.), (1.3, 1.), (2.6, 1.), (3.5, .25), (5, .2)]); look_ = path(t, [(0, 0.), (3.1, 0.), (3.9, 1.), (5, 1.)]); shake = .0022 * wobble(t, T, 8, 14, 22) * path(t, [(0, .3), (1.4, 1.), (2.6, 1.), (3.4, .4), (5, .4)])
+    c.bend('spine_01', X, 3 + 5 * lean); c.bend('spine_03', X, 7 + 6 * lean); c.bend('neck_01', X, 8 + 6 * look_); c.bend('head', X, -9 - 5 * lean + 22 * look_); c.bend('head', Z, 11 * path(t, [(0, 0.), (1.4, .2), (2.2, 1.), (3.2, .6), (5, .9)])); c.bend('head', Y, -8 * look_); side = c.joints()['hand_r'].copy()
+    at = row(t, [(0, side[0]), (.25, side[0]), (.8, [-.10, 1.20, .27]), (1.25, gun + [-.045, .050, -.075]), (1.55, gun + [-.04, .036, -.06]), (2.55, gun + [-.04, .034, -.06]), (2.85, gun + [-.05, .055, -.085]), (3.5, [-.10, 1.22, .24]), (5, [-.12, 1.16, .24])]) + np.stack([shake, .6 * shake, 0 * t], 1)
+    aim = row(t, [(0, [-.1, -1., .2]), (.25, [-.1, -1., .2]), (.8, [.25, .05, 1.]), (1.25, [.62, -.10, .78]), (2.55, [.62, -.14, .78]), (2.95, [.60, .15, .75]), (3.5, [.75, .05, .60]), (5, [.75, -.05, .60])]); palm = row(t, [(0, [1., -.1, -.1]), (.25, [1., -.1, -.1]), (.8, [.35, -1., .0]), (1.25, [.25, -1., .10]), (2.55, [.25, -1., .10]), (2.95, [.70, -.60, -.2]), (3.5, [.15, .95, -.1]), (5, [.1, 1., .05])])
+    c.limb('upperarm_r', at, [-.75, -.75, -.1], (aim, palm)); fingers(c, t, [(0, (16, 22, 14)), (.5, (10, 14, 8)), (1.2, (12, 22, 10)), (1.65, (46, 52, 26)), (2.5, (52, 58, 30)), (5, (50, 56, 30))]); jaw(c, 3 + 2 * wobble(t, T, 5, 1, 3)); soften(c, ('upperarm_r',), 2); out('Take_Gun', c, hold=1.6, pull=2.55, at=list(GUN))
+    # and then, with no warning at all, the flat of the other hand in your chest
+    T = 1.5; c = still(T); t = c.t; u = path(t, [(0, 0.), (.16, -.25), (.30, 1.), (.46, 1.), (1.5, 0.)]); c.bend('spine_03', X, 7 + 13 * u); c.bend('spine_03', Y, -24 * u); c.bend('head', X, -9 - 8 * u); p = c.joints(); free = p['hand_l'].copy(); k = np.clip(u, 0, 1)[:, None]; aim = unit(np.array([.1, 1., .35]) * k + np.array([.1, -1., .2]) * (1 - k) + np.array([0, 0, .6]) * np.sin(np.pi * k)); c.limb('upperarm_l', free * (1 - k) + np.array([.03, 1.30, .60]) * k, [.8, -.6, 0], (aim, unit(np.array([0, -.3, 1.]) * k + np.array([-1., 0, 0]) * (1 - k)))); c.open('l').curl('l', (6, 12, 10), 5); jaw(c, 6 + 16 * np.clip(u, 0, 1)); out('Shove', c, hit=.30)
+    # Through the broken panel: he pats the wood on the wrong side first. He knows this door.
+    T = 12.; c = still(T, .2); t = c.t; push = path(t, [(0, 0.), (.9, 1.), (10.5, 1.), (11.6, 0.), (12, 0.)]); c.bend('spine_03', X, 6 * push); c.bend('spine_03', Y, 16 * push); c.bend('neck_01', X, 6); c.bend('head', Z, 14 * push); c.bend('head', Y, 24 * push); hole, bolt = np.array(HOLE), np.array(BOLT); p = c.joints(); side = p['hand_r'].copy(); w = lambda s, lo=2, hi=9: wobble(t, T, s, lo, hi)
+    at = row(t, [(0, [-.19, 1.30, .02]), (.5, hole + [0, 0, .06]), (1.1, hole + [.02, .02, .22]), (1.9, hole + [.10, .0, .165]), (2.6, hole + [.13, -.05, .150]), (3.1, hole + [.09, -.01, .170]), (3.7, hole + [-.03, .02, .185]), (4.4, hole + [-.07, -.02, .150]), (5.2, bolt + [.06, .13, .075]), (5.9, bolt + [.03, .115, .070]), (6.6, bolt + [.03, .115, .070]), (7.1, bolt + [.045, .115, .072]), (7.5, bolt + [.03, .115, .070]), (8.4, bolt + [.03, .115, .070]), (9.1, bolt + [.075, .115, .070]), (10.2, bolt + [.075, .115, .070]), (10.7, hole + [-.02, .0, .13]), (11.2, hole + [0, 0, .02]), (12, [-.19, 1.26, -.02])])
+    pat = np.abs(np.sin(2 * np.pi * t * 1.9)) * path(t, [(0, 0.), (1.7, 0.), (2.0, 1.), (3.0, 1.), (3.2, 0.), (4.2, 0.), (4.6, 1.), (5.5, 1.), (5.8, 0.), (12, 0.)]); at = at + np.stack([.004 * w(3), .004 * w(4), .003 * w(5) + .022 * pat], 1)
+    aim = row(t, [(0, [0, .1, 1.]), (1.1, [.05, .1, 1.]), (1.9, [.95, -.25, -.05]), (3.1, [.95, -.45, -.05]), (3.7, [-.1, .35, .9]), (4.4, [-.70, -.6, -.05]), (5.2, [-.45, -1., -.12]), (5.9, [-.22, -1., -.18]), (9.1, [-.40, -1., -.18]), (10.2, [-.40, -1., -.18]), (10.7, [0, -.1, 1.]), (12, [0, .1, 1.])]); palm = row(t, [(0, [.2, -1., 0]), (1.1, [.3, -1., .1]), (1.9, [.0, -.05, -1.]), (3.1, [.0, -.05, -1.]), (3.7, [-.4, -.9, .1]), (4.4, [0, .05, -1.]), (9.1, [.1, .05, -1.]), (10.2, [.1, .05, -1.]), (10.7, [.2, -1., 0]), (12, [.2, -1., 0])])
+    c.limb('upperarm_r', at, [-.55, -.8, -.2], (aim, palm)); d = 9 * w(9, 10, 26) * path(t, [(0, .3), (1.6, 1.), (5.6, 1.), (6, .15), (10, .1), (12, .3)]); k = row(t, [(0, (22, 30, 18)), (.9, (20, 26, 14)), (1.3, (2, 4, 4)), (1.9, (4, 8, 6)), (3.1, (6, 12, 8)), (3.7, (0, 4, 4)), (4.6, (6, 12, 8)), (5.9, (8, 22, 14)), (6.5, (26, 46, 26)), (7.1, (30, 50, 28)), (7.6, (20, 40, 22)), (8.3, (34, 54, 30)), (10.1, (34, 54, 30)), (10.6, (16, 22, 12)), (12, (20, 28, 16))]); c.open('r').curl('r', (k[:, 0] + d, k[:, 1] - .6 * d, k[:, 2]), 3); jaw(c, 3 + 0 * t); soften(c, ('upperarm_r',), 2); q = c.joints(); f = (hole[2] - q['lowerarm_r'][:, 2]) / (q['hand_r'][:, 2] - q['lowerarm_r'][:, 2]); on = (t > 1.2) & (t < 10.3); x = (q['lowerarm_r'] + (q['hand_r'] - q['lowerarm_r']) * f[:, None] - hole)[on]; print('arm crosses the door', x.min(0).round(3), x.max(0).round(3), 'from the middle of the hole'); out('Reach_Bolt', c, found=5.9, slip=7.2, slide=[8.4, 9.1], hole=list(HOLE), bolt=list(BOLT))
+
+
 def finish(info, who): open(os.path.join(os.environ['OUT'], who + '.json'), 'w').write(json.dumps(info))
 
 
@@ -365,13 +399,20 @@ def crawl(b, out, info, look, who):
         c.bend('pelvis', Y, -5 * np.sin(w)); c.bend('spine_02', Y, 11 * np.sin(w)); c.bend('spine_04', Z, 10 * np.sin(w + .4)); c.bend('neck_01', X, -34); c.bend('head', X, -34 + 5 * np.cos(2 * w)); c.bend('neck_01', Y, -9 * np.sin(w)); j = wild * (jerk(t, T, T * .3, .2) - .8 * jerk(t, T, T * .42, .2)); c.bend('head', Z, 16 + 10 * wobble(t, T, seed + 1, 1, 4) + 20 * j); p = c.joints(); legs(c, .5 + .5 * np.sin(w + 2.4), .03 * np.sin(w))
         for s, m, o in (('l', 1, 0.), ('r', -1, .5)):
             u = (t / T + o) % 1; hold = u < duty; a = p[f'upperarm_{s}'].mean(0); z1 = .47; z0 = z1 - speed * duty * T; k = np.clip((u - duty) / (1 - duty), 0, 1); z = np.where(hold, z1 - speed * u * T, z0 + (z1 - z0) * ease(k)); y = .062 + np.where(hold, 0, .13 * np.sin(np.pi * k) ** 1.6); x = a[0] + m * (.10 + np.where(hold, .02 * u, .13 * np.sin(np.pi * k)))
-            tip = np.where(hold, 0, np.sin(np.pi * k)); c.limb(f'upperarm_{s}', np.stack([x, y, a[2] + z], 1), np.stack([m * .95 + 0 * u, 1.05 + 0 * u, -.45 + 0 * u], 1), (np.stack([m * -.12 + 0 * u, -.10 - .6 * tip, 1 - .3 * tip], 1), [0, 1., .1])); c.curl(s, (-14 + 6 * wobble(t, T, seed + 40 + m, 1, 3), np.where(hold, 36 + 14 * u, 36 + 14 * (1 - k)), 30), 9)
+            tip = np.where(hold, 0, np.sin(np.pi * k)); c.limb(f'upperarm_{s}', np.stack([x, y, a[2] + z], 1), np.stack([m * .95 + 0 * u, 1.05 + 0 * u, -.45 + 0 * u], 1), (np.stack([m * -.12 + 0 * u, -.10 - .6 * tip, 1 - .3 * tip], 1), [0, -1., -.1])); c.curl(s, (-14 + 6 * wobble(t, T, seed + 40 + m, 1, 3), np.where(hold, 36 + 14 * u, 36 + 14 * (1 - k)), 30), 9)
         c.bend('jaw', X, 15 + 7 * wobble(t, T, seed + 2, 1, 4) + 12 * np.maximum(j, 0)); soften(c, ('upperarm_l', 'upperarm_r', 'head'), 2, True); out(name, c, speed=round(speed, 3), lands=[0.0, round(T / 2, 3)])
     pull('Belly_Crawling_A', 3., 5, .5); pull('Belly_Crawling_B', 3., 15, 1.)
     T = 6.; t = np.arange(int(T * FPS) + 1) / FPS; br = np.sin(2 * np.pi * t * 2 / T); c = prone(t, 11 + 2.5 * br); j = jerk(t, T, 4.1) - .6 * jerk(t, T, 4.22); c.bend('neck_01', X, -12 - 3 * br - 16 * j); c.bend('head', X, -12 - 14 * j); c.bend('head', Y, 30 + 8 * wobble(t, T, 2, 1, 2) - 26 * j); p = c.joints(); legs(c, 0 * t + .1, 0 * t)
-    for s, m in (('l', 1), ('r', -1)): a = p[f'upperarm_{s}'].mean(0); c.limb(f'upperarm_{s}', a * [1, 0, 1] + np.stack([m * .16 + 0 * t, 0.058 + 0 * t, (.30 if s == 'l' else .16) + .012 * j], 1), [m * 1., .7, -.4], ([m * -.25, -.10, 1.], [0, 1., .05])); c.curl(s, (-12, 34, 30), 7)
+    for s, m in (('l', 1), ('r', -1)): a = p[f'upperarm_{s}'].mean(0); c.limb(f'upperarm_{s}', a * [1, 0, 1] + np.stack([m * .16 + 0 * t, 0.058 + 0 * t, (.30 if s == 'l' else .16) + .012 * j], 1), [m * 1., .7, -.4], ([m * -.25, -.10, 1.], [0, -1., -.05])); c.curl(s, (-12, 34, 30), 7)
     c.bend('jaw', X, 9 + 3 * br + 12 * np.maximum(j, 0)); out('Laying_Idle_A', c)
     # In the air: both arms out, everything open.
     T = 1.2; t = np.arange(int(T * FPS) + 1) / FPS; w = 2 * np.pi * t / T; c = prone(t, 40 + 4 * np.sin(w), .2); c.bend('neck_01', X, -30); c.bend('head', X, -34 + 6 * np.sin(2 * w)); c.bend('head', Z, 12 * np.sin(w + 1)); p = c.joints(); legs(c, .5 + .5 * np.sin(2 * w), .02 * np.sin(w))
-    for s, m in (('l', 1), ('r', -1)): c.limb(f'upperarm_{s}', p[f'upperarm_{s}'] + np.stack([m * (.10 + .04 * np.sin(2 * w + m)), .06 + .07 * np.sin(2 * w + m * 1.5), .47 + .03 * np.cos(2 * w + m)], 1), [m * .9, .2, -.5], ([m * -.15, .15, 1.], [0, .9, -.5])); c.curl(s, (4, 30, 26), 12)
+    for s, m in (('l', 1), ('r', -1)): c.limb(f'upperarm_{s}', p[f'upperarm_{s}'] + np.stack([m * (.10 + .04 * np.sin(2 * w + m)), .06 + .07 * np.sin(2 * w + m * 1.5), .47 + .03 * np.cos(2 * w + m)], 1), [m * .9, .2, -.5], ([m * -.15, .15, 1.], [0, -.9, .5])); c.curl(s, (4, 30, 26), 12)
     c.bend('jaw', X, 34 + 4 * np.sin(2 * w)); out('Leap_A', c); finish(info, who)
+
+
+def arm(g, h, R, who, look):
+    """Arlie's arm on its own. Pose: how it is held at rest, with the hand open ahead of him."""
+    base = os.environ.get('MOTION', 'raw/motion'); b = Body(h, R); info = {}
+    n = 1; w = {k: np.tile(R[k], (2, 1, 1)) for k in b.names}; w['root'] = np.tile(np.eye(3), (2, 1, 1)); c = Clip(b, w, np.tile(b.at['pelvis'], (2, 1)), [0, 1.]); c.write(g, 'Rest')
+    json.dump(info, open(f"{os.environ['OUT']}/{who}.json", 'w'))

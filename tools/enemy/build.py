@@ -38,6 +38,8 @@ PEOPLE = {
         skin='old_lightskinned_male_diffuse', suit='male_casualsuit03', shoes=None, living=True, check=True, socks=True, braces=True, eyes=('ice', .10, .084), seed=47., dirt=-.06, scabs=-.16, cloth=(.66, .56, .37), size=2048, bodysize=1024),
 }
 
+PEOPLE['arm'] = {**PEOPLE['arlie'], 'arm': True}
+
 
 def paint(sheet, P, N, mask, per, look, marks):
     """sheet: the skin photo. P, N: where each texel sits on the body and faces. Returns colour, normal and occlusion-roughness-metal."""
@@ -114,12 +116,26 @@ def wear_hair(put, g, look, face, co, tri, nor, w, shift, names):
 def near(P, at, r): return np.exp(-((P - at) ** 2).sum(-1) / (r * r))
 
 
+def skeleton(h, R, names, par):
+    from motion import quat
+    g = Glb(); W = np.zeros((len(names), 4, 4)); W[:, 3, 3] = 1
+    for i, n in enumerate(names): W[i, :3, :3] = R[n]; W[i, :3, 3] = h.head_at[n]
+    L = np.array([W[i] if par[i] < 0 else np.linalg.inv(W[par[i]]) @ W[i] for i in range(len(names))]); g.skeleton(names, par, quat(L[:, :3, :3]), L[:, :3, 3], W); return g
+
+
+def lay(g, name, mat, co, no, uvs, w, t, t2, moods={}):
+    """Adds a mesh whose texture corners are counted apart from its points."""
+    key, idx = np.unique(np.stack([t.reshape(-1), t2.reshape(-1)], 1), axis=0, return_inverse=True); k = key[:, 0]; g.mesh(name, mat, co[k], no[k], uvs[key[:, 1]], w[k], idx.reshape(-1, 3), {m: (d[k], None if n is None else n[k]) for m, (d, n) in moods.items()})
+
+
 def body(who, out):
     look = PEOPLE[who]; h = Human(look['shape']); h.place(); R = h.rest(); names = h.names; par = [-1] + [names.index(v[0]) for v in bones().values()]
     suit = h.wear('clothes', look['suit']) if look.get('suit') else None; shoes = h.wear('clothes', look['shoes']) if look.get('shoes') else None; eyes = h.wear('eyes', 'high-poly'); teeth = h.wear('teeth', look.get('teeth', 'teeth_base')); tongue = h.wear('tongue', 'tongue01')
     from scipy.spatial import cKDTree
     if look.get('only') == 'rags': # what is left of the trousers: below the belt, torn off above the knee
         c = suit['co']; part = pieces(len(c), suit['fv']); legs = np.array([c[part == p][:, 1].min() < .4 for p in range(part.max() + 1)])[part]; ragged = h.head_at['calf_l'][1] + .07 + .09 * noise(c * 23) + .05 * noise(c * 60); ok = (legs & (c[:, 1] > ragged) & (c[:, 1] < h.head_at['pelvis'][1] + .05))[suit['fv']].all(1); suit['fv'], suit['fu'] = suit['fv'][ok], suit['fu'][ok]; near_ = cKDTree(c[np.unique(suit['fv'])]).query(h.co)[0]; suit['hide'] = np.array([v for v in suit['hide'] if near_[v] < .022 and h.co[v, 1] > ragged.max() + .0], int)
+    if look.get('arm'): # only his right arm, for very close up
+        import arm, motion; g = skeleton(h, R, names, par); put = lambda *a: lay(g, *a); arm.build(h, look, g, put, lambda name, c, hh, r, per: g.material(name, u8(np.clip(c, 0, 1).astype(np.float32)), u8(slopes(hh, per) * .5 + .5), u8(np.zeros((8, 8, 3)) + [1, r, 0]), doubleSided=True), u8, photo); motion.arm(g, h, R, who, look); g.save(f'{out}/{who}.glb'); print(who, 'triangles', sum(g.j['accessors'][p['indices']]['count'] // 3 for m in g.j['meshes'] for p in m['primitives'])); return
     for d in (suit, shoes): # skin never pokes through cloth
         if d is None: continue
         used = np.unique(d['fv']); t, _ = triangles(d['fv'], d['fu']); cn = normals(d['co'], t)[used]; far, k = cKDTree(d['co'][used]).query(h.co); o = ((h.co - d['co'][used][k]) * cn[k]).sum(1); body_ = np.zeros(len(h.co), bool); body_[np.unique(h.fv[h.group == 0])] = True; push = body_ & (far < .03) & (o > -.007) & (h.weights[:, [h.names.index(q) for q in ('head', 'jaw', 'neck_02')]].sum(1) < .3); h.co[push] -= cn[k][push] * (o[push] + .007)[:, None]
@@ -144,12 +160,9 @@ def body(who, out):
     fv, fu = h.fv[h.group == 0], h.fu[h.group == 0]; hide = set(np.concatenate([d['hide'] for d in (suit, shoes) if d is not None] + [np.zeros(0, int)]).tolist()); show = ~np.array([all(int(v) in hide for v in f) for f in fv]); tri_all, _ = triangles(fv, fu); nor = normals(h.co, tri_all); tri, tu = triangles(fv[show], fu[show]); uv = h.uv * [1, -1] + [0, 1]
     alive = look.get('living'); shift = living.moods(np.load(f'{HOME}/targets.npz'), len(h.co)) if alive else {}; ffv, ffu, fuv, fco, fw, *fs = smooth(fv[show], fu[show], uv, h.co, h.weights, *shift.values()); fs = dict(zip(shift, fs)); f_tri, f_tu = triangles(ffv, ffu); fno = normals(fco, f_tri); fmid = fuv[f_tu].mean(1); bare = ~(fco[f_tri][..., 1] < .13).any(1) if look.get('caps') else ~(fco[f_tri][..., 1] < .13).all(1) if look.get('socks') else np.ones(len(f_tri), bool); f_head = (fmid[:, 0] > HEAD[0]) & (fmid[:, 1] > HEAD[1]) & (fmid[:, 1] < HEAD[3])
     mid = uv[tu].mean(1); on_head = (mid[:, 0] > HEAD[0]) & (mid[:, 1] > HEAD[1]) & (mid[:, 1] < HEAD[3])
-    g = Glb(); W = np.zeros((len(names), 4, 4)); W[:, 3, 3] = 1
-    for i, n in enumerate(names): W[i, :3, :3] = R[n]; W[i, :3, 3] = h.head_at[n]
-    L = np.array([W[i] if par[i] < 0 else np.linalg.inv(W[par[i]]) @ W[i] for i in range(len(names))]); from motion import quat; g.skeleton(names, par, quat(L[:, :3, :3]), L[:, :3, 3], W)
+    g = skeleton(h, R, names, par)
     eye = [h.joint(f'eye.{S}____head') for S in 'LR']; mouth = h.co[np.unique(h.fv[h.group == h.groups.index('helper-upper-teeth')])].mean(0)
-    def put(name, mat, co, no, uvs, w, t, t2, moods={}):
-        key, idx = np.unique(np.stack([t.reshape(-1), t2.reshape(-1)], 1), axis=0, return_inverse=True); k = key[:, 0]; g.mesh(name, mat, co[k], no[k], uvs[key[:, 1]], w[k], idx.reshape(-1, 3), {m: (d[k], None if n is None else n[k]) for m, (d, n) in moods.items()})
+    put = lambda *a: lay(g, *a)
     face = living.Face(h.co, tri_all, nor, np.array(eye), mouth) if alive else None
     def skin(part, t, t2, fine, box, size):
         to = lambda a: (a - [box[0], box[1]]) / [box[2] - box[0], box[3] - box[1]]; uvs = to(uv); (P, N), m = raster(uvs, t2, size, [h.co[t], nor[t]]); sheet = photo(f"{HOME}/skins/textures/{look['skin']}.png", size, box)
