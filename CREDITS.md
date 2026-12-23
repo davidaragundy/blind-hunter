@@ -1,6 +1,7 @@
 # Credits
 
 - **Shotgun and how it is handled:** ["FPS Arms remington (shotgun)"](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by Cransh on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Animated arms by bumstrum, Remington 870 by tris09. Changed: the arms' skin and clothes are replaced by our own on the same bones, textures packed and compressed.
+- **The old revolver:** made for this game by `tools/revolver.py`, free to use.
 - **His hands and arms:** shaped from the [MakeHuman](http://www.makehumancommunity.org) body and skin photo, CC0. Shirt, ring and watch are our own, `tools/arms.py`.
 - **Walls, floors, wood and furniture:** scans from [Poly Haven](https://polyhaven.com), CC0.
 - **The people (Arlie, Lindsey, Cody, Dustin and the dead man):** bodies, skin photos, clothes, eyes and teeth from [MakeHuman](http://www.makehumancommunity.org), CC0, reshaped and repainted by `tools/enemy`. Their hair, brows and stubble are grown by the same script.
