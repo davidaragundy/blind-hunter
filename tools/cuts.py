@@ -1,6 +1,8 @@
 """Where every sound effect is cut from. See sounds.py."""
 S = lambda i, n, *at: [f'{i}@{a}+{n}' for a in at]
 CUTS = {
+    # the road: his truck's door, and the relay that blinks her hazard lights
+    'carStops': dict(db=-19, out=.5, snap=0, takes=['529225@16.6+5.2']), 'engineOff': dict(db=-22, out=.8, snap=0, takes=['187075@21.2+6.5']), 'carDoorOpen': dict(db=-20, out=.3, takes=['508279@.05+2.5']), 'carDoor': dict(db=-13, out=.2, takes=['538947@.55+1.05']), 'relayOn': dict(db=-34, hp=300, out=.03, takes=['860718@3.03+.1', '860718@4.43+.1', '860718@10.04+.1']), 'relayOff': dict(db=-38, hp=300, out=.03, takes=['860718@3.37+.1', '860718@9.68+.1', '860718@13.89+.1']),
     # doors: the latch lets go, then the hinge turns
     'doorKnob': dict(db=-25, takes=['862614@7.3+.55', '862614@8.85+.65', '862614@10.3+.6', '635489@2.7+.5']),
     'doorLocked': dict(db=-18, takes=['862614@1.25+1', '862614@2.85+1', '862614@4.85+1.2']),
