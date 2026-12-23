@@ -86,6 +86,6 @@ export class UI {
   }
   tick(dt: number) {
     const g = this.game, y = g.hunter; if (!y || this.page !== 'none') return; if (this.left > 0 && (this.left -= dt) <= 0) this.goal.hidden = true; this.sight.tick(dt, y, g.view.cam.fov, g.playing && !g.busy && y.health > 0 && !y.held && y.weapon !== 'none' && !g.treating && g.view.hands.visible && g.view.feel.fade < .5);
-    const o = this.prompt.tick(g, !g.hands.busy && !g.treating && g.playing && !g.busy && y.health > 0 && !y.held); if (o !== this.offered) { this.offered = o; if (touch) this.pads.offer(o); } this.ammo.tick(y); this.body.tick(dt); if (touch) this.pads.empty(!y.tube && y.reserve > 0 && y.state !== 'reloading' && y.weapon === 'shotgun');
+    const o = this.prompt.tick(g, !g.hands.busy && !g.treating && g.playing && !g.busy && y.health > 0 && !y.held); if (o !== this.offered) { this.offered = o; if (touch) this.pads.offer(o); } this.ammo.tick(y); this.body.tick(dt); if (touch) this.pads.armed(y.weapon !== 'none' || !!g.hands.holding); if (touch) this.pads.empty(!y.tube && y.reserve > 0 && y.state !== 'reloading' && y.weapon === 'shotgun');
   }
 }

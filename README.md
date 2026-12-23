@@ -28,6 +28,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
 | `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
+| `tools/revolver.py`, `tools/revolver.mjs` | the old .38, modelled and worn by script (`pip install bpy`): `revolver.py raw/revolver 1024`, then `revolver.mjs` packs it. Its parts move by name in `src/game/revolver.ts` |
 | `tools/gun.mjs`, `tools/arms.py` | gun and arms. `gun.mjs rig` writes the bones, `arms.py raw/arms` fits a MakeHuman body to them and paints skin and shirt (`-m` for shapes only, `MAKEHUMAN` is its data folder), `gun.mjs` packs both. `tools/fx.py` draws smoke and fire |
 | `tools/relief/` | the bumps of each wall and floor scan, enough to build a place without `raw/` |
 
@@ -57,7 +58,7 @@ A story must also work when `s.spawn` returns null: the tests play places empty.
 
 ```bash
 export MAKEHUMAN=<...>/usr/share/makehuman/data MOTION=<folder with both libraries>
-python3 tools/enemy/build.py /tmp/people        # or add names: randy ricky cody lindsey arlie dustin kayla arm
+python3 tools/enemy/build.py /tmp/people        # or add names: randy ricky cody lindsey arlie dustin kayla jeremy bragg drema arm
 node tools/enemy/pack.mjs /tmp/people
 ```
 

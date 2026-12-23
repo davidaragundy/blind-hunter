@@ -1,10 +1,10 @@
 /** The people of the house. They go where the last noise was. */
 import * as T from 'three'; import type { Feet } from './level'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'; import type { Sound } from '../engine/audio'; import type { Level } from './level'; import type { Game } from './game'; import type { Hunter } from './hunter'; import type { P2 } from '../engine/nav'; import { Player, clipsOf } from '../engine/anim'; import { GROUP, R } from '../engine/physics'; import { Ragdoll } from './ragdoll'; import { Gait } from './gait'; import { Face, softSkin } from './face'; import { CloseArm } from './closearm'; import { shield } from './shield'; import { chase, clamp, DEG, ease, flat, heading, pick, turnTo, yawOf } from '../engine/maths';
 type State = 'idle' | 'search' | 'hunt' | 'attack' | 'stagger' | 'dead' | 'windup' | 'leap' | 'retreat' | 'rise' | 'led';
-/** randy, ricky: the brothers, with a shovel and a pick handle; they walk and they run. crawler (Cody): drags himself on his elbows, crying, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic (Lindsey): stands still and talks like someone you trust. dustin: sits at supper. kayla: your daughter, who only looks at you. */
-export type Kind = 'randy' | 'ricky' | 'crawler' | 'pa' | 'mimic' | 'dustin' | 'kayla';
-type Traits = { health: number; idle: string; walk: string; run: string; slow: number; fast: number; reach: number; bite: number; half: number; size: number; /** Never stays put for long: it drifts your way even when it hears nothing. */ hound?: boolean; /** Hears nothing, hits nobody, and no shot of yours can find her. */ friend?: boolean; };
-const FEET: Record<Kind, Feet> = { randy: 'shoes', ricky: 'shoes', crawler: 'bare', pa: 'socks', mimic: 'bare', dustin: 'bare', kayla: 'shoes' };
+/** randy, ricky: the brothers, with a shovel and a pick handle; they walk and they run. crawler (Cody): drags himself on his elbows, crying, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic (Lindsey): stands still and talks like someone you trust. dustin: sits at supper. kayla: your daughter, who only looks at you. jeremy: two metres, feels his way along the wall. bragg, drema: dead, one pose each. */
+export type Kind = 'randy' | 'ricky' | 'crawler' | 'pa' | 'mimic' | 'dustin' | 'kayla' | 'jeremy' | 'bragg' | 'drema';
+type Traits = { health: number; idle: string; walk: string; run: string; slow: number; fast: number; reach: number; bite: number; half: number; size: number; /** Never stays put for long: it drifts your way even when it hears nothing. */ hound?: boolean; /** Hears nothing, hits nobody, and no shot of yours can find her. */ friend?: boolean; /** Dead before you came: never moves, blinks or looks. */ still?: boolean; };
+const FEET: Record<Kind, Feet> = { randy: 'shoes', ricky: 'shoes', crawler: 'bare', pa: 'socks', mimic: 'bare', dustin: 'bare', kayla: 'shoes', jeremy: 'shoes', bragg: 'shoes', drema: 'bare' };
 const KINDS: Record<Kind, Traits> = {
   randy: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.6, bite: 45, half: .55, size: 1.02 },
   ricky: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .72, fast: 2.2, reach: 1.5, bite: 45, half: .55, size: 1 },
@@ -13,6 +13,9 @@ const KINDS: Record<Kind, Traits> = {
   mimic: { health: 120, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 2.3, reach: 1.45, bite: 60, half: .55, size: 1 },
   dustin: { health: 150, idle: 'Idle_A', walk: 'Walk_C', run: 'Run_A', slow: .7, fast: 1.2, reach: 1.4, bite: 40, half: .55, size: 1 },
   kayla: { health: 100, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: 1.1, fast: 2.9, reach: 0, bite: 0, half: .55, size: 1, friend: true },
+  jeremy: { health: 440, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 1.5, reach: 1.45, bite: 70, half: .68, size: 1 },
+  bragg: { health: 1, idle: 'Sit_Wall', walk: '', run: '', slow: 0, fast: 0, reach: 0, bite: 0, half: .05, size: 1, friend: true, still: true },
+  drema: { health: 1, idle: 'Lie', walk: '', run: '', slow: 0, fast: 0, reach: 0, bite: 0, half: .02, size: 1, friend: true, still: true },
 };
 /** What people.json says of each clip: when the feet land and which, how fast the ground goes by, and when a blow arrives. */
 export type Facts = Record<string, { seconds: number; lands?: number[]; feet?: string; speed?: number; hit?: number }>;
@@ -59,6 +62,7 @@ export class Enemy {
   bareArm(g: GLTF) { return new CloseArm(g, this.skinned, this.bones, this.root); }
   private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = this.dazzled * .93; if (this.facing) f.only('wide'); else if (this.kind === 'crawler') f.only('cry', this.state === 'idle' ? .45 : 1); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
   tick(dt: number, game: Game) {
+    if (this.K.still) { this.pos.y = this.floor + (this.kind === 'bragg' ? .035 : .015); this.face(); return; }
     this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
     if (this.facing) { this.loom(dt); return; } if (this.seat) { if (this.state === 'led') { this.seated(dt); return; } this.seat = null; }
     const you = game.hunter, d = you.health > 0 ? flat(you.pos, this.pos) : 1e9, run = this.state === 'hunt' || this.state === 'retreat', K = this.K; let v = new T.Vector3(), aim = this.yaw, turn = 220; const toYou = () => yawOf({ x: you.pos.x - this.pos.x, z: you.pos.z - this.pos.z }); this.bone('head').getWorldPosition(this.mouth);
