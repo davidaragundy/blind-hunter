@@ -8,14 +8,14 @@ export type Joints = { bend: number; side: number; roll: number };
 const V = () => new T.Vector3(), N = 7, past = (v: number, low: number, high: number) => v > high ? v - high : v < -low ? v + low : 0;
 export class Pose {
   /** The answer: elbow round the line from shoulder to hand, shoulder moved, hand turned. */ x = new Float64Array(N); joints: Joints = { bend: 0, side: 0, roll: 0 }; /** Degrees past easy that nothing could take away. */ strain = 0; private fresh = true;
-  private d = V(); private n = V(); private E = V(); private u = V(); private v = V(); private f = V(); private h = V(); private z = V(); private S = V(); private r = V(); private q = new T.Quaternion(); private i = new T.Quaternion(); private p = V();
+  private d = V(); private n = V(); private E = V(); private u = V(); private v = V(); private f = V(); private h = V(); private z = V(); private S = V(); private r = V(); private q = new T.Quaternion(); private i = new T.Quaternion(); private p = V(); /** Which way his chest faces: the shoulder moves with it. */ private chest = new T.Quaternion();
   constructor(private side: Side, private a: number, private b: number) {}
   forget() { this.x.fill(0); this.fresh = true; }
   /** The same turn, told in other directions. */ reframe(from: T.Quaternion, to: T.Quaternion) { const r = V().set(this.x[4], this.x[5], this.x[6]).applyQuaternion(from).applyQuaternion(to.clone().invert()); this.x[4] = r.x; this.x[5] = r.y; this.x[6] = r.z; }
   /** The hand after turning by x, about the point that stays. */
   private turned(p: T.Vector3, q: T.Quaternion, g: Give, x: ArrayLike<number>) { const r = this.r.set(x[4], x[5], x[6]), l = r.length(); this.q.identity(); if (l > 1e-6) this.q.setFromAxisAngle(r.divideScalar(l), l); this.q.premultiply(g.frame).multiply(this.i.copy(g.frame).invert()).multiply(q); return this.p.copy(g.at).applyQuaternion(q).add(p).sub(this.f.copy(g.at).applyQuaternion(this.q)); }
   private look(p: T.Vector3, q: T.Quaternion, from: T.Vector3, pole: T.Vector3, g: Give, x: ArrayLike<number>): Joints {
-    const { a, b, d, n, E, u, v, f, h, z } = this, H = this.turned(p, q, g, x), S = this.S.set(from.x + x[1], from.y + x[2], from.z + x[3]); d.copy(H).sub(S); let L = d.length(); d.divideScalar(L || 1); L = Math.min(Math.max(L, Math.abs(a - b) + .16), (a + b) * .985); S.copy(H).addScaledVector(d, -L);
+    const { a, b, d, n, E, u, v, f, h, z } = this, H = this.turned(p, q, g, x), S = this.S.set(x[1], x[2], x[3]).applyQuaternion(this.chest).add(from); d.copy(H).sub(S); let L = d.length(); d.divideScalar(L || 1); L = Math.min(Math.max(L, Math.abs(a - b) + .16), (a + b) * .985); S.copy(H).addScaledVector(d, -L);
     const k = (a * a - b * b + L * L) / (2 * L), hi = Math.sqrt(Math.max(1e-6, a * a - k * k)); n.copy(pole).addScaledVector(d, -pole.dot(d)).normalize().applyAxisAngle(d, x[0] * this.side); E.copy(S).addScaledVector(d, k).addScaledVector(n, hi); u.copy(E).sub(S).normalize(); v.copy(H).sub(E).normalize();
     f.copy(v).applyQuaternion(this.i.copy(this.q).invert()); h.copy(u).cross(v).normalize().multiplyScalar(-this.side); z.set(0, 0, 1).applyQuaternion(this.q); z.addScaledVector(v, -z.dot(v)).normalize(); const c = h.dot(z), s = u.copy(h).cross(z).dot(v);
     return { bend: -Math.atan2(f.z, f.y) / DEG, side: Math.asin(Math.min(1, Math.max(-1, f.x))) / DEG * this.side, roll: Math.atan2(s, c) / DEG * this.side };
@@ -38,10 +38,10 @@ export class Pose {
     } return best;
   }
   /** Turns p and q into where the hand really goes, and gives the shoulder and the way the elbow points. dt keeps it from jumping. */
-  solve(p: T.Vector3, q: T.Quaternion, from: T.Vector3, pole: T.Vector3, g: Give, dt: number): { from: T.Vector3; pole: T.Vector3 } {
-    if (this.fresh) { this.fresh = false; let best = 1e9; for (const s of [0, .7, 1.4, -.5]) { const x = new Float64Array(N); x[0] = s; const c = this.improve(x, p, q, from, pole, g, 14); if (c < best - .01) { best = c; this.x.set(x); } } }
-    else { const x = this.x.slice(); this.improve(x, p, q, from, pole, g, 4); for (let i = 0; i < N; i++) { const most = (i && i < 4 ? .9 : 9) * dt, s = (x[i] - this.x[i]) * (1 - Math.exp(-30 * dt)); this.x[i] += Math.max(-most, Math.min(most, s)); } }
+  solve(p: T.Vector3, q: T.Quaternion, from: T.Vector3, pole: T.Vector3, g: Give, chest: T.Quaternion, dt: number): { from: T.Vector3; pole: T.Vector3 } {
+    this.chest.copy(chest); if (this.fresh) { this.fresh = false; let best = 1e9; for (const s of [0, .7, 1.4, -.5]) { const x = new Float64Array(N); x[0] = s; const c = this.improve(x, p, q, from, pole, g, 14); if (c < best - .01) { best = c; this.x.set(x); } } }
+    else { const x = this.x.slice(); this.improve(x, p, q, from, pole, g, 4); /* thrown about, he catches up faster */ const rush = 1 + this.strain / 12; for (let i = 0; i < N; i++) { const most = (i && i < 4 ? .9 : 9) * dt * rush, s = (x[i] - this.x[i]) * (1 - Math.exp(-30 * dt)); this.x[i] += Math.max(-most, Math.min(most, s)); } }
     this.joints = this.look(p, q, from, pole, g, this.x); const j = this.joints; this.strain = Math.hypot(past(j.bend, EASY.back, EASY.palm), past(j.side, EASY.thumb, EASY.little), past(j.roll, EASY.down, EASY.up));
-    const H = this.turned(p, q, g, this.x).clone(); q.copy(this.q); p.copy(H); const S = from.clone().add(V().set(this.x[1], this.x[2], this.x[3])), d = H.sub(S).normalize(); return { from: S, pole: pole.clone().addScaledVector(d, -pole.dot(d)).normalize().applyAxisAngle(d, this.x[0] * this.side) };
+    const H = this.turned(p, q, g, this.x).clone(); q.copy(this.q); p.copy(H); const S = from.clone().add(V().set(this.x[1], this.x[2], this.x[3]).applyQuaternion(chest)), d = H.sub(S).normalize(); return { from: S, pole: pole.clone().addScaledVector(d, -pole.dot(d)).normalize().applyAxisAngle(d, this.x[0] * this.side) };
   }
 }
