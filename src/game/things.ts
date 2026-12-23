@@ -42,7 +42,7 @@ export class Thing {
       if (d.kind === 'glass' || d.kind === 'press') { const held = () => { this.noise(S.open, .8); this.tell('press'); }; if (this.by) { await this.by(hands, held); return; } await hands.act({ ...base, seconds: d.seconds ?? .15, move: () => {}, held }); return; }
       if (this.locked && !(d.lock?.key && this.bag.count(d.lock.key))) { this.tried++; await hands.act({ ...base, seconds: .55, held: () => this.noise(S.locked ?? 'doorLocked', .5, 5), move: (k) => { twist(Math.sin(k * Math.PI * 3) * .3); this.set(Math.abs(Math.sin(k * Math.PI * 4)) * .006 * (1 - k)); } }); this.set(0); twist(0); this.tell('locked'); return; }
       if (this.locked) { this.locked = false; this.noise('key', .8, 3); } const from = this.k, to = this.open ? 0 : 1, part = this.knob && to ? .22 : 0; if (this.guard) this.guard.setCollisionGroups(GROUP.door & 0xffff0000);
-      await hands.act({ ...base, seconds: d.seconds ?? (d.kind === 'turn' ? 1.5 : .8), held: () => { if (to) this.noise(S.open, .8, S.loud ?? 5); if (S.open === 'doorOpen') this.sound.play('doorHinge', this.hinge, to ? .8 : .45, { delay: part * (d.seconds ?? 1.5) }); }, move: (k) => { twist(clamp(k / .16) * (1 - ease(clamp((k - .5) / .3)))); this.set(from + (to - from) * ease(clamp((k - part) / (1 - part)))); } }); twist(0); if (!to) this.noise(S.shut, .8, 4); this.tell(to ? 'open' : 'shut');
+      const full = d.seconds ?? (d.kind === 'turn' ? 1.5 : .8), part1 = to ? this.lets : 1; let t = 0; await hands.act({ ...base, seconds: full * part1, held: () => { if (to) this.noise(S.open, .8, S.loud ?? 5); if (S.open === 'doorOpen') this.sound.play('doorHinge', this.hinge, to ? .8 : .45, { delay: part * (d.seconds ?? 1.5) }); }, move: (k) => { t = k * part1; twist(clamp(t / .16) * (1 - ease(clamp((t - .5) / .3)))); this.set(from + (to - from) * ease(clamp((t - part) / (1 - part)))); if (k >= 1 && part1 < 1) this.coast = { from: this.k, to, t: 0, s: full * (1 - part1) * 1.5 }; } }); twist(0); if (!to) this.noise(S.shut, .8, 4); this.tell(to ? 'open' : 'shut');
     } finally { this.moving = false; }
   }
   /** Opened by somebody else, or by the story: at once, or over some seconds. */
@@ -54,8 +54,9 @@ export class Thing {
     if (this.d.kind !== 'turn' || this.moving || this.locked || this.k < .03) return; const at = this.pivot.position, far = (k: number) => { const p = you.clone().setY(1).sub(at).applyAxisAngle(this.axis, -(this.d.open ?? 90) * k * DEG).add(at); return this.box.distanceToPoint(p); }; if (far(this.k) > .37) return;
     const to = clamp(this.k + (far(this.k + .02) >= far(this.k - .02) ? 1 : -1) * dt * 1.7, .04, 1); if (this.creak <= 0) { this.creak = 1.6; this.noise(this.d.sound?.open, .3, 2); } this.set(to);
   }
+  /** How far into the pull he lets go, 0 to 1: the rest it swings by itself. */ lets = 1; private coast: { from: number; to: number; t: number; s: number } | null = null;
   private creak = 0;
-  tick(you: T.Vector3, dt = 0) { this.creak -= dt; if (this.guard) this.lean(you, dt);
+  tick(you: T.Vector3, dt = 0) { this.creak -= dt; if (this.coast) { const c = this.coast; c.t += dt; const k = clamp(c.t / c.s); this.set(c.from + (c.to - c.from) * (1 - (1 - k) ** 2.4)); if (k >= 1) this.coast = null; } if (this.guard) this.lean(you, dt);
     if (this.far && !this.moving) { const a = new T.Vector3(), flat = (o: T.Object3D) => { o.getWorldPosition(a); return Math.hypot(a.x - you.x, a.z - you.z); }; this.hand = flat(this.far) < flat(this.near) ? this.far : this.near; }
     if (!this.guard || this.broken || this.moving) return; // a leaf in the way of your body waits until you have stepped aside
     const shut = this.k < .02, want = shut ? GROUP.shut : GROUP.bars; if (this.guard.collisionGroups() === want) return; const b = new T.Box3(); for (const m of this.meshes) b.expandByObject(m); if (b.distanceToPoint(you.clone().setY(1)) > .34) this.guard.setCollisionGroups(want);
