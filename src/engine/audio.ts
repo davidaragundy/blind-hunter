@@ -38,7 +38,7 @@ export class Sound {
   length = (name: string) => this.list[name]?.[0]?.len ?? 0;
   /** volume 1 is as recorded. at: where in the world, or nothing for a sound in your own hands. */
   play(name: string, at: T.Vector3 | null = null, volume = 1, { loop = false, pitch = .03, follow = false, delay = 0 } = {}): Voice {
-    const takes = this.list[name]?.filter((t) => this.bufs.has(t.f)); if (!takes?.length) { if (!this.list[name]) console.warn('no sound', name); return { stop() {}, at: null, done: true }; }
+    const takes = this.list[name]?.filter((t) => this.bufs.has(t.f)); if (!takes?.length) { console.warn(this.list[name] ? 'sound not loaded here:' : 'no sound', name); return { stop() {}, at: null, done: true }; }
     let i = (Math.random() * takes.length) | 0; if (takes.length > 1 && i === this.last.get(name)) i = (i + 1) % takes.length; this.last.set(name, i); // never the same take twice running
     const c = this.ctx, b = this.bufs.get(takes[i].f)!, s = c.createBufferSource(), g = c.createGain(), send = c.createGain(), now = c.currentTime + delay; s.buffer = b; s.playbackRate.value = 1 + rand(-pitch, pitch); s.connect(g); const skip = (b as any).skip as number;
     const v: any = { at: at ? (follow ? at : at.clone()) : null, volume, g, send, done: false, s, stop(fade = .08) { if (v.done) return; v.volume = 0; /* or the next place() would turn it back up */ g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, fade / 3); try { s.stop(c.currentTime + fade * 2); } catch { /* already over */ } } };
