@@ -16,7 +16,7 @@ def heaven(d):
     if not sky: return np.zeros((len(d), 3), 'f4')
     y = np.sqrt(np.maximum(d[:, 1:2], 0)); z, h = np.array(sky['zenith'], 'f4'), np.array(sky['horizon'], 'f4'); c = h + (z - h) * y; g = sky.get('glow')
     if g: v = np.array(g['dir'], 'f4'); v /= np.linalg.norm(v); c = c + np.array(g['color'], 'f4') * np.exp(-g['tight'] * (1 - d @ v))[:, None]
-    c = c * .9; c[d[:, 1] < 0] = h * .25; return c.astype('f4')
+    c = c * .9; c[d[:, 1] < 0] = h * .25; return (c * sky.get('gain', 1)).astype('f4')
 scene = None
 def setup():
     global scene
