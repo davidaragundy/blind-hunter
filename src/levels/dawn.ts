@@ -27,7 +27,7 @@ async function story(s: Stage) {
   // you shot him first, or stood there too long: she does it
   await s.until(() => sun || you.shots > shots && s.time > t0 + 1 || s.time > t0 + 42); if (!sun) { await s.wait(1.2); near = { x: 12.75, z: 6.75 }; const t = s.time; await s.until(() => sun || flat(kid.pos, { x: 12.75, z: 6.75 }) < .5 || s.time > t + 5); if (!sun) { sun = true; q.off = true; kid.act('Give', false); await s.wait(.4); } }
   // 4. The sun.
-  q.off = true; s.goal(''); if (you.health <= 0) return; play('quiltTear', WINDOW, 1.6); cloth.fall(); flames.set(1); pa.stand(WINDOW); pa.sun = WINDOW.clone(); pa.sun.y = 1.75; play('clank', pa.pos.clone(), .4); await s.wait(1); await line('A37', 'I only shut the door the one night.', pa.mouth, { follow: true, volume: 1.3 });
+  q.off = true; s.goal(''); if (you.health <= 0) return; play('quiltTear', WINDOW, 1.6); cloth.fall(); void s.wait(.7).then(() => play('sheetSlide', V(12.95, .15, 7.6), 1)); flames.set(1); pa.stand(WINDOW); pa.sun = WINDOW.clone(); pa.sun.y = 1.75; play('clank', pa.pos.clone(), .4); await s.wait(1); await line('A37', 'I only shut the door the one night.', pa.mouth, { follow: true, volume: 1.3 });
   const left = you.tube, fired = you.shots; pa.health = 60; over = true; if (left) s.goal('One shell.'); const t1 = s.time; await s.until(() => !pa.alive || you.shots > fired || !left || s.time > t1 + 14); s.goal('');
   if (pa.alive) { /* he was dying anyway */ await s.wait(left ? 0 : .8); pa.K = { ...pa.K, friend: true }; const t = s.time; await s.each(() => { pa.kneel = ease(clamp((s.time - t) / 1.4)); return pa.kneel >= 1; }); play('bodyFall', pa.pos.clone().setY(.1), .6); await s.wait(2.2); pa.K = { ...pa.K, friend: false }; pa.drop(V(-.1, 0, 0)); }
   await s.wait(3.5); near = null; pa.look.shut = 1;
@@ -87,4 +87,4 @@ function chains(s: Stage) {
 }
 
 
-export const dawn: Place = { file: 'dawn.json', space: .35, carries: true, unarmed: true, people: ['kayla'], props: ['rusted_spade_01'], next: 'morning', story, sounds: ['dawnBirds', 'spoons', 'shovel', 'quiltTear', 'bolt', 'chains', 'takeMetal', 'doorOpen', 'doorShut', 'doorCreak', 'boot', 'sockStep', 'floorCreak', ...'N24 D49 N25 A35 N26 A36 N27 N28 A37'.split(' ')] };
+export const dawn: Place = { file: 'dawn.json', space: .35, carries: true, unarmed: true, people: ['kayla'], props: ['rusted_spade_01'], next: 'morning', story, sounds: ['dawnBirds', 'spoons', 'shovel', 'quiltTear', 'sheetSlide', 'bolt', 'chains', 'takeMetal', 'doorOpen', 'doorShut', 'doorCreak', 'boot', 'sockStep', 'floorCreak', ...'N24 D49 N25 A35 N26 A36 N27 N28 A37'.split(' ')] };
