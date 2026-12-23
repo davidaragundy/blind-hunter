@@ -17,7 +17,7 @@ async function story(s: Stage) {
 
   // 2. Everybody's here.
   await s.until(() => inside(DINING, you.pos) && (you.pos.z > 5.75 || flat(you.pos, pa.pos) < 2.2)); s.checkpoint('chair'); s.goal(''); near = { x: 10.9, z: 5.75 }; await s.wait(.9); you.held = true; void s.glide({ yaw: yawOf({ x: pa.pos.x - you.pos.x, z: pa.pos.z - you.pos.z }), pitch: -9 }, .7); play('spoons', V(9.95, .8, 7.6), .9); await s.wait(.5); pa.look.shut = 0; pa.look.only('grin'); await line('A35', 'Sit down. Everybody’s here.', pa.mouth, { follow: true, volume: 1.3 });
-  kid.stand(you.pos); await s.glide({ yaw: yawOf({ x: kid.pos.x - you.pos.x, z: kid.pos.z - you.pos.z }), pitch: -8 }, .6); kid.act('Give', false); void line('N26', 'You dropped this.', kid.mouth, { follow: true }); await s.wait(.6); play('takeMetal', kid.chest(), 1); you.weapon = 'shotgun'; you.tube = 1; you.reserve = 0; await s.wait(1.1);
+  kid.stand(you.pos); await s.glide({ yaw: yawOf({ x: kid.pos.x - you.pos.x, z: kid.pos.z - you.pos.z }), pitch: -8 }, .6); kid.act('Give', false); void line('N26', 'You dropped this.', kid.mouth, { follow: true }); await hand(s, kid); play('takeMetal', kid.chest(), 1); you.weapon = 'shotgun'; you.tube = 1; you.reserve = 0; await s.wait(.9); kid.stand(you.pos);
   // 3. He gets up.
   if (spade) { pa.give(spade); } play('shovel', V(9.7, .1, 8), 1); pa.stand(kid.pos); pa.place(9.5, 8.15); void s.glide({ yaw: yawOf({ x: 9.5 - you.pos.x, z: 8.15 - you.pos.z }), pitch: -3 }, .6); void line('A36', 'Connie?', pa.mouth, { follow: true, volume: 1.2 }).then(() => line('N27', 'My name is Kayla.', kid.mouth, { follow: true, volume: 1.2 })); await s.wait(1.4); you.held = false; near = { x: 12.6, z: 5.7 };
   pa.K = { ...pa.K, friend: false }; let sun = false, over = false; const shots = you.shots, t0 = s.time; const q = s.game.things.add({ id: 'quilt', kind: 'press', parts: [], seconds: .9, label: 'Pull the quilt down', grip: { kind: 'grab', p: [13.06, 1.5, 6.95], dir: [1, 0, 0], up: [0, 1, 0] } }); void s.when('quilt', 'press').then(() => { sun = true; });
@@ -38,6 +38,13 @@ async function story(s: Stage) {
 
 /** The fire was here before you: cloth and skin gone dark. */
 function burn(e: Enemy) { e.root.traverse((o: any) => { if (!o.isMesh) return; const one = (m: T.MeshStandardMaterial) => { const c = m.clone(); if (/eye|glass|lens/i.test(m.name)) return m; c.color.multiply(new T.Color(.34, .27, .24)); c.roughness = Math.min(1, c.roughness * 1.2); return c; }; o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material); }); litAll(e.root); }
+
+/** She holds it up by the barrel, butt down, and he takes it out of her hand with both of his. */
+async function hand(s: Stage, kid: Enemy) {
+  const H = s.game.hands, you = s.you; if (!H.heft) { await s.wait(.6); return; } const g = new T.Group(), gun = you.arms.loose(), box = new T.Box3().setFromObject(gun), c = box.getCenter(V(0, 0, 0)); gun.position.set(-c.x, -c.y + .1, -c.z); g.add(gun); litAll(g); s.level.root.add(g); let got = false;
+  const at = V(0, 0, 0); void s.each(() => { if (got) return true; kid.bones.get('hand_r')?.getWorldPosition(at); g.position.copy(at); g.rotation.set(.1, -(you.yaw + 90) / 57.29578, .14); g.updateMatrixWorld(true); return false; }); await s.wait(.75);
+  await Promise.race([H.heft(g, .3, .62, () => { got = true; g.removeFromParent(); kid.stand(you.pos); }), s.wait(5)]); if (!got) { got = true; g.removeFromParent(); }
+}
 
 /** Nailed over the dining window. It tears off its nails from one corner to the other and goes down in a heap. */
 function quilt(s: Stage) {
