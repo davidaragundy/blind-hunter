@@ -3,7 +3,7 @@
 
 python3 tools/sounds.py [name ...]     needs python3 with numpy, ffmpeg and curl; recordings are kept in raw/freesound, which is not in the repository
 
-One line per sound: loudness of its loudest twentieth of a second in dB, then its takes. snap: how loud, against its peak, the first thing you hear is; steps and blows start right at the hit. A take is recording@start+length, or several of those laid over each other as [take, starts at, dB]. ~ after a take slows it: 12@3+1~.8 is at .8 of the speed."""
+One line per sound: loudness of its loudest twentieth of a second in dB, then its takes. snap: how loud, against its peak, the first thing you hear is; steps and blows start right at the hit. A take is recording@start+length, or several of those laid over each other as [take, starts at, dB]. ~ after a take slows it: 12@3+1~.8 is at .8 of the speed. keep: how much of the difference between takes stays, 0 to 1; nobody steps equally hard twice."""
 import json, os, re, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, '../raw/freesound'); OUT = os.path.join(HERE, '../public/assets/sounds'); RATE = 48000
@@ -35,8 +35,9 @@ def build(name):
         else:
             parts = [(one(p, hp, out, snap), int(o * RATE), g) for p, o, g in t]; x = np.zeros(max(len(p) + o for p, o, g in parts))
             for p, o, g in parts: x[o:o + len(p)] += p * 10 ** ((g - loud(p)) / 20)
-        made.append(save(f'{name}_{k + 1:02d}', x, c['db'], c.get('br'), c.get('drive', 0)))
-    return made
+        made.append(x)
+    own = [loud(x) for x in made]; mid = float(np.median(own)); keep = c.get('keep', 0) # part of how much softer or harder each one was than the rest stays in
+    return [save(f'{name}_{k + 1:02d}', x, c['db'] + max(-6, min(5, keep * (own[k] - mid))), c.get('br'), c.get('drive', 0)) for k, x in enumerate(made)]
 def loop(name):
     c = LOOPS[name]; made = []
     for k, t in enumerate(c['takes']):

@@ -96,6 +96,6 @@ async function patrol(s: Stage, e: Enemy, play: (n: string, at: T.Vector3 | null
 }
 
 export const mine: Place = {
-  file: 'mine.json', next: 'dawn', space: 1.2, carries: true, story, people: ['jeremy', 'kayla'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
+  file: 'mine.json', next: 'dawn', made: 'rock', carries: true, story, people: ['jeremy', 'kayla'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
   sounds: ['drip', 'wind', 'pebble', 'stoneTaps', 'wallScratch', 'takeMetal', 'key', 'torchHit', 'glass', 'bats', 'rat', 'boot', 'gate', 'gravel', 'steelOpen', 'steelShut', 'cupboardOpen', 'cupboardShut', 'floorCreak', 'shovel', 'drag', 'rush', 'winch', 'gateShut', 'spoons', 'jarFall', 'blast', 'fireRoar', 'bulbPop', 'sackBurst', 'cageRattle', 'lock', 'takeCloth', ...'A30 A31 A32 A33 A34 A39 D47 D48 N22 N23 D41 D42 D43 D44 D45 D46 A24 A25 A26 A27 A28 A29 N21'.split(' ')],
 };
