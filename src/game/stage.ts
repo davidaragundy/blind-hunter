@@ -49,7 +49,7 @@ export class Stage {
   /** What to do now. It comes back by itself when you have been at it for a while. */
   goal(text: string) { this.game.goal = text; this.game.onGoal(text); this.goalAt = this.time; }
   /** Dying from here on starts from here. You are given a few shells if you have almost none. */
-  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; const armed = h.weapon === 'shotgun'; this.kept.weapon = h.weapon; this.kept.rounds = h.rounds; this.kept.tube = armed ? Math.max(h.tube, 3) : 0; this.kept.reserve = armed ? Math.max(h.reserve, 6) : h.reserve; this.kept.light = this.game.light.kind; this.kept.taken = [...this.taken]; this.kept.bag = h.bag.list(); this.game.save(this.kept); }
+  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; const armed = h.owns('shotgun'); this.kept.weapon = h.weapon; this.kept.slung = h.slung; this.kept.rounds = h.rounds; this.kept.tube = armed ? Math.max(h.tube, 3) : 0; this.kept.reserve = armed ? Math.max(h.reserve, 6) : h.reserve; this.kept.light = this.game.light.kind; this.kept.taken = [...this.taken]; this.kept.bag = h.bag.list(); this.game.save(this.kept); }
   /** On to the next place, with the shells and wounds you have. */
   leave(place: string, way?: string) { if (!this.gone) { this.gone = true; this.game.leave(place, way); } }
   win(how?: Ending) { if (!this.gone && this.you.health > 0) { this.gone = true; this.game.win(how); } }
