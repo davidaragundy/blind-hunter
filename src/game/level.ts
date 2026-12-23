@@ -25,7 +25,7 @@ export class Level {
     }
     if (data.wet.length) { const i = (await assets.tex('surfaces/grime.jpg', false)).image as HTMLImageElement, c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d', { willReadFrequently: true })!; x.drawImage(i, 0, 0, 256, 256); l.grime = x.getImageData(0, 0, 256, 256); }
     l.root.updateMatrixWorld(true); if (data.sky) l.root.add(dome(data.sky)); if (data.light && !location.search.includes('unlit')) l.baked = new Baked(await assets.bytes(data.light), l.still);
-    l.walls(); l.phys.onHit = ({ a: b, at, into: hard }) => { const v = clamp(hard / 5, .06, 1); if (b.sound === 'metal') sound.play(b.kilos < 1 ? 'casing' : 'clank', at, v * (b.kilos < 1 ? .7 : .6), { pitch: .12 }); else if (b.sound === 'soft') sound.play('bump', at, v * .5, { pitch: .15 }); else if (b.sound === 'wood') sound.play('woodHit', at, v * .7, { pitch: .12 }); l.noise(at, 1.5 + hard); };
+    l.walls(); l.phys.onHit = ({ a: b, at, into: hard }) => { const v = clamp(hard / 5, .06, 1); if (b.sound === 'metal') sound.play(b.kilos < 1 ? 'casing' : 'clank', at, v * (b.kilos < 1 ? .7 : .6), { pitch: .12 }); else if (b.sound === 'soft') sound.play('bump', at, v * .5, { pitch: .15 }); else if (b.sound === 'wood') sound.play('woodHit', at, v * .7, { pitch: .12 }); if (b.sound !== 'none' && hard > .6) l.noise(at, 1.5 + hard); };
     sound.route = (from) => l.hear(from); sound.echo?.clear(); sound.inside = () => l.inside(); sound.around = () => l.around(); sound.far = (d) => l.phys.ray(new T.Vector3(l.ear.x, l.ear.y, l.ear.z), d, 15, GROUP.see); return l;
   }
   /** Once doors and drawers have taken their parts: everything else is there to land on. */
