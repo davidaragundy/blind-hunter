@@ -263,14 +263,14 @@ def add(g, h, R, par, who, look):
     def out(name, c, **more): c.write(g, name); info[name] = {'seconds': round(float(c.t[-1]), 3), **more}
     def walk(name, c, lift=0.):
         hits, speed = gait(c)
-        if who != 'pa' and name != 'Walk_C': plant(c, lift)
+        if not look.get('human') and name != 'Walk_C': plant(c, lift)
         out(name, c, lands=[round(a, 3) for a, _ in hits], feet=''.join(s for _, s in hits), speed=round(speed, 3))
     def idle(T):
         c = get(two, 'Zombie_Idle_Loop', T); t = c.t; j = jerk(t, T, T * .62) - .7 * jerk(t, T, T * .67)
         c.bend('spine_03', Z, 4 * wobble(t, T, 1, 1, 2)); c.bend('neck_01', Z, 16 + 7 * wobble(t, T, 2, 1, 3) + 20 * j); c.bend('head', X, -26 + 5 * wobble(t, T, 3, 1, 3) - 12 * j); c.bend('head', Y, 9 * wobble(t, T, 4, 1, 3) + 16 * j); c.bend('upperarm_r', X, 9 * j); return ground(jaw(alive(c, 60), 9 + 5 * wobble(t, T, 5, 1, 3) + 6 * j))
     if look.get('crawls'): return crawl(b, out, info, look)
     stand = idle(4.)
-    if who != 'pa':
+    if not look.get('human'):
         out('Idle_A', stand)
         c = get(two, 'Zombie_Walk_Fwd_Loop', 4., 2); t = c.t; j = jerk(t, 4., 2.55); c.bend('spine_02', X, -9); c.bend('neck_01', Z, 15 + 6 * wobble(t, 4., 7, 1, 3) + 18 * j); c.bend('head', X, -22 + 4 * wobble(t, 4., 8, 1, 4)); c.bend('head', Y, 12 * wobble(t, 4., 9, 1, 2)); c.bend('upperarm_r', X, -14 - 14 * j); c.bend('upperarm_l', Z, 3 * wobble(t, 4., 6, 1, 3)); jaw(c, 11 + 5 * wobble(t, 4., 5, 1, 4)); ground(alive(c, 61), True); walk('Walk_B', c); walk('Walk_C', c)
         # Running: the same broken stride far too fast, arms thrown ahead of him.

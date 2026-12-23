@@ -27,7 +27,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
-| `tools/enemy/` | builds the people: `build.py` shapes and paints them, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
+| `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
 | `tools/gun.mjs` | gun and arms: regrades leather and skin, rounds the mesh off. `tools/fx.py` draws smoke, fire and leather grain |
 | `tools/relief/` | the bumps of each wall and floor scan, enough to build a place without `raw/` |
 
@@ -57,7 +57,7 @@ A story must also work when `s.spawn` returns null: the tests play places empty.
 
 ```bash
 export MAKEHUMAN=<...>/usr/share/makehuman/data MOTION=<folder with both libraries>
-python3 tools/enemy/build.py /tmp/people        # or add names: dead crawler pa mimic
+python3 tools/enemy/build.py /tmp/people        # or add names: dead crawler mimic arlie
 node tools/enemy/pack.mjs /tmp/people
 ```
 
