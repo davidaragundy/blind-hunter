@@ -8,6 +8,7 @@ export type ThingAt = {
   /** Out of reach until that other thing is open. */ behind?: string; sound?: { open?: string; shut?: string; locked?: string; loud?: number }; /** Things that ride inside it and can only be taken once it is open. */ inside?: string[]; /** For take. With no parts it brings its own model, set down at `at` and turned by `turn` degrees. */ item?: { id: string; count?: number }; turn?: number; /** Bodies and sound stop here while it is shut. */ blocks?: boolean;
 };
 export type Offer = { label: string; at: T.Vector3 };
+/** What to play while the real recording is not there yet. */ export const STAND: Record<string, string> = { doorOpen: 'door', doorShut: 'woodHit', doorLocked: 'lock', doorSlam: 'slam', steelOpen: 'gate', drawerOpen: 'drag', drawerShut: 'bump', cupboardOpen: 'door', cupboardShut: 'bump', latch: 'lock', bolt: 'lock', glass: 'slam', padlock: 'lock', key: 'lock', stoneDrag: 'drag', woodSplit: 'woodHit' };
 const V = (a: number[]) => new T.Vector3().fromArray(a);
 export class Thing {
   k = 0; locked: boolean; broken = false; taken = false; /** Only when the story says so. */ off = false; tried = 0; pivot = new T.Group(); hand = new T.Object3D(); in: Thing | null = null; back: Thing | null = null; private far: T.Object3D | null = null; private near = new T.Object3D(); private knob: T.Group | null = null; private guard: R.Collider | null = null; private body: R.RigidBody | null = null; private axis: T.Vector3; private meshes: T.Mesh[] = []; box = new T.Box3(); private moving = false;
@@ -27,7 +28,7 @@ export class Thing {
     const d = this.d; if (this.off || this.taken || this.moving || !d.grip || (this.in && !this.in.open) || (this.back && !this.back.open)) return null; if (d.kind === 'glass') return this.broken ? null : d.label ?? null; if (d.kind === 'take') return d.label ?? 'Take'; if (d.kind === 'press') return d.label ?? 'Press';
     if (this.locked && d.lock?.key && this.bag.count(d.lock.key)) return 'Unlock'; return this.open ? (d.once ? null : 'Close') : d.label ?? 'Open';
   }
-  private tell(w: Parameters<Thing['on'][0]>[0]) { for (const f of [...this.on]) f(w); } private noise(n: string | undefined, v = .8, far = 4) { if (n) { this.sound.play(n, this.at, v); this.level.noise(this.at, far); } }
+  private tell(w: Parameters<Thing['on'][0]>[0]) { for (const f of [...this.on]) f(w); } private noise(n: string | undefined, v = .8, far = 4) { if (n) { this.sound.play(this.sound.length(n) ? n : STAND[n] ?? n, this.at, v); this.level.noise(this.at, far); } }
   /** Not here any more: he has it. */ gone() { this.taken = true; this.pivot.visible = false; }
   /** How far open, 0 to 1. */
   set(k: number) { this.k = k; const d = this.d, a = (d.open ?? 90) * k; if (d.kind === 'turn') this.pivot.quaternion.setFromAxisAngle(this.axis, a * DEG); else if (d.kind === 'slide') this.pivot.position.copy(V(d.at ?? d.grip!.p)).addScaledVector(this.axis, a); this.pivot.updateMatrixWorld(true); if (this.body) { this.body.setNextKinematicTranslation(this.pivot.position); this.body.setNextKinematicRotation(this.pivot.quaternion); } }
@@ -37,8 +38,8 @@ export class Thing {
     try {
       if (d.kind === 'take') { const { id, count = 1 } = d.item!; if (this.bag.count(id) >= ITEMS[id].most) return; const show = this.meshes[0]?.parent ?? undefined; await hands.act({ ...base, seconds: .12, move: () => {}, carry: show ?? undefined, held: () => { this.bag.add(id, count); this.gone(); this.noise(S.open ?? 'palm', .4, 1.5); this.tell('take'); } }); return; }
       if (d.kind === 'glass' || d.kind === 'press') { await hands.act({ ...base, seconds: .15, move: () => {}, held: () => { this.noise(S.open, .8); this.tell('press'); } }); return; }
-      if (this.locked && !(d.lock?.key && this.bag.count(d.lock.key))) { this.tried++; await hands.act({ ...base, seconds: .55, held: () => this.noise(S.locked ?? 'lock', .5, 5), move: (k) => { twist(Math.sin(k * Math.PI * 3) * .3); this.set(Math.abs(Math.sin(k * Math.PI * 4)) * .006 * (1 - k)); } }); this.set(0); twist(0); this.tell('locked'); return; }
-      if (this.locked) { this.locked = false; this.noise('lock', .7, 3); } const from = this.k, to = this.open ? 0 : 1, part = this.knob && to ? .22 : 0; if (this.guard) this.guard.setCollisionGroups(GROUP.door & 0xffff0000);
+      if (this.locked && !(d.lock?.key && this.bag.count(d.lock.key))) { this.tried++; await hands.act({ ...base, seconds: .55, held: () => this.noise(S.locked ?? 'doorLocked', .5, 5), move: (k) => { twist(Math.sin(k * Math.PI * 3) * .3); this.set(Math.abs(Math.sin(k * Math.PI * 4)) * .006 * (1 - k)); } }); this.set(0); twist(0); this.tell('locked'); return; }
+      if (this.locked) { this.locked = false; this.noise('key', .7, 3); } const from = this.k, to = this.open ? 0 : 1, part = this.knob && to ? .22 : 0; if (this.guard) this.guard.setCollisionGroups(GROUP.door & 0xffff0000);
       await hands.act({ ...base, seconds: d.seconds ?? (d.kind === 'turn' ? 1.5 : .8), held: () => { if (to) this.noise(S.open, .8, S.loud ?? 5); }, move: (k) => { twist(clamp(k / .16) * (1 - ease(clamp((k - .5) / .3)))); this.set(from + (to - from) * ease(clamp((k - part) / (1 - part)))); } }); twist(0); if (!to) this.noise(S.shut, .7, 4); this.tell(to ? 'open' : 'shut');
     } finally { this.moving = false; }
   }
@@ -46,7 +47,13 @@ export class Thing {
   async swing(to: number, seconds: number, wait: (f: (dt: number) => boolean) => Promise<void>) { const from = this.k; let t = 0; this.moving = true; if (this.guard) this.guard.setCollisionGroups(0); await wait((dt) => { t += dt; this.set(from + (to - from) * ease(clamp(t / Math.max(seconds, .01)))); return t >= seconds; }); this.moving = false; this.tell(to > .5 ? 'open' : 'shut'); }
   /** from: where it was hit, dir: which way the blow went. */
   smash(point: T.Vector3, dir: T.Vector3) { if (this.d.kind !== 'glass' || this.broken) return; this.broken = true; for (const m of this.meshes) { m.visible = false; const i = this.level.targets.indexOf(m); if (i >= 0) this.level.targets.splice(i, 1); } if (this.guard) this.guard.setCollisionGroups(0); shatter(this.level, this.box, (this.meshes[0].material as T.Material), point, dir); this.sound.play(this.d.sound?.open ?? 'glass', point, 1); this.level.noise(point, 14); this.tell('break'); }
-  tick(you: T.Vector3) {
+  /** Half open, and you walk into it: it swings out of your way, whichever way that is. */
+  private lean(you: T.Vector3, dt: number) {
+    if (this.d.kind !== 'turn' || this.moving || this.locked || this.k < .03) return; const at = this.pivot.position, far = (k: number) => { const p = you.clone().setY(1).sub(at).applyAxisAngle(this.axis, -(this.d.open ?? 90) * k * DEG).add(at); return this.box.distanceToPoint(p); }; if (far(this.k) > .37) return;
+    const to = clamp(this.k + (far(this.k + .02) >= far(this.k - .02) ? 1 : -1) * dt * 1.7, .04, 1); if (this.creak <= 0) { this.creak = 1.6; this.noise(this.d.sound?.open, .3, 2); } this.set(to);
+  }
+  private creak = 0;
+  tick(you: T.Vector3, dt = 0) { this.creak -= dt; if (this.guard) this.lean(you, dt);
     if (this.far && !this.moving) { const a = new T.Vector3(), flat = (o: T.Object3D) => { o.getWorldPosition(a); return Math.hypot(a.x - you.x, a.z - you.z); }; this.hand = flat(this.far) < flat(this.near) ? this.far : this.near; }
     if (!this.guard || this.broken || this.moving) return; // a leaf in the way of your body waits until you have stepped aside
     const shut = this.k < .02, want = shut ? GROUP.shut : GROUP.bars; if (this.guard.collisionGroups() === want) return; const b = new T.Box3(); for (const m of this.meshes) b.expandByObject(m); if (b.distanceToPoint(you.clone().setY(1)) > .34) this.guard.setCollisionGroups(want);
@@ -59,7 +66,7 @@ export class Things {
   /** One more, after the place was built. */ add(d: ThingAt) { const t = new Thing(d, this.level, this.sound, this.bag); this.all.set(d.id, t); return t; }
   get(id: string) { const t = this.all.get(id); if (!t) throw new Error('no thing called ' + id); return t; }
   /** The nearest to the middle of your view, within an arm's length and a step. */
-  tick(eye: T.Vector3, ahead: T.Vector3, you: T.Vector3) {
-    let score = .62, far = .5; this.best = this.hint = null; for (const t of this.all.values()) { t.tick(you); const label = t.offer(); if (!label) continue; const at = t.at, to = at.clone().sub(eye), d = to.length(); if (d > 3.6) continue; const off = Math.acos(clamp(to.dot(ahead) / Math.max(d, .01), -1, 1)), s = off + d * .08; if (d > 1.75) { if (off < far && this.level.phys.clear(eye, at.clone().lerp(eye, .12))) { far = off; this.hint = { label, at }; } continue; } if (s < score) { score = s; this.best = { thing: t, offer: { label, at } }; } }
+  tick(eye: T.Vector3, ahead: T.Vector3, you: T.Vector3, dt = 0) {
+    let score = .62, far = .5; this.best = this.hint = null; for (const t of this.all.values()) { t.tick(you, dt); const label = t.offer(); if (!label) continue; const at = t.at, to = at.clone().sub(eye), d = to.length(); if (d > 3.6) continue; const off = Math.acos(clamp(to.dot(ahead) / Math.max(d, .01), -1, 1)), s = off + d * .08; if (d > 1.75) { if (off < far && this.level.phys.clear(eye, at.clone().lerp(eye, .12))) { far = off; this.hint = { label, at }; } continue; } if (s < score) { score = s; this.best = { thing: t, offer: { label, at } }; } }
   }
 }

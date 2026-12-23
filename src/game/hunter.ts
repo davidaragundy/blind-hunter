@@ -28,7 +28,7 @@ export class Hunter {
   }
   private play(n: string, at: T.Vector3 | null = null, v = 1) { this.sound.play(n, at, v); }
   private set(s: State) { this.state = s; this.t = 0; this.marked = this.shut = false; if (s === 'ready') { this.moving = false; this.arms.anim.play('Idle', .22); } else if (s === 'pumping') this.length = this.arms.anim.play('Shot', .03, false); else { this.frame = 1; this.leaving = false; this.arms.anim.play('Reload', .18, false, 0); } }
-  reload() { this.wantLoad = this.state === 'pumping'; if (this.state === 'ready' && this.tube < TUBE && this.reserve > 0) this.set('reloading'); }
+  reload() { if (this.weapon === 'none') return; this.wantLoad = this.state === 'pumping'; if (this.state === 'ready' && this.tube < TUBE && this.reserve > 0) this.set('reloading'); }
   /** The hand is in the same place at frames 81, 241 and 321, and at 103, 183 and 263. Joining there loads any number of shells, and lets a shot cut in, without a jump. */
   private load(dt: number) {
     const was = this.frame; this.frame += dt * 72; const passed = (f: number) => was < f && this.frame >= f;
@@ -38,7 +38,7 @@ export class Hunter {
   }
   /** The widest a pellet strays from the middle of the view, in degrees. The mark on screen is drawn from this too. */ get spread() { return 2.6 * lerp(1, .6, this.aimT) * (this.calm > 0 ? .75 : 1); }
   fire(game: Game) {
-    if (this.health <= 0) return; if (game.treating) { game.treating = ''; return; } if (this.state !== 'ready') { this.wantFire = this.tube > 0; return; } // remembered, so a press during a reload is never lost
+    if (this.health <= 0 || this.weapon === 'none') { this.wantFire = false; return; } if (game.treating) { game.treating = ''; return; } if (this.state !== 'ready') { this.wantFire = this.tube > 0; return; } // remembered, so a press during a reload is never lost
     if (this.tube <= 0) { this.wantFire = false; this.play('dryClick'); this.reload(); return; } this.tube--; this.since = 0; this.wantFire = false; this.shots++; this.fx.fresh();
     // You aim by ear, and ears tell left from right far better than high from low. Point the right way and the height takes care of itself.
     const from = this.eye.clone(), sight = this.ahead.clone(), look = yawOf(sight); let dir = sight.clone(), best = 9; for (const e of game.enemies) { if (e.health <= 0) continue; const to = e.chest().sub(from), off = Math.abs(turnTo(look, yawOf(to))); if (off > best || to.length() > 15 || !this.level.phys.clear(from, from.clone().add(to))) continue; best = off; const y = look + clamp(turnTo(look, yawOf(to)), -4, 4), p = Math.asin(to.y / to.length()); dir = heading(y).multiplyScalar(Math.cos(p)); dir.y = Math.sin(p); }
@@ -67,7 +67,7 @@ export class Hunter {
     // Up against something, the barrel drops and the stock comes back instead of poking through the wall.
     const P = this.level.phys; this.wall = chase(this.wall, game.treating ? 3.2 : 1 - P.sweep(this.eye, this.ahead, .05, .62) / .62, game.treating ? 5 : 9, dt); this.calm -= dt; const W = this.wall;
     const swell = (t: number, a: number, b: number, c: number, d: number) => ease((t - a) / (b - a)) * (1 - ease((t - c) / (d - c))), rack = this.state === 'pumping' ? this.t : this.state === 'reloading' && this.leaving ? (this.frame - RACK_BACK) / 72 + .44 : 9;
-    this.arms.tick(dt, { down, wall: W, turn: rate, dip, side, pace: K, hit, breath: this.time, cant: swell(rack, .14, .4, .56, .92) * lerp(1, .6, down), flash: this.burn(), lit: this.lit }, this.vel);
+    (this.arms as unknown as { gun: T.Object3D }).gun.visible = this.weapon === 'shotgun'; this.arms.tick(dt, { down, wall: W, turn: rate, dip, side, pace: K, hit, breath: this.time, cant: swell(rack, .14, .4, .56, .92) * lerp(1, .6, down), flash: this.burn(), lit: this.lit }, this.vel);
     // Light. Close to a wall the lamp and the flash would burn it white, so both ease off, the way an eye would.
     this.room = chase(this.room, P.sweep(this.eye, this.ahead, .12, 4), 8, dt); let body = this.room; for (const e of game.enemies) { const to = e.chest().sub(this.eye), d = to.length(); if (to.dot(this.ahead) / d > .6) body = Math.min(body, Math.max(.3, d - .25)); } this.near = chase(this.near, body, 14, dt);
     const place = (l: T.SpotLight, x: number, y: number, z: number, tx: number, ty: number) => { l.position.set(x, y, z).applyQuaternion(cam.quaternion).add(cam.position); l.target.position.set(x + tx, y + ty, z - 1).applyQuaternion(cam.quaternion).add(cam.position); l.target.updateMatrixWorld(); }; const ly = Math.tan((-9 + this.sway.p * .8) * DEG), lx = Math.tan((4 + this.sway.y * .8) * DEG); place(this.lamp, -.14, .12, .06, lx, ly); this.lamp.intensity = this.lit * 13 * clamp((this.near / 2.4) ** 1.3, .2, 1);
