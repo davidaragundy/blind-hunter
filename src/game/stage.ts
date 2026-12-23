@@ -1,5 +1,5 @@
 /** What a place's story is written with. Every wait is a promise that belongs to one try: start over and the old ones simply never come. */
-import { Vector3 } from 'three'; import type { Ending, Game, Saved } from './game'; import type { Kind } from './enemy'; import type { Thing } from './things'; import type { Voice } from '../engine/audio'; import { flat, turnTo, yawOf } from '../engine/maths';
+import { Object3D, Vector3 } from 'three'; import type { Grip } from './hands'; import type { Ending, Game, Saved } from './game'; import type { Kind } from './enemy'; import type { Thing } from './things'; import type { Voice } from '../engine/audio'; import { flat, turnTo, yawOf } from '../engine/maths';
 export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** Seconds an echo lasts here, .55 unless given. */ space?: number; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What is in his pockets if the game begins here. */ pockets?: [string, number][]; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
@@ -20,7 +20,12 @@ export class Stage {
   /** Until you are this close, in metres. */
   near(x: number, z: number, metres: number) { return this.until(() => flat(this.you.pos, { x, z }) < metres); }
   /** Until you use the thing here. The label is what the button says, such as Open. */
-  use(at: Vector3, label: string, reach = 1.5) { return new Promise<void>((done) => { this.offers.push({ at, label, reach, done }); }); }
+  use(at: Vector3, label: string, reach = 1.5, grip?: Grip) { return new Promise<void>((done) => { this.offers.push({ at, label, reach, done: grip ? () => this.handle(at, grip, done) : done }); }); }
+  /** Sends his hand to the first solid thing on the way to that point, and goes on once it takes hold. */
+  private handle(at: Vector3, grip: Grip, done: () => void) {
+    const e = this.you.eye, o = new Object3D(), way = at.clone().sub(e), n = way.length(); way.normalize(); const d = this.level.phys.ray(e, way, n + .25), down = grip === 'grab' || grip === 'pinch'; o.position.copy(e).addScaledVector(way, Math.abs(d - n) < .5 ? d : n); const flatWay = new Vector3(way.x, down ? -.9 : 0, way.z).normalize(); o.up.set(0, 1, 0); o.lookAt(o.position.clone().sub(flatWay)); const from = o.position.clone();
+    void this.game.hands.act({ grip, at: o, seconds: grip === 'lever' ? .45 : .3, held: done, move: (k) => { if (grip === 'lever') o.position.y = from.y - .1 * k * k; } });
+  }
   /** Words on screen for something said or thought. */
   say(text: string, seconds = 3) { this.game.onSay(text, seconds); }
   /** Something new to be afraid of. Null when the model is missing, so a story must cope without it. */

@@ -1,6 +1,7 @@
 # Credits
 
-- **Hands and shotgun:** ["FPS Arms remington (shotgun)"](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by Cransh on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Arms by bumstrum, Remington 870 by tris09. Changed: gloves and skin recoloured, arms rounded off, textures packed and compressed.
+- **Shotgun and how it is handled:** ["FPS Arms remington (shotgun)"](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by Cransh on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Animated arms by bumstrum, Remington 870 by tris09. Changed: the arms' skin and clothes are replaced by our own on the same bones, textures packed and compressed.
+- **His hands and arms:** shaped from the [MakeHuman](http://www.makehumancommunity.org) body and skin photo, CC0. Shirt, ring and watch are our own, `tools/arms.py`.
 - **Walls, floors, wood and furniture:** scans from [Poly Haven](https://polyhaven.com), CC0.
 - **The dead man, the crawler, Pa and the mimic:** bodies, skin photos, clothes, eyes and teeth from [MakeHuman](http://www.makehumancommunity.org), CC0, reshaped and repainted by `tools/enemy`. Their hair, brows and stubble are grown by the same script.
 - **How they move:** [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) and [Universal Animation Library 2](https://quaternius.com/packs/universalanimationlibrary2.html) by Quaternius, CC0, laid on those bodies and changed. The crawling, the leap, the bite and the shovel are made here.

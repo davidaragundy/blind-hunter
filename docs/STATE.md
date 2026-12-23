@@ -12,6 +12,7 @@ Handoff notes, 22 December 2026. The README explains the files, controls and how
 - The three enemies (`src/game/enemy.ts`): crawler, Pa with his shovel, and the mimic, plus the dead man in the cellar. All four are built by `tools/enemy` from CC0 data, so they may be public.
 - The basement story (`src/levels/basement.ts`): find Nora, throw the breaker, come back past the mimic and Pa, hold out 68 s for the lift, ride up. The lift waits above you instead of coming down on your head.
 - Sound finds its way round corners on its own coarse grid with a cache (`waft` in `level.ts`). Before, it took a sixth of a computer's time in the basement.
+- His hands (`src/game/father.ts`, `limbs.ts`): bare, ring and watch. Without a gun the right hand acts, with one the left does while the gun drops. He steps up, stoops and leans by himself. Grips: knob, lever, pull, edge, lid, key, grab, pinch, push.
 - Gun and hands (`src/game/arms.ts`): the bought takes move the fingers, springs add sway, kick and weight. The gun cants to show the port, the bolt drags the empty out and it is thrown, then lands in the world as a real thing. Timings: slide back .44 s, home .595 s; sounds and shell hang on those.
 
 ## Still to do

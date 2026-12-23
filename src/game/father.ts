@@ -8,6 +8,8 @@ const HOW: Record<Grip, { up: number; roll: number; turn?: number; mark: Paramet
   knob: { up: 38, roll: 10, mark: 'wrap', from: [0, .01, .08] }, lever: { up: -8, roll: 6, mark: 'pads', from: [0, .05, .04] }, pull: { up: -26, roll: 4, mark: 'pads', from: [0, .05, .03] }, edge: { up: 40, roll: 0, mark: 'pads', from: [0, 0, .07], ready: 'flat' }, lid: { up: -20, roll: 180, turn: 14, mark: 'pads', from: [0, -.02, .06] },
   key: { up: 4, roll: 62, mark: 'pinch', from: [0, 0, .06] }, grab: { up: 6, roll: 34, mark: 'wrap', from: [0, .05, .06] }, pinch: { up: -14, roll: 14, mark: 'pinch', from: [0, .05, .04] }, push: { up: 66, roll: 6, mark: 'palm', from: [0, 0, .08] }, strike: { up: 8, roll: 40, mark: 'pinch' },
 };
+/** The same thing again, without the notes that others keep on it: some point back at it, and copying those fails. */
+const double = (o: T.Object3D) => { const kept: [T.Object3D, any][] = []; o.traverse((k) => { kept.push([k, k.userData]); k.userData = {}; }); const c = o.clone(true); for (const [k, u] of kept) k.userData = u; return c; };
 type Where = () => Spot;
 /** One hand and what it is doing. */
 export class Hand {
@@ -36,8 +38,8 @@ export class Hand {
     const n = (f: number, o: number) => Math.sin(this.t * f + o) * .6 + Math.sin(this.t * f * 1.73 + o * 2) * .4, e = .0009 + .004 * this.shake; this.now.p.add(V(n(2.1, 1) * .0011 + n(31, 2) * e * this.shake, n(1.7, 3) * .0011 + n(27, 1) * e * this.shake, n(23, 5) * e * this.shake).applyQuaternion(c.quaternion)).addScaledVector(sway, live);
     this.bent = mixBend(this.pa, this.pb, ease(this.pk)); const from = V(.17 * this.side, -.235, .06).applyQuaternion(this.flat()).add(c.position), pole = V(.62 * this.side, -1, .35).applyQuaternion(this.flat()); this.limb.reach(this.now, from, pole); this.limb.bend(this.bent); if (this.k >= 1 && this.done) { const d = this.done; this.done = null; d(); }
   }
-  /** Shoulders turn with your head, but only nod a little with it. */
-  private flat() { const e = new T.Euler().setFromQuaternion(this.view.cam.quaternion, 'YXZ'); return new T.Quaternion().setFromEuler(new T.Euler(e.x * .35, e.y, 0, 'YXZ')); }
+  /** Shoulders turn with your head and lean in when you look down, but only nod a little when you look up. */
+  private flat() { const e = new T.Euler().setFromQuaternion(this.view.cam.quaternion, 'YXZ'); return new T.Quaternion().setFromEuler(new T.Euler(e.x * (e.x < 0 ? .9 : .35), e.y, 0, 'YXZ')); }
 }
 export class Father implements Hands {
   root: T.Object3D; left: Hand; right: Hand; private at = V(); private pulse: { f: (dt: number) => boolean; done: () => void }[] = []; private n = 0; private doing = false; private carried: T.Object3D | null = null;
@@ -51,12 +53,12 @@ export class Father implements Hands {
   private drop() { this.carried?.removeFromParent(); this.carried = null; }
   /** Runs every frame until it says true. */ private each(f: (dt: number) => boolean) { return new Promise<void>((done) => { this.pulse.push({ f, done }); }); }
   async act(a: Act) {
-    const n = ++this.n, h = this.free, H = this.hunter, how = HOW[a.grip]; this.doing = true; H.put = 1; const spot = () => { a.at.updateWorldMatrix(true, false); return this.at.setFromMatrixPosition(a.at.matrixWorld).clone(); }; H.guide = spot();
+    const n = ++this.n, h = this.free; this.drop(); const H = this.hunter, how = HOW[a.grip]; this.doing = true; H.put = 1; const spot = () => { a.at.updateWorldMatrix(true, false); return this.at.setFromMatrixPosition(a.at.matrixWorld).clone(); }; H.guide = spot();
     if (H.armed) await this.each(() => H.away > .55); if (n !== this.n) return; const far = () => H.eye.distanceTo(spot()); let late = 0; await this.each((dt) => { late += dt; H.guide = spot(); return far() < 1.0 || late > .9; }); if (n !== this.n) return;
     await h.go(h.on(a.at, a.grip, 1), how.ready ?? 'open', clamp(.26 + far() * .24, .36, .52), V(.02 * h.side, .035, 0)); if (n !== this.n) return; h.go(h.on(a.at, a.grip), a.grip, .16); await this.each(() => h.near); if (n !== this.n) return;
-    let taken: T.Object3D | null = null; if (a.carry) { a.carry.updateWorldMatrix(true, true); taken = clone(a.carry); a.carry.matrixWorld.decompose(taken.position, taken.quaternion, taken.scale); taken.traverse((o) => { o.visible = true; }); } a.held?.(); if (taken) { this.drop(); this.carried = taken; this.view.world.add(taken); this.view.world.updateMatrixWorld(); h.limb.wrist.o.attach(taken); }
+    let taken: T.Object3D | null = null; if (a.carry) { a.carry.updateWorldMatrix(true, true); taken = double(a.carry); a.carry.matrixWorld.decompose(taken.position, taken.quaternion, taken.scale); taken.traverse((o) => { o.visible = true; }); } a.held?.(); if (taken) { this.drop(); this.carried = taken; this.view.world.add(taken); this.view.world.updateMatrixWorld(); h.limb.wrist.o.attach(taken); }
     let t = 0, off = false; const end = Math.max(a.seconds, .01); await this.each((dt) => { t += dt; a.move(clamp(t / end)); const p = spot(); if (!off) H.guide = taken ? null : p; const away = p.distanceTo(H.eye) > 1.12 || p.clone().sub(H.eye).normalize().dot(H.ahead) < .25; if (!off && !taken && away && t < end) { off = true; H.guide = null; void h.home(.5); } return t >= end; }); if (n !== this.n) return;
-    H.guide = null; if (!off) { if (!taken) { h.shape('open', .12); } await h.home(taken ? .5 : .42); } else await this.each(() => h.idle); if (n !== this.n) return; this.drop(); H.put = 0; this.doing = false;
+    H.guide = null; this.doing = false; /* free for the next thing while the hand comes back */ if (!off) { if (!taken) { h.shape('open', .12); } await h.home(taken ? .5 : .42); } else await this.each(() => h.idle); if (n !== this.n) return; this.drop(); H.put = 0; this.doing = false;
   }
   tick(dt: number) { for (const p of [...this.pulse]) if (p.f(dt)) { this.pulse.splice(this.pulse.indexOf(p), 1); p.done(); } const sway = this.hunter.swing; this.root.updateMatrixWorld(true); this.left.tick(dt, sway); this.right.tick(dt, sway); }
 }
