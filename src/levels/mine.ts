@@ -59,8 +59,7 @@ async function story(s: Stage) {
   you.held = false; const say = { play, line, think }; if (step <= 3) { await lights(s, pa, kid, say); if (you.health <= 0) return; await begs(s, pa, say); }
   else { pa.tool?.removeFromParent(); pa.tool = null; } await winch(s, pa, kid, say, step > 3);
 
-  // 6. Nobody can hear anything for a while.
-  await line('N24', 'Dad? Dad, say something. Say something.', V(you.eye.x - .5, you.eye.y, you.eye.z)); await line('D49', 'You hung up on my solo.', null); await line('N25', 'That was my solo. Oh my God. That was my solo.', V(you.eye.x - .5, you.eye.y, you.eye.z)); await s.wait(1); s.win({ title: 'You have her', text: 'The mine is burning under his house, and she is holding on to you. It isn’t morning yet. To be continued.' });
+  await s.wait(1.5); you.lamp.distance = 6.5; s.leave('dawn', s.way === 'shot' ? 'shot' : 'named');
 }
 
 /** The tag he touched swings on its hook. */
@@ -83,6 +82,6 @@ async function patrol(s: Stage, e: Enemy, play: (n: string, at: T.Vector3 | null
 }
 
 export const mine: Place = {
-  file: 'mine.json', space: 1.2, carries: true, story, people: ['jeremy', 'kayla'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
-  sounds: ['drip', 'wind', 'pebble', 'stoneTaps', 'wallScratch', 'takeMetal', 'key', 'torchHit', 'glass', 'bats', 'rat', 'boot', 'gate', 'gravel', 'steelOpen', 'steelShut', 'cupboardOpen', 'cupboardShut', 'floorCreak', 'shovel', 'drag', 'rush', 'winch', 'gateShut', 'spoons', 'jarFall', 'blast', 'fireRoar', ...'A30 A31 A32 A33 A34 A39 D47 D48 D49 N22 N23 N24 N25 D41 D42 D43 D44 D45 D46 A24 A25 A26 A27 A28 A29 N21'.split(' ')],
+  file: 'mine.json', next: 'dawn', space: 1.2, carries: true, story, people: ['jeremy', 'kayla'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
+  sounds: ['drip', 'wind', 'pebble', 'stoneTaps', 'wallScratch', 'takeMetal', 'key', 'torchHit', 'glass', 'bats', 'rat', 'boot', 'gate', 'gravel', 'steelOpen', 'steelShut', 'cupboardOpen', 'cupboardShut', 'floorCreak', 'shovel', 'drag', 'rush', 'winch', 'gateShut', 'spoons', 'jarFall', 'blast', 'fireRoar', ...'A30 A31 A32 A33 A34 A39 D47 D48 N22 N23 D41 D42 D43 D44 D45 D46 A24 A25 A26 A27 A28 A29 N21'.split(' ')],
 };

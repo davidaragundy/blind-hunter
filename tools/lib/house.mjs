@@ -41,7 +41,7 @@ export class House {
     this.things.push(thing); return thing;
   }
   /** A window whose shutters are screwed shut from inside. Light, while there is any, only draws lines round the boards. */
-  shut(id, h, N, { mat = this.trim, line = 'glow@.10,.13,.2' } = {}) {
+  shut(id, h, N, { mat = this.trim, line = process.env.DAWN ? 'glow@.8,.9,1.1' : 'glow@.10,.13,.2' } = {}) {
     const P = (u, z, o = 0) => h.axis === 'x' ? [h.c + N[0] * o, u, z] : [u, h.c + N[1] * o, z], p = this.k.pile(id + 'Shutter', mat), g = this.k.pile(id + 'Line', line), q = this.k.pile(id + 'Screws', IRON), L = h.b - h.a, m = 4, bw = L / m, o = this.T / 2 - .015; for (let i = 0; i < m; i++) { const u = h.a + bw * (i + .5); p.board(P(u, h.z0 + .004, o), P(u, h.z1 - .004, o), bw - .006 - rnd() * .003, .022, { up: N, grain: 'v', rough: .001 }); } for (const z of [h.z0 + .16, h.z1 - .16]) { p.board(P(h.a + .02, z, o + .02), P(h.b - .02, z, o + .02), .085, .02, { up: N, rough: .001 }); for (let i = 0; i < m; i++) q.lathe(P(h.a + bw * (i + .5), z, o + .029), [[0, .007], [.003, .006], [.004, 0]], 8, N); }
     g.board(P(h.a, (h.z0 + h.z1) / 2, o - .03), P(h.b, (h.z0 + h.z1) / 2, o - .03), h.z1 - h.z0, .003, { up: N, rough: 0 }); return this;
   }

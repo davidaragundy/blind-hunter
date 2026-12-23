@@ -96,13 +96,13 @@ export class Enemy {
     if (this.raise.k > .001) lift(this.bone, this.raise.at, this.raise.k);
     this.carry(dt); this.hang(dt);
   }
-  /** The story does the talking. */ quiet = false; /** On his knees, 0 to 1. */ kneel = 0; private shuffle = 0; /** Your light is in his eyes, 0 to 1. */ get blinded() { return this.dazzled; }
+  /** The story does the talking. */ quiet = false; /** A light he can't look away from: the sun. */ sun: T.Vector3 | null = null; /** On his knees, 0 to 1. */ kneel = 0; private shuffle = 0; /** Your light is in his eyes, 0 to 1. */ get blinded() { return this.dazzled; }
   /** How far the arm is up, 0 to 1. */ private dazzled = 0; private glare = 9; spared = 0;
   /** Your light finds its eyes after the dark: about a second behind the hand, then it is used to it for a while. */
   private dazzle(you: Hunter, d: number, dt: number) {
     this.glare += dt; this.spared -= dt; const calm = this.state === 'idle' || this.state === 'search' || this.state === 'hunt', to = you.eye.clone().sub(this.mouth), far = to.length(); to.normalize();
     if (calm && this.spared < 0 && d < 6 && you.lit > .5 && you.lamp.intensity > 0 && !(this.kind === 'mimic' && !this.shown) && -to.dot(you.ahead) > .955 && far > .9 && new T.Vector3(0, 0, 1).applyQuaternion(this.bone('head').getWorldQuaternion(new T.Quaternion())).dot(to) > (this.kind === 'crawler' ? -.15 : .35) && this.sees(you.eye)) { this.glare = 0; this.spared = 14 + Math.random() * 8; }
-    const g = this.glare, w = !calm ? 0 : g < .2 ? ease(g / .2) : g < 1.05 ? 1 : 1 - ease((g - 1.05) / .5); this.dazzled = calm ? w : chase(this.dazzled, 0, 14, dt); if (this.dazzled > .004) shield(this.bone, you.eye, this.dazzled, this.K.size, this.kind !== 'crawler');
+    const g = this.glare, w = !calm ? 0 : g < .2 ? ease(g / .2) : g < 1.05 ? 1 : 1 - ease((g - 1.05) / .5); this.dazzled = this.sun ? chase(this.dazzled, 1, 6, dt) : calm ? w : chase(this.dazzled, 0, 14, dt); if (this.dazzled > .004) shield(this.bone, this.sun ?? you.eye, this.dazzled, this.K.size, this.kind !== 'crawler');
   }
   /** No further round than a neck goes. */ private easy(to: T.Vector3) { const y = clamp(turnTo(this.yaw, yawOf(to)), -65, 65), v = heading(this.yaw + y).multiplyScalar(Math.hypot(to.x, to.z)); v.y = to.y; return v; }
   private sees(eye: T.Vector3) { return this.level.phys.clear(this.pos.clone().setY(Math.max(.5, this.mouth.y)), eye.clone()); }
@@ -176,6 +176,7 @@ export class Enemy {
     if (this.health > 0) { const f = this.flinch, r = at.clone().sub(this.chest()); f.vx += dir.z * 1.5; f.vz -= dir.x * 1.5; f.vy += (r.z * dir.x - r.x * dir.z) * 9; this.slide.addScaledVector(dir.clone().setY(0), .16); if (this.state !== 'stagger' && this.state !== 'rise') this.enter('stagger'); return; }
     this.state = 'dead'; this.t = 0; const W = this.level.phys.world; W.removeCollider(this.body, false); W.removeRigidBody(this.kick); this.root.updateMatrixWorld(true); this.doll = new Ragdoll(this.level.phys, this.bones, this.was, this.lastDt); this.doll.push(bone, at, dir.clone().multiplyScalar(9)); this.root.traverse((o) => { o.matrixAutoUpdate = true; });
   }
+  /** Nothing holds him up any more. */ drop(push = new T.Vector3()) { this.hurt = 0; this.kneel = 0; this.health = Math.min(this.health, 1); this.struck(9, push, this.chest(), this.bone('spine_04')); }
   /** Out of the world for good. */
   gone() { const W = this.level.phys.world; if (this.doll) this.doll.gone(W); else { W.removeCollider(this.body, false); W.removeRigidBody(this.kick); } W.removeCharacterController(this.legs); this.doll = null; this.health = 0; this.root.removeFromParent(); this.tool?.removeFromParent(); this.lamp?.o.removeFromParent(); this.root.traverse((o: any) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
   get noisy() { return ease(this.vel); }
