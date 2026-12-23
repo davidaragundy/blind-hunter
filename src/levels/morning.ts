@@ -9,7 +9,7 @@ function frost(s: Stage) { const seen = new Map<T.Material, T.Material>(), W = n
 
 async function story(s: Stage) {
   frost(s); s.broken('dinpane');
-  const you = s.you, { play, line, think } = tell(s), shot = s.way === 'shot'; you.weapon = 'none'; you.tube = you.reserve = 0; worn.Wrap.value = 1; s.loop('dawnBirds', V(16, 3, 16), .8); you.pos.set(6.6, 0, 11.5); you.yaw = 90; you.pitch = -2; void play;
+  const you = s.you, { play, line, think } = tell(s), shot = s.way === 'shot'; you.weapon = 'none'; you.tube = you.reserve = 0; worn.Wrap.value = 1; /* the same wind and the same chime as last night */ for (const [n, p, v] of [['wind', V(-6.4, 5.5, 17.2), .5], ['wind', V(16.2, 6, 15.8), .5], ['chime', V(8, 2.1, 12.2), .45], ['dawnBirds', V(12, 4, 17), 1.6], ['dawnBirds', V(-3, 5, 19), 1.2]] as const) s.loop(n, p, v); you.pos.set(6.6, 0, 11.5); you.yaw = 90; you.pitch = -2; void play;
   await s.game.meet('kayla'); const kid = s.spawn(7.2, 11.6, 90, 'kayla'); if (!kid) { s.win(); return; } kid.place(7.2, 11.6); let with_you = true;
   void (async () => { while (with_you) { await s.wait(.3); if (!with_you) return; const r = heading(you.yaw + 90), f = heading(you.yaw), v = Math.hypot(you.vel.x, you.vel.z), x = you.pos.x + r.x * .62 + f.x * (.25 + v * .5), z = you.pos.z + r.z * .62 + f.z * (.25 + v * .5), d = flat(kid.pos, { x, z }); if (d > .4) kid.walk(x, z, Math.max(.8, Math.min(2.4, v + d * .8)), { x: you.pos.x + f.x * 20, z: you.pos.z + f.z * 20 }); } })();
   await s.wait(1.5); s.goal('Walk her to the gate.'); await s.until(() => you.pos.z > 16.6); s.goal('');
@@ -22,4 +22,4 @@ async function story(s: Stage) {
   with_you = false; const t0 = s.time; void s.each(() => { s.game.view.feel.fade = Math.min(1, (s.time - t0) / 2.4); return false; }); await s.wait(3.4); const them = new Phone(s); await them.dial(1); await line('O2', 'Emergency services. Sir? Sir, how many people are in the house?', them.ear, { volume: .9, follow: true, phone: true }); await s.wait(1.6); if (shot) await think('D51', 'Two. There’s two of us coming out.'); else await think('D50', 'Three. There’s three of us coming out.'); await s.wait(1); them.hangUp(); await s.wait(.8);
   for (const n of NAMES) { s.say(n, 1.5); await s.wait(1.6); } await s.wait(1); s.win({ title: 'You brought her home', text: 'The day before Thanksgiving, she hung up on you. You went and got her anyway.' });
 }
-export const morning: Place = { file: 'morning.json', made: 'open', unarmed: true, people: ['kayla', 'mimic'], props: ['Lantern_01'], story, sounds: [...PHONE, 'dawnBirds', 'grass', 'boards', 'gravel', 'bareStep', ...'J8 J9 N29 O2 D50 D51'.split(' ')] };
+export const morning: Place = { file: 'morning.json', made: 'open', unarmed: true, people: ['kayla', 'mimic'], props: ['Lantern_01'], story, sounds: [...PHONE, 'dawnBirds', 'wind', 'chime', 'pwood', 'grass', 'boards', 'gravel', 'bareStep', ...'J8 J9 N29 O2 D50 D51'.split(' ')] };

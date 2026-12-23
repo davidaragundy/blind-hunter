@@ -5,7 +5,7 @@ const DINING = [8.4, 5.3, 13.3, 10.1], WINDOW = V(13.2, 1.6, 7.6), SUN = V(12.7,
 
 async function story(s: Stage) {
   const you = s.you, { play, line, think, doors } = tell(s), light = s.game.light, again = s.from === 'chair'; const flames = s.game.flames!; flames.sun = true; flames.set(LEAK, true); doors(); void s.each(() => { light.under(SUN, 6.5 * flame.value, true); return false; }); worn.Wrap.value = 1; if (you.weapon !== 'none') void s.game.hands.arm?.('none'); you.weapon = 'none'; you.tube = you.reserve = 0;
-  s.loop('dawnBirds', V(15, 2.5, 4), .5); for (const id of ['MudKitchen', 'pendulum']) s.thing(id).off = true; const front = s.thing('Front'), chain = chains(s), cloth = quilt(s);
+  s.loop('dawnBirds', V(15, 2.5, 4), .5); s.loop('chime', V(8, 2.1, 12.2), .45); s.loop('wind', V(11, 2, -1.6), .26); for (const id of ['MudKitchen', 'pendulum']) s.thing(id).off = true; const front = s.thing('Front'), chain = chains(s), cloth = quilt(s);
   await s.game.meet('kayla'); const kid = s.spawn(10.1, 3.9, 200, 'kayla'), pa = s.spawn(9.55, 7.6, 0, 'pa'); if (!kid || !pa) { s.win(); return; } burn(pa); pa.tool?.position.set(0, -9, 0); const spade = pa.tool; pa.tool = null; pa.quiet = true; pa.K = { ...pa.K, friend: true, hound: false, bite: 28 }; pa.health = 1e5; pa.downFor = 1e9; pa.place(9.55, 7.6); pa.sit(9.55, 7.6, 0); pa.look.shut = 1; if (spade) { spade.position.set(9.78, .86, 8.05); spade.rotation.set(Math.PI / 2 - .1, 0, .2); }
   let follow = false, near: { x: number; z: number } | null = null; void (async () => { for (;;) { await s.wait(.4); if (!follow) continue; const to = near ?? you.pos, d = flat(kid.pos, to), keep = near ? .25 : 1.35; if (d > keep + .4) { const a = yawOf({ x: kid.pos.x - to.x, z: kid.pos.z - to.z }) / 57.29578; kid.walk(near ? to.x : to.x + Math.cos(a) * keep, near ? to.z : to.z + Math.sin(a) * keep, d > 3 ? 1.9 : 1.25, you.pos); } } })();
 
@@ -33,7 +33,7 @@ async function story(s: Stage) {
   await s.wait(3.5); near = null; pa.look.shut = 1;
 
   // 5. Out.
-  s.goal('Take her home.'); front.off = true; const c = s.game.things.add({ id: 'unchain', kind: 'press', parts: [], seconds: .8, label: 'Take the chain off', grip: { kind: 'pinch', p: [6.6, 1.43, 10.09], dir: [0, 0, 1], up: [0, 1, 0] } }); c.by = chain; await s.when('unchain', 'press'); c.off = true; await s.wait(.9); play('bolt', V(6.3, .3, 10.1), 1); front.off = false; front.locked = false; await s.when('Front', 'open'); play('dawnBirds', V(6.6, 2, 13), .5); await s.wait(.5); s.leave('morning', s.way);
+  s.goal('Take her home.'); front.off = true; const c = s.game.things.add({ id: 'unchain', kind: 'press', parts: [], seconds: .8, label: 'Take the chain off', grip: { kind: 'pinch', p: [6.6, 1.43, 10.09], dir: [0, 0, 1], up: [0, 1, 0] } }); c.by = chain; await s.when('unchain', 'press'); c.off = true; await s.wait(.9); play('bolt', V(6.3, .3, 10.1), 1); front.off = false; front.locked = false; await s.when('Front', 'open'); play('dawnBirds', V(6.6, 2, 13), .5); await s.wait(.5); s.leave('morning', s.way); s.carry(['boards', 'boards', 'boards', 'pwood', 'pwood'], .62, .42, .3);
 }
 
 /** The fire was here before you: cloth and skin gone dark. */
@@ -87,4 +87,4 @@ function chains(s: Stage) {
 }
 
 
-export const dawn: Place = { file: 'dawn.json', carries: true, unarmed: true, people: ['kayla', 'pa'], props: ['rusted_spade_01'], next: 'morning', story, sounds: ['dawnBirds', 'spoons', 'shovel', 'quiltTear', 'sheetSlide', 'bolt', 'chains', 'takeMetal', 'doorOpen', 'doorShut', 'doorCreak', 'boot', 'sockStep', 'floorCreak', ...'N24 D49 N25 A35 N26 A36 N27 N28 A37'.split(' ')] };
+export const dawn: Place = { file: 'dawn.json', carries: true, unarmed: true, people: ['kayla', 'pa'], props: ['rusted_spade_01'], next: 'morning', story, sounds: ['dawnBirds', 'chime', 'wind', 'pwood', 'boards', 'spoons', 'shovel', 'quiltTear', 'sheetSlide', 'bolt', 'chains', 'takeMetal', 'doorOpen', 'doorShut', 'doorCreak', 'boot', 'sockStep', 'floorCreak', ...'N24 D49 N25 A35 N26 A36 N27 N28 A37'.split(' ')] };

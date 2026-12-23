@@ -8,7 +8,7 @@ const kind = (name: string, sound: string) => KINDS.find(([re]) => re.test(name)
 /** Every sound these things can make, so they are ready before you walk in. */
 export function knocks(props: { n: string; kilos?: number; sound?: string }[], glass: boolean) { const n = new Set<string>(); for (const p of props) if (p.kilos) for (const s of (({ hit, roll, drag }) => [hit, roll, drag])(kind(p.n, p.sound ?? 'wood'))) if (s) n.add(s); if (glass) n.add('shardTick'); return [...n]; }
 /** Ground that swallows a knock. */ const QUIET = /grass|leaves|linen|rug|carpet|dirt|soil|mud|straw/i, HOLLOW = /plank|wood|floor_02/i;
-/** What still finds its place as you walk in is not heard. */ const SETTLED = 1.5;
+/** What still finds its place as you walk in is not heard. */ const SETTLED = 2.5;
 export class Knocks {
   private rubs = new Map<Loose, { v: Voice; name: string; loud: number; last: number }>(); private lately: { n: string; t: number; v: number }[] = []; private born = new WeakMap<Loose, number>();
   constructor(private level: Level, private sound: Sound) { const P = level.phys; P.onHit = (c) => this.hit(c); P.onRub = (c, rolls) => this.rub(c, rolls); P.onStep.push(() => this.fade()); }
@@ -22,7 +22,7 @@ export class Knocks {
     if (b && !soft) { const o = kind(b.name, b.sound); if (o.hit && o.hit !== k.hit && b.name !== 'shard' && S.has(o.hit)) S.play(o.hit, at, v * (o.v ?? 1) * .6, { pitch: .06 }); }
   }
   private rub(c: Contact, rolls: boolean) {
-    const a = c.a, k = kind(a.name, a.sound), name = rolls ? k.roll : k.drag; if (!name || !this.sound.has(name) || this.level.phys.time < SETTLED) return; const fast = rolls ? Math.hypot(a.v.x, a.v.z) : c.along, now = this.level.phys.time; let r = this.rubs.get(a); if (!r && fast < .22) return; const soft = QUIET.test(r ? '' : this.level.under(c)), loud = clamp(fast / 1.4, 0, 1.1) ** .8;
+    const a = c.a, k = kind(a.name, a.sound), name = rolls ? k.roll : k.drag; if (!name || !this.sound.has(name) || this.level.phys.time < SETTLED) return; const go = Math.hypot(a.v.x, a.v.z), fast = rolls ? go : Math.min(c.along, go * 1.5) /* a bowl that rocks on the spot scrapes nothing */, now = this.level.phys.time; let r = this.rubs.get(a); if (!r && fast < .22) return; const soft = QUIET.test(r ? '' : this.level.under(c)), loud = clamp(fast / 1.4, 0, 1.1) ** .8;
     if (!r || r.v.done || r.name !== name) { r?.v.stop(.1); const part = r && r.name === name ? r.loud : soft ? .3 : 1; r = { name, loud: part, last: now, v: this.sound.play(name, a.b, loud * part, { follow: true, pitch: .06 }) }; this.rubs.set(a, r); } r.last = now; r.v.volume = loud * r.loud;
   }
   /** It lies still, or it is in the air: nothing rubs. */
