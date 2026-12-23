@@ -1,7 +1,7 @@
 /** Under the cellar. Find Nora by her knocks, give her the power back, and hold on until the lift comes down. Everything in here is found by ear, and everything in here finds you the same way. */
 import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
-const NORA = V(19.5, 1, 3), CAGE = V(21.6, 1.1, 3.37), BREAKER = V(1.2, 1.4, 5), BOILER = V(6.4, .9, 3.2), SINK = V(5.6, .6, 13.5), SWITCH = V(25.84, 1.3, 7), LIFT = V(25, 0, 4.4), CHUTE = V(24.6, 1.6, 8.8), STAIRS = V(1.65, 2.6, 13.4), INSIDE = [24.2, 3.45, 25.85, 5.35];
+const NORA = V(19.5, 1, 3), CAGE = V(21.6, 1.1, 3.37), BREAKER = V(1.2, 1.4, 5), BOILER = V(6.4, .9, 3.2), SINK = V(5.6, .6, 13.5), SWITCH = V(25.84, 1.3, 7), LIFT = V(25, 0, 4.4), CHUTE = V(24.6, 1.6, 8.8), STAIRS = V(1.65, 2.6, 13.4), /** Pa's kitchen, over the middle of the basement. */ ABOVE = V(8, 3.2, 9), INSIDE = [24.2, 3.45, 25.85, 5.35];
 /** Where the thing with her voice likes to stand. */
 const SPOTS = [[23.6, 14.6], [20.4, 12.4], [15.8, 12.6]];
 /** Checkpoints, in order. */
@@ -22,7 +22,7 @@ async function story(s: Stage) {
 
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
-    await s.wait(1.2); sound.play('slam', STAIRS, 1.3); await s.wait(1.7); await s.speak('paBack', 'I cooked all day. She won’t look at me.', STAIRS, { volume: 1.5 }); s.goal('Find Nora. Two knocks, then her voice.');
+    await s.wait(1.2); sound.play('slam', STAIRS, 1.3); await s.wait(1.7); await s.speak('paBack', 'Well now... somebody left my door open. Supper’s still hot. I kept it hot for you.', STAIRS, { volume: 1.5 }); s.goal('Find Nora. Two knocks, then her voice.');
     const first = crawler(15.2, 16.2, 180, false); if (first) first.patience = .75; calls(5, () => went > 0 || atCage(2.6), [['noraWho', 'Hello? Is... is somebody there?'], ['noraPlease', 'Please. Please say it’s you.']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 8.6 || !first.asleep || !first.alive); if (!first.alive) return; first.wake(you.pos); await s.wait(1.4); await hint('Something is crawling. Turn until it is straight ahead.'); let said = false; await s.until(() => !first.alive || (said = first.state === 'windup')); if (said) s.say('It stopped. It is about to jump. Shoot.', 2.5); })();
     await s.until(() => atCage(2.4)); went = 1;
@@ -34,6 +34,7 @@ async function story(s: Stage) {
   void (async () => { for (let seen = cage.tried; !power;) { await s.until(() => power || cage.tried > seen); if (power) return; seen = cage.tried; await s.wait(.8); await s.speak('noraLocked', 'It won’t open! The breaker. By the boiler. Please!', NORA, { volume: 1.2 }); } })();
   if (step <= 1) {
     s.goal('Find the breaker. Follow the hum, by the boiler.'); hum.volume = 1.15; crawler(3.6, 7.6, 0, true); void s.wait(1.5).then(() => hint(touch ? 'Push the stick halfway to walk quietly.' : 'Hold the right button to walk quietly.', 4.5)); void compass(s, BREAKER, 'The hum', () => power);
+    void (async () => { await s.until(() => power || you.pos.x < 14); await s.wait(1); if (!power) await s.speak('paSupper', 'You hungry, son? Please say you’re hungry. Your sister wouldn’t eat.', ABOVE, { volume: 1.5 }); })();
     await s.use(BREAKER, 'Throw the breaker', 1.7); power = true; sound.play('lever', BREAKER, 1.3); s.level.noise(you.pos, 30); hum.volume = .5; s.checkpoint('back');
   } else if (step === 2) put(2.1, 5, 0);
 
@@ -77,7 +78,7 @@ async function ride(s: Stage, raise: (h: number) => void) {
 
 /** Someone upstairs comes down to see who touched his lights. */
 async function father(s: Stage, stop: () => boolean) {
-  await s.wait(5); s.sound.play('upstairs', V(6, 3, 13), 1.3); await s.wait(3.5); await s.speak('paLights', 'Look at me! Please... just eat.', V(3, 3.2, 12.5), { volume: 1.5 }); await s.wait(1); s.sound.play('stairs', V(1.65, 1.6, 14.6), 1.4); await s.wait(4.6); if (s.game.enemies.some((e) => e.kind === 'pa')) return;
+  await s.wait(5); s.sound.play('upstairs', V(6, 3, 13), 1.3); await s.wait(3.5); await s.speak('paLights', 'I cooked all day. All day! And she won’t even look at me. Look at me!', V(3, 3.2, 12.5), { volume: 1.5 }); await s.speak('paSorry', 'I’m sorry. I’m sorry, son. I didn’t mean to shout.', V(3, 3.2, 12.5), { volume: 1.5 }); await s.wait(1); s.sound.play('stairs', V(1.65, 1.6, 14.6), 1.4); await s.wait(4.6); if (s.game.enemies.some((e) => e.kind === 'pa')) return;
   const pa = bring(s, 2.9, 15.9); if (pa && !stop()) { await s.until(() => s.time >= s.talk); s.say('Boots, and a shovel. Three shots to put him down.', 4); }
 }
 function bring(s: Stage, x: number, z: number) { const pa = s.spawn(x, z, 0, 'pa'); if (pa) { pa.downFor = 22; pa.wake(s.you.pos); } return pa; }
@@ -111,5 +112,5 @@ const NEAR: [string, string][] = [['mimicCloser', 'Come closer. It’s me. It’
 
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
-  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairs', 'upstairs', 'rush', 'drag', 'jumpscare', 'paBack', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
+  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairs', 'upstairs', 'rush', 'drag', 'jumpscare', 'paBack', 'paSupper', 'paSorry', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
 };

@@ -16,7 +16,7 @@ Handoff notes, 22 December 2026. The README explains the files, controls and how
 
 ## Still to do
 - David has not judged the basement, the 3D sound or the new effects. Nobody has run it on a real iPhone; the cloud machine draws in software, so it cannot measure frame rate.
-- Voices: Nora is cut from one Gemini take of her whole story, so she stays one person, and she now says the instructions you used to think to yourself (the breaker, the locked cage, the lift). The mimic is the same designed voice in its own take, flat and calm, never with knocks, with its own words. Pa is still five short phrases from one Fish Audio take; his full script with Gemini comes next. Files keep their names in `public/assets/sounds`, and `sounds.json` holds their lengths.
+- Voices: Nora is cut from one Gemini take of her whole story, so she stays one person, and she now says the instructions you used to think to yourself (the breaker, the locked cage, the lift). The mimic is the same designed voice in its own take, flat and calm, never with knocks, with its own words. Pa is cut from one Gemini take of his supper scene; a take of his whole script comes next. Files keep their names in `public/assets/sounds`, and `sounds.json` holds their lengths.
 - Later: blood and hit puff looked at closely, desktop Safari, Firefox, a gamepad.
 
 ## Files that are not here
