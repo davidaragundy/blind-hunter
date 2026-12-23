@@ -10,13 +10,13 @@ FINGERS = ('thumb', 'index', 'middle', 'ring', 'pinky')
 
 
 class Hand:
-    """Where a point lies on the right hand: which finger, how far along, back or palm."""
-    def __init__(self, h):
-        a, z = h.head_at, h.tail_at; self.wrist = a['hand_r']; self.elbow = a['lowerarm_r']; self.shoulder = a['upperarm_r']; self.dorsal = -unit(np.cross(a['index_01_r'] - self.wrist, a['pinky_01_r'] - self.wrist)); self.down = unit(self.wrist - self.elbow); self.knuckle = [a[f'{f}_01_r'] for f in FINGERS]; self.a, self.z = a, z
-        self.bones = [(f, k, a[f'{f}_0{k}_r'], z[f'{f}_0{k}_r']) for f in range(5) for k in (1, 2, 3)] if False else [(i, k, a[f'{f}_0{k}_r'], z[f'{f}_0{k}_r']) for i, f in enumerate(FINGERS) for k in (1, 2, 3)]
-        palm = unit(a['middle_01_r'] - self.wrist); self.back = []
+    """Where a point lies on a hand, right unless q is l: which finger, how far along, back or palm."""
+    def __init__(self, h, q='r'):
+        a, z = h.head_at, h.tail_at; self.wrist = a[f'hand_{q}']; self.elbow = a[f'lowerarm_{q}']; self.shoulder = a[f'upperarm_{q}']; self.dorsal = (-1 if q == 'r' else 1) * unit(np.cross(a[f'index_01_{q}'] - self.wrist, a[f'pinky_01_{q}'] - self.wrist)); self.down = unit(self.wrist - self.elbow); self.knuckle = [a[f'{f}_01_{q}'] for f in FINGERS]; self.a, self.z = a, z
+        self.bones = [(f, k, a[f'{f}_0{k}_{q}'], z[f'{f}_0{k}_{q}']) for f in range(5) for k in (1, 2, 3)] if False else [(i, k, a[f'{f}_0{k}_{q}'], z[f'{f}_0{k}_{q}']) for i, f in enumerate(FINGERS) for k in (1, 2, 3)]
+        palm = unit(a[f'middle_01_{q}'] - self.wrist); self.back = []
         for i, f in enumerate(FINGERS): # which way each finger's nail faces: across its own bend
-            d = unit(z[f'{f}_03_r'] - a[f'{f}_01_r']); up = self.dorsal if i else unit(self.dorsal * .55 + unit(np.cross(self.dorsal, palm)) * np.sign(np.cross(self.dorsal, palm) @ (a['thumb_03_r'] - a['middle_01_r'])) * .85); self.back.append(unit(up - d * (up @ d)))
+            d = unit(z[f'{f}_03_{q}'] - a[f'{f}_01_{q}']); up = self.dorsal if i else unit(self.dorsal * .55 + unit(np.cross(self.dorsal, palm)) * np.sign(np.cross(self.dorsal, palm) @ (a[f'thumb_03_{q}'] - a[f'middle_01_{q}'])) * .85); self.back.append(unit(up - d * (up @ d)))
 
     def height(self, P, N):
         """Tendons, the wasted hollows between them, knuckles and the veins that stand up on an old hand. Metres."""
@@ -29,7 +29,7 @@ class Hand:
     def vein(self, P):
         q = P * 1.; warp = np.stack([noise(q * 38 + k * 13) for k in range(3)], -1) * .16; side = unit(np.cross(self.down, self.dorsal)); s = np.stack([(P @ side) * 62, (P @ self.down) * 21, 0 * P[..., 0] + 4.4], -1); v = np.abs(noise(s + warp)); return gauss(v, .085) * step(-.45, .1, noise(P * 17 + 60))
 
-    def lines(self, P, N, seed):
+    def lines(self, P, N, seed, ridge=1.):
         """Folds of skin over the joints, deep on the back, single on the palm side. Returns height and how deep in shadow."""
         H = np.zeros(P.shape[:-1]); dark = np.zeros_like(H); nail = np.zeros_like(H); rim = np.zeros_like(H); along = np.zeros_like(H); best = np.full(H.shape, 9.)
         for i, k, a, z in self.bones:
@@ -39,7 +39,7 @@ class Hand:
                 p = step(-.0, -.5, up) * near * np.maximum(gauss(t + w * .5, .0006), .7 * gauss(t - .003 + w * .5, .0005) * (k == 2)); H -= p * .00055; dark = np.maximum(dark, p)
             if k == 3:
                 side = unit(np.cross(d, self.back[i])); x = (P - a) @ side; w = .0082 if i == 0 else .0066 if i < 4 else .0054; base, tip = L * (.40 if i else .38), L * 1.04; u = (t - base) / (tip - base); edge = np.maximum(np.abs(x) / w, np.abs(u * 2 - 1) ** 1.0) ; r = np.abs(x / w) ** 2.6 + np.abs(np.clip(1 - u * 2.0, 0, 9)) ** 2.4; on = step(1.06, .96, r) * (u > -.1) * step(.25, .5, up) * near; nail = np.maximum(nail, on); rim = np.maximum(rim, gauss(r - 1.05, .10) * step(.1, .4, up) * near * (u > -.2) * (u < .95)); along = np.where(on > .1, u, along)
-                H += on * (.00035 + .00010 * np.sin(x * 2 * np.pi / .0013 + 2 * noise(P * 200))) - rim * .0004
+                H += on * (.00035 + .00010 * ridge * np.sin(x * 2 * np.pi / .0013 + 2 * noise(P * 200))) - rim * .0004
         return H, dark, nail, rim, along
 
 
@@ -100,6 +100,26 @@ def build(h, look, g, put, material, u8, photo):
     # white hairs
     r = np.random.default_rng(8); mid = co[t].mean(1); mn = no[t].mean(1); area = np.linalg.norm(np.cross(co[t[:, 1]] - co[t[:, 0]], co[t[:, 2]] - co[t[:, 0]]), axis=1); far = (mid - H.wrist) @ H.down; p = area * step(-.1, .5, mn @ H.dorsal) * (step(.075, -.03, far) * .9 + .1 * (far < .07)) * step(-.5, .3, noise(mid * 50)); k = t[r.choice(len(t), 620, p=p / p.sum())]; root = (co[k] * r.dirichlet((1, 1, 1), len(k))[..., None]).sum(1); a = living.strands(co, t, no, root, np.repeat((H.down * .8 + side * .6)[None], len(root), 0), r.uniform(.006, .017, len(root)), r.uniform(.00005, .00009, len(root)), 3, 8, lift=.35, sag=.25, clump=.5, gap=.0006); put('Hairs', g.material('Hairs', u8(np.zeros((8, 8, 3)) + [.74, .70, .62]), None, u8(np.zeros((8, 8, 3)) + [1, .42, 0]), doubleSided=True), a[0], a[1], a[2], w[a[4]], a[3], a[3])
     cuff(h, H, *whole, look, put, material, r)
+
+
+def hands(h, look, g, put, u8, photo, co, no, uv, w, t, t2):
+    """Both hands on a sheet of their own, for people who touch you. Everything given is the finished body; t, t2: the triangles of the hands."""
+    size = (2048, 2048); to, wide = islands(uv, t2, co, t, size); (P, N, O), m = raster(to, t2, size, [co[t], no[t], uv[t2]]); per = (wide / 2048,) * 2; N = unit(N); left = P[..., 0] > 0
+    from scipy.ndimage import map_coordinates; full = photo(f"{HOME}/skins/textures/{look['skin']}.png", (4096, 4096)); g_ = np.stack([map_coordinates(full[..., k], [O[..., 1] * 4096 - .5, O[..., 0] * 4096 - .5], order=1, mode='nearest') for k in range(3)], -1) @ rgb(.3, .59, .11); fine = np.clip(g_ - blur(g_, 6), -.06, .06)
+    parts = []
+    for q in 'lr': H = Hand(h, q); up = N @ H.dorsal; tall = H.height(P, N); a = H.lines(P, N, look['seed'], .3); knuck = sum(gauss(np.linalg.norm(P - k - H.dorsal * .010, axis=-1), .009) for k in H.knuckle[1:]); joints = sum(gauss(np.linalg.norm(P - H.a[f'{f}_02_{q}'] - H.back[i] * .007, axis=-1), .006) for i, f in enumerate(FINGERS)); tips = sum(gauss(np.linalg.norm(P - H.z[f'{f}_03_{q}'] + H.back[i] * .004, axis=-1), .009) for i, f in enumerate(FINGERS)); vein = H.vein(P) * step(-.1, .45, up); parts.append((up, tall, *a, knuck, joints, tips, vein, (P - H.wrist) @ H.down, P @ unit(np.cross(H.down, H.dorsal)), P @ H.down, P @ H.dorsal))
+    up, tall, hh, fold, nail, rim, along, knuck, joints, tips, vein, past, sx, sy, sz = (np.where(left, a, b) for a, b in zip(*parts)); back = step(-.1, .45, up); hand = step(-.02, .03, past)
+    young = .38 if look.get('well') else 1.; hh = np.where(nail > .1, hh, hh * young); fold = fold * young; tall = tall * young; Q = P + look['seed']; warp = np.stack([fbm(Q * 9 + k * 31, 3) for k in range(3)], -1); S = np.stack([sx, sy, sz], -1); c = np.zeros((*g_.shape, 3), np.float32) + rgb(*look['tone']); c = c * (1 + .9 * fine)[..., None]
+    c = mix(c, c * rgb(1.08, .78, .70), step(-.1, .45, fbm(Q * 16 + warp, 4)) * .5); c = mix(c, c * rgb(1.10, .74, .66), (1 - back) * hand * .3); c = mix(c, c * rgb(1.08, .66, .58), np.clip(knuck + joints + .6 * tips, 0, 1) * .55); c = mix(c, c * rgb(.66, .72, .80), blur(vein.astype(np.float32), 5) * .4)
+    net = np.abs(noise(S * np.array([330, 900, 330]) + warp * 5)) * .6 + np.abs(noise(S * np.array([800, 420, 800]) + warp * 5 + 9)) * .5 + np.abs(noise(S * np.array([140, 420, 140]) + warp * 4 + 30)) * 1.1; pit = np.clip(1 - net / .55, 0, 1); c = c * (1 - .16 * young + .22 * young * np.clip(net / 1.1, 0, 1))[..., None]; c = mix(c, c * rgb(.62, .42, .36), np.clip(fold, 0, 1) * .5)
+    r = np.random.default_rng(int(look['seed'])); on = P[m]; cut = np.zeros_like(g_) # small cuts, healed blue where coal got in
+    for k in range(26): a = on[r.integers(len(on))]; d = unit(r.normal(size=3)); n = unit(np.cross(d, r.normal(size=3))); L = r.uniform(.003, .012); q = P - a; near = np.linalg.norm(q, axis=-1) < L * 1.2; cut = np.maximum(cut, near * gauss((q @ n) + .0006 * noise(q * 160), .00035) * step(1., .5, np.abs(q @ d) / L))
+    if look.get('coal'): # solid at the wrist, worn off wherever the hand works, and never out of the lines
+        rub = np.clip(.75 * knuck + .7 * joints + .8 * tips + .38 * (1 - back) + .30 * fbm(Q * 34 + warp, 4) + .35 * noise(S * np.array([60, 14, 60]) + 5) - .05, 0, 1) * hand; coal = np.clip(.93 - .62 * rub + .55 * pit * (1 - .4 * rub) + .9 * fold, 0, .97); c = mix(c, rgb(.062, .056, .053) * (1 + .5 * fbm(Q * 200, 3))[..., None] + c * .06, coal); c = mix(c, rgb(.12, .13, .17), cut * .7)
+    else: coal = step(.10, .6, fbm(Q * 15 + 200, 5) + .55 * fold + look.get('dirt', 0)) * .5; c = mix(c, c * rgb(.50, .41, .31), coal); c = mix(c, rgb(.30, .10, .07), cut * .6)
+    horn = rgb(*((.70, .50, .43) if look.get('well') else (.34, .27, .20))) * (1 + .04 * np.sin(sx * 2 * np.pi / .0013 + 3 * noise(Q * 160)))[..., None] * (1 - (.12 if look.get('well') else .5) * step(-.3, .4, noise(Q * 170)))[..., None]; c = mix(c, horn, nail); c = mix(c, rgb(.018, .016, .015), np.clip(rim + nail * step(.80, .95, along), 0, 1) * (.35 if look.get('well') else .95))
+    hh = hh + tall * .55 + net * .00013 * young + fine * .0010 + blur(vein.astype(np.float32), 4) * .00012 + fbm(Q * 90, 3) * .00016 - cut * .00018; rough = .66 + .06 * noise(Q * 500) + .16 * coal - .10 * np.clip(knuck + joints + tips, 0, 1); rough = mix(rough, .42, nail); cav = np.clip(1 + (blur(hh, 4) - blur(hh, 18)) * 700, .4, 1) * (1 - .35 * np.clip(fold, 0, 1)) * (1 - .5 * rim)
+    n = slopes(np.where(m, hh, 0), per); n[~m] = (0, 0, 1); orm = np.stack([cav, np.clip(rough, .3, .97), 0 * cav], -1); put('Hands', g.material('Hands', u8(spread(c.astype(np.float32), m, 12)), u8(n * .5 + .5), u8(spread(orm.astype(np.float32), m, 12))), co, no, to, w, t, t2)
 
 
 def cuff(h, H, co, w, look, put, material, r):
