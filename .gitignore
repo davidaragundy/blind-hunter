@@ -6,3 +6,4 @@ raw/
 public/assets/enemy.bin
 __pycache__/
 *.local
+public/assets/demo.*

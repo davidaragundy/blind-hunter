@@ -1,5 +1,5 @@
 /** Everything that comes over the network. Kept once, handed out as often as needed. */
-import * as T from 'three'; import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'; import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'; import { tier } from '../settings';
+import * as T from 'three'; import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'; import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'; import { tier } from '../settings'; import { lit } from './baked';
 T.Mesh.prototype.raycast = acceleratedRaycast;
 export const BASE = import.meta.env.BASE_URL + 'assets/';
 /** Some browsers crash on packed pictures. When that happens once, this visit uses plain ones at half the size. */
@@ -23,23 +23,26 @@ export class Assets {
   tex = (f: string, color = true): Promise<T.Texture> => this.once(f, async () => { const t = await new T.TextureLoader().loadAsync(BASE + f); t.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
   scan = (f: string) => this.once(f, async () => { const t = this.sharp(await this.ktx.loadAsync(BASE + 'surfaces/' + f + '.ktx2')); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
   /** A wall, floor or wood scan, dirtied unevenly so the repeat never shows. wet: puddles where the floor dips. */
-  async surface(name: string, wet = false) {
-    const key = name + (wet ? '+wet' : ''), had = this.mats.get(key); if (had) return had;
-    const m = new T.MeshStandardMaterial({ name: key, color: new T.Color(...((TONE[name] ?? [1, 1, 1]) as [number, number, number])), roughness: 1, metalness: name === 'rusty_metal_02' ? .8 : 0 }); this.mats.set(key, m); m.normalScale.set(1, -1);
+  async surface(full: string, wet = false) {
+    const [name, tint] = full.split('@');
+    const key = full + (wet ? '+wet' : ''), had = this.mats.get(key); if (had) return had;
+    if (name === 'glass') { const g = new T.MeshStandardMaterial({ name: key, color: 0x20261f, roughness: .06, metalness: 0, transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false }); this.mats.set(key, g); return lit(g); }
+    if (name === 'plain' || name === 'wax') { const [r, g, b, rough = .8, metal = 0] = (tint ?? '.8,.8,.8').split(',').map(Number), w = new T.MeshStandardMaterial({ name: key, color: new T.Color(r, g, b), roughness: rough, metalness: metal }); if (name === 'wax') w.emissive.setRGB(r * .16, g * .07, b * .02); this.mats.set(key, w); return lit(w); }
+    const m = new T.MeshStandardMaterial({ name: key, color: new T.Color(...((tint?.split(',').map(Number) ?? TONE[name] ?? [1, 1, 1]) as [number, number, number])), roughness: 1, metalness: name === 'rusty_metal_02' ? .8 : 0 }); this.mats.set(key, m); m.normalScale.set(1, -1);
     const [c, n, a, g] = await Promise.all([this.scan(name + '_c'), this.scan(name + '_n'), this.scan(name + '_a'), this.tex('surfaces/grime.jpg', false)]); c.colorSpace = T.SRGBColorSpace; m.map = c; m.normalMap = n; m.roughnessMap = m.aoMap = a; m.needsUpdate = true;
     m.onBeforeCompile = (s) => {
       s.uniforms.grime = { value: g }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D grime; float wetness = 0.;')
         .replace('#include <map_fragment>', `#include <map_fragment>\nfloat gr = texture2D(grime, vMapUv * .293).r; diffuseColor.rgb *= mix(.42, 1.12, smoothstep(.32, .62, gr));${wet ? 'wetness = smoothstep(.50, .43, texture2D(grime, vMapUv * .81 + .37).r); diffuseColor.rgb *= mix(1., .5, wetness);' : ''}`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .06, wetness);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, wetness * .96));');
-    }; m.customProgramCacheKey = () => wet ? 'wet' : 'dry'; return m;
+    }; m.customProgramCacheKey = () => wet ? 'wet' : 'dry'; return lit(m);
   }
   /** One named piece out of a scanned prop, ready to place. */
   async prop(name: string): Promise<T.Mesh[]> {
     const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [], want = T.PropertyBinding.sanitizeNodeName(name);
     const root = g.scene.getObjectByName(want); root?.traverse((o: any) => { if (o.isMesh) out.push(o); }); if (!out.length) throw new Error('empty prop ' + name);
     g.scene.updateMatrixWorld(true);
-    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = T.FrontSide; } const m = new T.Mesh(o.geometry, o.material); return m; });
+    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = T.FrontSide; lit(o.material as T.MeshStandardMaterial); } const m = new T.Mesh(o.geometry, o.material); return m; });
   }
 }
 /** Unpacks a body's small packed numbers in place: iPhone Safari can misread them. */
