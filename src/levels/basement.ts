@@ -9,7 +9,7 @@ const STEPS = ['', 'breaker', 'back', 'lift'];
 const HOLD = 68, HIGH = 6.6;
 
 async function story(s: Stage) {
-  const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), hint = async (text: string, seconds = 4) => { await s.until(() => s.time >= s.talk); s.talk = s.time + seconds; s.say(text, seconds); }; let went = Math.max(0, step);
+  const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), hint = async (text: string, seconds = 4) => { await s.until(() => s.time >= s.talk); s.talk = s.time + seconds; s.say(text, seconds); }; let went = Math.max(0, step), power = step >= 2;
   const put = (x: number, z: number, yaw: number) => { you.pos.set(x, 0, z); you.yaw = yaw; you.pitch = 0; };
   const there = (at: { x: number; z: number }, metres: number) => flat(you.pos, at) < metres, atCage = (metres: number) => there(CAGE, metres) || there(V(21.9, 0, 5), metres - .6);
   const lift = s.level.named.get('Lift')!, rest = lift.position.y; const raise = (h: number) => { lift.position.y = rest + h; lift.updateMatrix(); lift.updateMatrixWorld(true); }; raise(HIGH + .6);
@@ -18,20 +18,20 @@ async function story(s: Stage) {
   /** A crawler, already coming, or asleep until something wakes it. */
   const crawler = (x: number, z: number, yaw = 180, awake = true) => { const c = s.spawn(x, z, yaw, 'crawler'); if (c) { if (awake) c.wake(you.pos); else c.asleep = true; } return c; };
   /** She knocks and calls until the test says stop. The first time, she isn't sure who is there. */
-  const calls = (every: number, stop: () => boolean, first: [string, string][] = []) => { void (async () => { await s.wait(1.5); while (!stop()) { const [n, t0] = first.shift() ?? ['noraHere', 'I’m over here!']; await s.speak(n, t0, NORA, { knock: true, volume: 1.35 }); const t = s.time + every; await s.until(() => s.time > t || stop()); } })(); };
+  const calls = (every: number, stop: () => boolean, first: [string, string][] = []) => { let n0 = 0; void (async () => { await s.wait(1.5); while (!stop()) { const [n, t0] = first.shift() ?? CALLS[n0++ % CALLS.length]; await s.speak(n, t0, NORA, { knock: true, volume: 1.35 }); const t = s.time + every; await s.until(() => s.time > t || stop()); } })(); };
 
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
     await s.wait(1.2); sound.play('slam', STAIRS, 1.3); await s.wait(1.7); await s.speak('paBack', 'I cooked all day. She won’t look at me.', STAIRS, { volume: 1.5 }); s.goal('Find Nora. Two knocks, then her voice.');
-    const first = crawler(15.2, 16.2, 180, false); if (first) first.patience = .75; calls(5, () => went > 0 || atCage(2.6), [['noraWho', 'Is somebody there?'], ['noraPlease', 'Please. Please say it’s you.']]);
+    const first = crawler(15.2, 16.2, 180, false); if (first) first.patience = .75; calls(5, () => went > 0 || atCage(2.6), [['noraWho', 'Hello? Is... is somebody there?'], ['noraPlease', 'Please. Please say it’s you.']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 8.6 || !first.asleep || !first.alive); if (!first.alive) return; first.wake(you.pos); await s.wait(1.4); await hint('Something is crawling. Turn until it is straight ahead.'); let said = false; await s.until(() => !first.alive || (said = first.state === 'windup')); if (said) s.say('It stopped. It is about to jump. Shoot.', 2.5); })();
     await s.until(() => atCage(2.4)); went = 1;
-    await s.speak('noraCame', 'You came. Oh God, you... you came.', NORA, { knock: true, volume: 1.1 }); await s.speak('noraQuiet', 'It heard me. Don’t move. Don’t... move.', NORA, { volume: 1.3 }); await hint('They are as blind as I am. They hunt by sound.', 3.5); await hint(LOCKED, 5.5); s.checkpoint('breaker');
+    await s.speak('noraCame', 'You came. Oh God, you... you came. I told them you would.', NORA, { knock: true, volume: 1.1 }); await s.speak('noraQuiet', 'Listen. Listen to me. They’re everywhere. They’re blind too. They hunt by sound.', NORA, { volume: 1.3 }); void s.speak('noraBreaker', 'The lock’s electric, and the power’s out. Find the breaker. It’s by the boiler. Follow the hum.', NORA, { volume: 1.3 }); void s.until(() => power || !atCage(4)).then(() => { if (!power) void s.speak('noraStay', 'Don’t leave me here. Please... come back.', NORA, { volume: 1.5 }); }); s.checkpoint('breaker');
   } else if (step === 1) put(22.6, 5.2, 150);
 
   // 2. The breaker is at the far end, past the boiler. A shot at the cage only makes noise, and you hear why.
-  const cage = s.door('CageDoor'); let power = step >= 2;
-  void (async () => { for (let seen = cage.tried; !power;) { await s.until(() => power || cage.tried > seen); if (power) return; seen = cage.tried; await s.wait(.8); await hint(LOCKED, 5.5); } })();
+  const cage = s.door('CageDoor');
+  void (async () => { for (let seen = cage.tried; !power;) { await s.until(() => power || cage.tried > seen); if (power) return; seen = cage.tried; await s.wait(.8); await s.speak('noraLocked', 'It won’t open! The breaker. By the boiler. Please!', NORA, { volume: 1.2 }); } })();
   if (step <= 1) {
     s.goal('Find the breaker. Follow the hum, by the boiler.'); hum.volume = 1.15; crawler(3.6, 7.6, 0, true); void s.wait(1.5).then(() => hint(touch ? 'Push the stick halfway to walk quietly.' : 'Hold the right button to walk quietly.', 4.5)); void compass(s, BREAKER, 'The hum', () => power);
     await s.use(BREAKER, 'Throw the breaker', 1.7); power = true; sound.play('lever', BREAKER, 1.3); s.level.noise(you.pos, 30); hum.volume = .5; s.checkpoint('back');
@@ -40,10 +40,10 @@ async function story(s: Stage) {
   // 3. The lights upstairs go on, and somebody notices. On the way back there are two voices, and only one of them knocks.
   cage.locked = false; let open = step >= 3;
   if (step <= 2) {
-    s.goal('Get back to Nora. She knocks. Whoever does not knock is not Nora.'); await s.wait(step === 2 ? .6 : 2.2); if (step < 2) await s.speak('noraPower', 'Follow my voice. Just my voice.', NORA, { knock: true, volume: 1.7 }); calls(7, () => open || atCage(2)); void compass(s, CAGE, 'The cage', () => open);
+    s.goal('Get back to Nora. She knocks. Whoever does not knock is not Nora.'); await s.wait(step === 2 ? .6 : 2.2); if (step < 2) await s.speak('noraPower', 'That’s it! The power’s on! Now come back to me.', NORA, { knock: true, volume: 1.7 }); calls(7, () => open || atCage(2)); void compass(s, CAGE, 'The cage', () => open);
     void father(s, () => open); const copy = s.spawn(SPOTS[2][0], SPOTS[2][1], 90, 'mimic'); if (copy) void mimic(s, copy, hint, () => open);
     void s.wait(22).then(() => { if (!open) crawler(15.8, 8.2, 180); });
-    void s.use(CAGE, 'Open the cage', 1.9).then(() => cage.unlock()); await s.until(() => cage.broken); open = true; s.level.noise(you.pos, 12); await s.wait(1.6); await s.speak('noraLift', 'I told them you would.', NORA, { volume: 1.1 }); await hint('The lift is slow, and it is loud. They will all come.', 3.5); s.checkpoint('lift');
+    void s.use(CAGE, 'Open the cage', 1.9).then(() => cage.unlock()); await s.until(() => cage.broken); open = true; s.level.noise(you.pos, 12); await s.wait(1.6); await s.speak('noraLift', 'It’s open. The lift is slow. And it’s loud. They’ll all come. Keep them off us.', NORA, { volume: 1.2 }); s.checkpoint('lift');
   } else { cage.unlock(); put(24.2, 7, 0); }
   void (async () => { await s.until(() => there(NORA, 1.75)); await hint('There is nobody behind the shelf. Only a pipe, coming out of the wall.', 4.5); })();
 
@@ -65,10 +65,10 @@ async function ride(s: Stage, raise: (h: number) => void) {
   void s.each((dt) => { const t = s.time - from; you.rise = Math.min(HIGH - .5, ease(clamp(t / 3)) * t * .31); raise(you.rise); winch.at!.y = you.rise + 3; you.pos.lerp(V(24.9, 0, 4.4), 1 - Math.exp(-dt)); turned += Math.abs(turnTo(last, you.yaw)); last = you.yaw; if (turned > 70 && t > 3 && !over) { turned = 0; sound.play('pstep', near(you.yaw + 180, .8, .05), .5); } return over; });
   // The floor takes a second weight, right behind you.
   await s.wait(2.2); for (const d of [1.1, .8]) { sound.play('pstep', near(you.yaw + 180, d, .05), .8); await s.wait(.7); } s.say('Nora?', 1.6);
-  const under = NORA.clone().setY(.4); await s.wait(3.2); sound.play('pipe', under, 2.2, { pitch: 0 }); await s.wait(2.3); sound.play('pipe', under, 2.4, { pitch: 0 }); await s.wait(1.6); sound.play('noraNotMe', under, 2.4, { pitch: 0 }); s.say('I’m over here! No! Not that way!', 4);
+  const under = NORA.clone().setY(.4); await s.wait(3.2); sound.play('pipe', under, 2.2, { pitch: 0 }); await s.wait(2.3); sound.play('pipe', under, 2.4, { pitch: 0 }); await s.wait(1.6); sound.play('noraNotMe', under, 2.4, { pitch: 0 }); s.say('No! That isn’t me! I’m still down here!', 5);
   // Your lamp goes, and then there is only its mouth beside your ear.
-  await s.wait(3.8); const dim = [.2, 1, .1, .7, 0], t0 = s.time; void s.each(() => { const i = Math.floor((s.time - t0) / .09); you.lit = dim[Math.min(i, 4)]; return i >= 4; }); await s.wait(1.5);
-  const ear = near(you.yaw + 78, .2, 1.6); sound.play('mimicThanks', ear, 1, { pitch: 0 }); s.say('I told them you would.', 2.6); await s.wait(3.1); over = true;
+  await s.wait(5.1); const dim = [.2, 1, .1, .7, 0], t0 = s.time; void s.each(() => { const i = Math.floor((s.time - t0) / .09); you.lit = dim[Math.min(i, 4)]; return i >= 4; }); await s.wait(1.5);
+  const ear = near(you.yaw + 78, .2, 1.6); sound.play('mimicThanks', ear, 1, { pitch: 0 }); s.say('Thank you... for opening the door.', 3.4); await s.wait(3.7); over = true;
   // The gun is knocked away, the lamp comes back on, and there is the face.
   you.pos.set(25, 0, 4.4).addScaledVector(heading(you.yaw), -.5); await s.wait(.05); // room for it between you and the wall, whichever wall that is
   const yaw = you.yaw, it = s.spawn(you.pos.x, you.pos.z, yaw + 180, 'mimic'), hands = s.game.view.hands, face = near(yaw, .5, 1.6); sound.play('swing', face, .9); sound.play('clank', near(yaw + 60, .7, .1), .9, { delay: .12 }); hands.visible = false; if (it) { it.yaw = yaw + 180; it.facing = { eye: you.eye, metres: .55 }; } you.pitch = 0; you.lit = 1.5; sound.play('jumpscare', face, .8, { pitch: 0 });
@@ -84,10 +84,10 @@ function bring(s: Stage, x: number, z: number) { const pa = s.spawn(x, z, 0, 'pa
 
 /** Her voice, too calm, and never a knock. It moves ahead of you when you do not come. */
 async function mimic(s: Stage, it: Enemy, hint: (t: string, n?: number) => Promise<void>, stop: () => boolean) {
-  await s.wait(9); let since = s.time;
+  await s.wait(9); let since = s.time, said = 0;
   void (async () => { await s.until(() => it.shown || !it.alive); await s.until(() => !it.alive); await s.wait(1.2); await hint('It was not her.', 3); })();
   while (it.alive && !it.shown && !stop()) {
-    const d = flat(it.pos, s.you.pos), close = d < 5.5, [n, t] = close ? (Math.random() < .5 ? ['mimicCloser', 'Follow my voice. Just my voice.'] : ['mimicStop', 'Please. Please say it’s you.']) : ['mimicOut', 'Over here. I’m over here.'];
+    const d = flat(it.pos, s.you.pos), close = d < 5.5, [n, t] = close ? NEAR[said++ % NEAR.length] : ['mimicOut', 'I got out. I’m over here.'];
     await s.until(() => s.time >= s.talk || it.shown); if (!it.alive || it.shown || stop()) return; s.talk = s.time + s.sound.length(n) + .4; it.speak(n, t, 1.1); const next = s.time + (close ? 6 : 9); await s.until(() => s.time > next || it.shown);
     if (!it.shown && it.alive && s.time > since + 24 && d > 7 && !s.level.phys.clear(it.mouth.clone(), s.you.eye.clone())) { since = s.time; const to = SPOTS.filter(([x, z]) => flat(it.pos, { x, z }) > 1 && !(flat(s.you.pos, { x, z }) < 6)).sort((a, b) => flat(s.you.pos, { x: a[0], z: a[1] }) - flat(s.you.pos, { x: b[0], z: b[1] }))[0]; if (to) it.place(to[0], to[1]); }
   }
@@ -104,8 +104,12 @@ function chains(s: Stage) {
   const rects = s.level.data.chains ?? [], quiet = new Map<object, number>(); void s.each(() => { for (const w of [s.you, ...s.game.enemies]) { const p = w.pos, r = rects.find((r) => p.x > r[0] - .1 && p.x < r[2] + .1 && p.z > r[1] - .1 && p.z < r[3] + .1); if (!r || s.time < (quiet.get(w) ?? 0) || (w !== s.you && !(w as Enemy).alive)) continue; if (w === s.you ? Math.hypot(s.you.vel.x, s.you.vel.z) < .3 : (w as Enemy).noisy < .15) continue; quiet.set(w, s.time + 3.2); s.sound.play('chains', V(p.x, 1.3, p.z), .85); if (w === s.you) s.level.noise(p, 9); } });
 }
 
-/** What you make out for yourself at her cage. */ const LOCKED = 'The cage lock is electric, and it is dead. The breaker is by the boiler. Follow the hum.';
+/** What Nora calls out until you find her, in turn. */
+const CALLS: [string, string][] = [['noraHere', 'Over here. I’m over here. I’m over here!'], ['noraWay', 'This way! Follow my voice!'], ['noraHurry', 'I’m here. I’m right here. Please, hurry!']];
+/** What the thing with her voice says once you are close. */
+const NEAR: [string, string][] = [['mimicCloser', 'Come closer. It’s me. It’s Nora.'], ['mimicStop', 'Why did you stop?'], ['mimicHear', 'I can hear you. Come here.']];
+
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
-  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairs', 'upstairs', 'rush', 'drag', 'jumpscare', 'paBack', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicThanks'],
+  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairs', 'upstairs', 'rush', 'drag', 'jumpscare', 'paBack', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
 };
