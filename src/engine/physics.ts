@@ -48,9 +48,9 @@ export class Physics {
   }
   drop(l: Loose) { for (let i = 0; i < l.body.numColliders(); i++) this.by.delete(l.body.collider(i).handle); this.world.removeRigidBody(l.body); this.loose.splice(this.loose.indexOf(l), 1); l.mesh.removeFromParent(); }
   /** Lets everything find the place it really rests in, before anybody looks: up to this many seconds. What would fall further than a hand's breadth goes back where it was, and is named. */
-  settle(seconds: number) { const fell: Loose[] = [];
+  settle(seconds: number, far: (l: Loose) => number = () => .12) { const fell: Loose[] = [];
     this.hush = true; const was = this.loose.map((l) => ({ l, p: l.b.clone(), q: l.qb.clone() })); for (const l of this.loose) l.body.wakeUp(); for (let t = 0; t < seconds; t += STEP) { this.step(); if (this.loose.every((l) => l.body.isSleeping())) break; }
-    for (const { l, p, q } of was) { l.b.copy(l.body.translation() as any); l.qb.copy(l.body.rotation() as any); if (!(l.b.distanceTo(p) < .12)) { fell.push(l); l.b.copy(p); l.qb.copy(q); l.body.setTranslation(p, false); l.body.setRotation(q, false); } l.body.setLinvel({ x: 0, y: 0, z: 0 }, false); l.body.setAngvel({ x: 0, y: 0, z: 0 }, false); l.body.sleep(); l.a.copy(l.b); l.qa.copy(l.qb); l.mesh.position.copy(l.b); l.mesh.quaternion.copy(l.qb); l.live = false; l.on.clear(); } this.hush = false; return fell;
+    for (const { l, p, q } of was) { l.b.copy(l.body.translation() as any); l.qb.copy(l.body.rotation() as any); if (!(l.b.distanceTo(p) < far(l))) { fell.push(l); l.b.copy(p); l.qb.copy(q); l.body.setTranslation(p, false); l.body.setRotation(q, false); } l.body.setLinvel({ x: 0, y: 0, z: 0 }, false); l.body.setAngvel({ x: 0, y: 0, z: 0 }, false); l.body.sleep(); l.a.copy(l.b); l.qa.copy(l.qb); l.mesh.position.copy(l.b); l.mesh.quaternion.copy(l.qb); l.live = false; l.on.clear(); } this.hush = false; return fell;
   }
   private step() {
     this.time += STEP; for (const l of this.loose) if (!l.body.isSleeping()) { const v = l.v.copy(l.body.linvel() as any); l.w.copy(l.body.angvel() as any); this.near(l.b, l.r + v.length() * STEP * 2 + .02); } this.world.step(); for (const l of this.loose) this.after(l);
