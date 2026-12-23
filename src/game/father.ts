@@ -1,5 +1,5 @@
 /** His hands at work: whatever he touches, a hand goes there, takes hold, moves with it and lets go. They live in the world, so a door frame can hide them and the light falls on them. */
-import * as T from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import type { View } from '../engine/view'; import type { Hunter } from './hunter'; import type { Act, Grip, Hands } from './hands'; import { BEND, Limb, mixBend, type Bend, type Side, type Spot } from './limbs'; import { clamp, DEG, ease } from '../engine/maths';
+import * as T from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import type { View } from '../engine/view'; import type { Hunter } from './hunter'; import type { Act, Flame, Grip, Hands } from './hands'; import { BEND, Limb, mixBend, type Bend, type Side, type Spot } from './limbs'; import { worn } from './skin'; import { flip, model, strip } from './items'; import { clamp, DEG, ease } from '../engine/maths';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), Q = (x = 0, y = 0, z = 0) => new T.Quaternion().setFromEuler(new T.Euler(x * DEG, y * DEG, z * DEG, 'ZYX'));
 /** Fingers pointing the way the hand reaches, back of the hand up. */ const FORWARD = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(V(-1, 0, 0), V(0, 0, -1), V(0, -1, 0)));
 /** Starts and stops like a real arm does. */ const glide = (t: number) => { t = clamp(t); return t * t * t * (t * (t * 6 - 15) + 10); };
@@ -10,6 +10,11 @@ const HOW: Record<Grip, { up: number; roll: number; turn?: number; mark: Paramet
 };
 /** The same thing again, without the notes that others keep on it: some point back at it, and copying those fails. */
 const double = (o: T.Object3D) => { const kept: [T.Object3D, any][] = []; o.traverse((k) => { kept.push([k, k.userData]); k.userData = {}; }); const c = o.clone(true); for (const [k, u] of kept) k.userData = u; return c; };
+let puff: T.Texture | null = null; /** A soft round smudge. */ const haze = () => { if (puff) return puff; const c = Object.assign(document.createElement('canvas'), { width: 64, height: 64 }), g = c.getContext('2d')!, r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(.5, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); return puff = new T.CanvasTexture(c); };
+/** A small flame, 3 cm tall, standing on its wick: always seen from the front, blue at the root, bright in the middle. */
+const flame = () => { const m = new T.Mesh(new T.PlaneGeometry(.022, .040, 1, 12).translate(0, .017, 0), new T.ShaderMaterial({ transparent: true, depthWrite: false, blending: T.AdditiveBlending, uniforms: { t: { value: 0 }, lean: { value: new T.Vector2() } },
+  vertexShader: 'uniform float t; uniform vec2 lean; varying vec2 v; void main() { v = uv; vec3 o = (modelMatrix * vec4(0., 0., 0., 1.)).xyz, s = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.), r = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); float h = uv.y * uv.y; vec3 p = o + r * position.x * s.x + vec3(0., position.y * s.y * (1. + .07 * sin(t * 13.) * sin(t * 5.1)), 0.); p.xz += lean * h + h * .0016 * vec2(sin(t * 9. + uv.y * 4.), cos(t * 7.3 + uv.y * 3.)); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }',
+  fragmentShader: 'varying vec2 v; void main() { float y = (v.y - .07) / .86, x = (v.x - .5) * 2.; float w = .36 * pow(max(y, 0.), .42) * pow(max(1. - y, 0.), .62) * 1.75; float d = w > 0. ? abs(x) / w : 9.; float body = smoothstep(1.05, .35, d) * step(0., y) * step(y, 1.); vec3 hot = mix(vec3(1., .42, .09), vec3(1., .80, .42), smoothstep(.9, .1, d)); hot = mix(vec3(.10, .22, .9) * .5, hot, smoothstep(.02, .30, y)); float dark = 1. - .55 * smoothstep(.5, 0., d) * smoothstep(.34, .12, y); float glow = exp(-dot(vec2(x * 1.3, (y - .42) * 1.7), vec2(x * 1.3, (y - .42) * 1.7)) * 3.2) * .05; gl_FragColor = vec4(hot * (body * dark * 5.5 + glow), 1.); }' })); m.frustumCulled = false; m.renderOrder = 5; return m; };
 type Where = () => Spot;
 /** One hand and what it is doing. */
 export class Hand {
@@ -31,6 +36,9 @@ export class Hand {
   }
   shape(bend: Bend | string, seconds = .15) { this.pa = this.bent; this.pb = typeof bend === 'string' ? BEND[bend] : bend; this.pk = 0; this.pT = Math.max(.01, seconds); }
   /** Down and out of the picture. */ async home(seconds = .42) { await this.go(this.rest, 'loose', seconds); this.idle = true; this.show(false); }
+  /** From here on it goes along with this, without a journey. */ keep(to: Where) { this.b = to; this.k = 1; }
+  /** Puts a thing in this hand: where on the hand, seen from the wrist, and turned how. up: its top points to the thumb. */
+  hold(o: T.Object3D, bend: string, mark: Parameters<Limb['mark']>[0], turn = Q(0, 0, -90 * this.side), off = V()) { const was = this.bent; this.limb.bend(BEND[bend]); const m = this.limb.mark(mark).add(off), s = this.limb.spot(); this.limb.bend(was); this.view.world.add(o); o.position.copy(m.applyQuaternion(s.q).add(s.p)); o.quaternion.copy(s.q).multiply(turn); o.updateMatrixWorld(true); o.traverse((k: any) => { k.castShadow = k.isMesh; }); this.limb.wrist.o.attach(o); return o; }
   /** There, or as good as. */ get near() { return this.k > .85; }
   stop() { this.idle = true; this.done = null; this.k = 1; this.show(false); }
   tick(dt: number, sway: T.Vector3) {
@@ -42,14 +50,14 @@ export class Hand {
   private flat() { const e = new T.Euler().setFromQuaternion(this.view.cam.quaternion, 'YXZ'); return new T.Quaternion().setFromEuler(new T.Euler(e.x * (e.x < 0 ? .9 : .35), e.y, 0, 'YXZ')); }
 }
 export class Father implements Hands {
-  root: T.Object3D; left: Hand; right: Hand; private at = V(); private pulse: { f: (dt: number) => boolean; done: () => void }[] = []; private n = 0; private doing = false; private carried: T.Object3D | null = null;
-  constructor(g: any, private view: View, private hunter: Hunter) {
+  root: T.Object3D; left: Hand; right: Hand; private at = V(); private pulse: { f: (dt: number) => boolean; done: () => void }[] = []; private n = 0; private doing = false; private carried: T.Object3D | null = null; private using: T.Object3D[] = []; private undo: (() => void) | null = null;
+  constructor(g: any, private view: View, private hunter: Hunter, /** What he is treating himself with, until something stops him. */ private treating: () => string) {
     const s = this.root = clone(g.scene); const drop: T.Object3D[] = []; s.traverse((o: any) => { if (o.isMesh && !/_(L|R)$/.test(o.name)) drop.push(o); }); for (const o of drop) o.removeFromParent(); s.position.set(0, 0, 0); s.rotation.set(0, 0, 0); s.traverse((o: any) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } }); s.updateMatrixWorld(true);
     this.left = new Hand(s, -1, view); this.right = new Hand(s, 1, view); view.world.add(s);
   }
   get busy() { return this.doing; }
-  /** The free hand, the one that acts. */ get free() { return this.hunter.armed ? this.left : this.right; }
-  reset() { this.n++; this.doing = false; this.pulse = []; this.left.stop(); this.right.stop(); this.drop(); this.hunter.put = 0; this.hunter.guide = null; }
+  /** The free hand, the one that acts. */ get free() { return this.lit ? (this.lit.hand === this.left ? this.right : this.left) : this.hunter.armed ? this.left : this.right; }
+  reset() { this.douse(); this.undo?.(); this.undo = null; worn.Wrap.value = worn.Strip.value = 0; this.clear(); this.n++; this.doing = false; this.pulse = []; this.left.stop(); this.right.stop(); this.drop(); this.hunter.put = 0; this.hunter.tending = false; this.hunter.guide = null; }
   private drop() { this.carried?.removeFromParent(); this.carried = null; }
   /** Runs every frame until it says true. */ private each(f: (dt: number) => boolean) { return new Promise<void>((done) => { this.pulse.push({ f, done }); }); }
   async act(a: Act) {
@@ -58,7 +66,76 @@ export class Father implements Hands {
     await h.go(h.on(a.at, a.grip, 1), how.ready ?? 'open', clamp(.26 + far() * .24, .36, .52), V(.02 * h.side, .035, 0)); if (n !== this.n) return; h.go(h.on(a.at, a.grip), a.grip, .16); await this.each(() => h.near); if (n !== this.n) return;
     let taken: T.Object3D | null = null; if (a.carry) { a.carry.updateWorldMatrix(true, true); taken = double(a.carry); a.carry.matrixWorld.decompose(taken.position, taken.quaternion, taken.scale); taken.traverse((o) => { o.visible = true; }); } a.held?.(); if (taken) { this.drop(); this.carried = taken; this.view.world.add(taken); this.view.world.updateMatrixWorld(); h.limb.wrist.o.attach(taken); }
     let t = 0, off = false; const end = Math.max(a.seconds, .01); await this.each((dt) => { t += dt; a.move(clamp(t / end)); const p = spot(); if (!off) H.guide = taken ? null : p; const away = p.distanceTo(H.eye) > 1.12 || p.clone().sub(H.eye).normalize().dot(H.ahead) < .25; if (!off && !taken && away && t < end) { off = true; H.guide = null; void h.home(.5); } return t >= end; }); if (n !== this.n) return;
-    H.guide = null; this.doing = false; /* free for the next thing while the hand comes back */ if (!off) { if (!taken) { h.shape('open', .12); } await h.home(taken ? .5 : .42); } else await this.each(() => h.idle); if (n !== this.n) return; this.drop(); H.put = 0; this.doing = false;
+    H.guide = null; this.doing = false; /* free for the next thing while the hand comes back */ if (!off) { if (!taken) { h.shape('open', .12); } await h.home(taken ? .5 : .42); } else await this.each(() => h.idle); if (n !== this.n) return; this.drop(); H.put = this.lit ? 1 : 0; this.doing = false;
   }
-  tick(dt: number) { for (const p of [...this.pulse]) if (p.f(dt)) { this.pulse.splice(this.pulse.indexOf(p), 1); p.done(); } const sway = this.hunter.swing; this.root.updateMatrixWorld(true); this.left.tick(dt, sway); this.right.tick(dt, sway); }
+  /** Something heard from where a hand is. */ private hear(n: string, h: Hand, v = .7) { this.hunter.play(n, h.now.p, v); }
+  private clear() { for (const o of this.using) o.removeFromParent(); this.using = []; }
+  /** Seconds that pass, told as they go from 0 to 1. False once something stopped him. */
+  private async over(seconds: number, f: (k: number) => void = () => {}) { let t = 0, on = true; const n = this.n; await this.each((dt) => { t += dt; if (n !== this.n || !this.treating()) { on = false; return true; } f(clamp(t / seconds)); return t >= seconds; }); return on; }
+  async treat(id: string) {
+    const n = ++this.n, H = this.hunter; this.drop(); this.doing = true; H.put = 1; const lit = this.light?.kind; if (lit) { await this.show(null); if (n !== this.n - 1) return; this.n = n; this.doing = true; H.put = 1; } H.tending = true; const before = [worn.Wrap.value, worn.Strip.value]; this.undo = () => { [worn.Wrap.value, worn.Strip.value] = before; }; const way = { bandage: () => this.gauze(), bandaid: () => this.plaster(), pills: () => this.pills(), spray: () => this.mist() }[id]; if (H.armed) await this.over(.2);
+    const done = way ? await way() : false; if (n !== this.n) return; H.tending = false; if (!done) this.undo?.(); this.undo = null; void this.away(n, lit);
+  }
+  /** Both hands down, and back to what he held before. */
+  private async away(n: number, lit?: Flame['kind']) {
+    const H = this.hunter; await Promise.all([this.left, this.right].map((h) => h.idle ? null : h.home(.38))); if (n !== this.n) return; this.clear(); H.put = 0; this.doing = false; if (lit) await this.show(lit);
+  }
+  /** Round and round the left palm, then the end tucked in and the hand closed on it. */
+  private async gauze() {
+    const L = this.left, R = this.right, roll = R.hold(model('bandage'), 'grab', 'wrap'); this.using.push(roll); let a = 0; const palm = L.seen(.13, -.13, -.33, 12, -28, 62); worn.Wrap.value = 0;
+    const cloth = new T.Mesh(new T.PlaneGeometry(1, 1, 1, 1), (roll.children[0] as any).material); this.using.push(cloth); this.view.world.add(cloth); cloth.visible = false; cloth.frustumCulled = false;
+    /** Where the roll is as it goes round: a turn is a loop about the hand, further out under it than over it. */
+    const at = (): Spot => { const s = L.now, c = Math.cos(a), k = Math.sin(a), y = .02 + .05 * worn.Wrap.value, p = V(c * .085, y, k * .075).applyQuaternion(s.q).add(s.p), q = R.seen(0, 0, 0, 26, 30, 50)().q, m = R.limb.mark('wrap'); return { p: p.sub(m.applyQuaternion(q)), q }; };
+    void L.go(palm, 'open', .42); void R.go(at, 'grab', .46); if (!await this.over(.5)) return false; R.keep(at); cloth.visible = true; this.hear('bandage', L);
+    if (!await this.over(2.4, (k) => { const t = k + .02 * Math.sin(k * 8 * Math.PI); a = t * 4 * 2 * Math.PI; worn.Wrap.value = clamp(k); this.ribbon(cloth, a, roll); })) return false; cloth.visible = false; roll.visible = false;
+    void R.go(() => { const s = L.now, q = R.seen(0, 0, 0, 6, 14, 52)().q; return { p: V(0, .05, -.02).applyQuaternion(s.q).add(s.p).sub(R.limb.mark('pinch').applyQuaternion(q)), q }; }, 'pinch', .22); if (!await this.over(.36)) return false; void R.home(.36); L.shape('fist', .3); if (!await this.over(.34)) return false; L.shape('loose', .25); return this.over(.12);
+  }
+  /** The loose stretch of gauze between the hand and the roll. */
+  private ribbon(m: T.Mesh, a: number, roll: T.Object3D) { const s = this.left.now, w = .03, y = .02 + .05 * worn.Wrap.value, from = V(Math.cos(a - .9) * .042, y, Math.sin(a - .9) * .02).applyQuaternion(s.q).add(s.p), to = roll.getWorldPosition(V()), u = V(0, w, 0).applyQuaternion(s.q), r = V(0, w, 0).applyQuaternion(roll.getWorldQuaternion(new T.Quaternion())); if (r.dot(u) < 0) r.negate(); const p = m.geometry.getAttribute('position'); [from.clone().add(u), to.clone().add(r), from.clone().sub(u), to.clone().sub(r)].forEach((v, i) => p.setXYZ(i, v.x, v.y, v.z)); p.needsUpdate = true; m.geometry.computeVertexNormals(); }
+  /** A strip pressed on the inside of the forearm and smoothed down with the thumb. */
+  private async plaster() {
+    const L = this.left, R = this.right, s = strip(); R.hold(s, 'pinch', 'pinch', Q(0, 0, 0)); this.using.push(s); let x = 0; worn.Strip.value = 0; void L.go(L.seen(.04, -.10, -.38, 26, 74, 52), 'loose', .42);
+    const at = (): Spot => { const o = L.now, q = R.seen(0, 0, 0, 8, 6, 56)().q; return { p: V(-.03, -.09 , .01 + .03 * x).applyQuaternion(o.q).add(o.p).sub(R.limb.mark('pinch').applyQuaternion(q)), q }; };
+    void R.go(R.seen(.12, -.10, -.30, -10, 10, 30), 'pinch', .5); if (!await this.over(.7)) return false; void R.go(at, 'pinch', .4); if (!await this.over(.42)) return false; R.keep(at); s.visible = false; this.hear('takePaper', R, .4); if (!await this.over(.3, (k) => { worn.Strip.value = k; x = k; }) || !await this.over(.22, (k) => { x = 1 - k; }) ) return false; void R.home(.32); return this.over(.55);
+  }
+  /** Cap off, bottle to his mouth, head back. */
+  private async pills() {
+    const L = this.left, R = this.right, b = model('pills').clone(); L.hold(b, 'grab', 'wrap', undefined, V(L.side * .024, 0, 0)); this.using.push(b); const cap = [b.children[3], b.children[4]]; void L.go(L.seen(.07, -.16, -.34, 24, 74, 34), 'grab', .42);
+    const at = (): Spot => { const o = L.now, q = R.seen(0, 0, 0, 16, 0, 55)().q; return { p: V(L.side * .062, 0, 0).applyQuaternion(o.q).add(o.p).add(L.limb.mark('wrap').applyQuaternion(o.q)).sub(R.limb.mark('pads').applyQuaternion(q)), q }; };
+    void R.go(at, 'knob', .46); if (!await this.over(.52)) return false; R.keep(at); this.hear('pills', L); if (!await this.over(.34, (k) => { for (const c of cap) c.rotation.y = -k * 2.2; })) return false; for (const c of cap) R.limb.wrist.o.attach(c); this.using.push(...cap); void R.go(R.seen(.2, -.22, -.3, 0, 20, 20), 'knob', .3);
+    void L.go(L.seen(-.02, -.10, -.13, 60, 60, 40), 'grab', .42); if (!await this.over(.46) || !await this.over(.3)) return false; void L.go(L.seen(.1, -.3, -.3, 6, 70, 20), 'grab', .36); return this.over(.4);
+  }
+  /** A cold cloud along the forearm. */
+  private async mist() {
+    const L = this.left, R = this.right, c = R.hold(model('spray').clone(), 'grab', 'wrap'); this.using.push(c); let x = 0; void L.go(L.seen(.07, -.13, -.38, 22, 70, 50), 'loose', .42); const at = R.seen(.19, -.05, -.34, 26, 66, 40); void R.go(() => { const s = at(); s.p.add(V(-.06 * x, 0, 0).applyQuaternion(this.view.cam.quaternion)); return s; }, 'grab', .46);
+    if (!await this.over(.62)) return false; const cloud = Array.from({ length: 18 }, () => { const m = new T.Sprite(new T.SpriteMaterial({ map: haze(), transparent: true, depthWrite: false, opacity: 0, color: 0x8d8c88 })); this.using.push(m); this.view.world.add(m); return m; }); this.hear('spray', R);
+    return await this.over(1.7, (k) => { x = Math.sin(k * Math.PI * 3) * .5 + .5; const out = c.localToWorld(V(0, .078, .01)), way = L.now.p.clone().add(V(0, -.015, 0).applyQuaternion(L.now.q)).sub(out); cloud.forEach((m, i) => { const t = (k * 4.2 + i / 18) % 1, on = clamp(k * 20) * clamp((1 - k) * 9); m.position.copy(out).addScaledVector(way, t); m.scale.setScalar(.014 + .085 * t); m.material.opacity = on * .34 * (1 - t) ** 1.3; }); }) && this.over(.3);
+  }
+  /** The light he holds: what it is, in which hand, and its flame. */ private lit: { kind: Flame['kind']; hand: Hand; o: T.Object3D; flame: T.Mesh; wick: T.Vector3; on: number; want: number; at: T.Vector3 } | null = null; private burn = 0;
+  get light(): Flame | null { const l = this.lit; return l && l.on > .02 ? { kind: l.kind, at: l.at, strength: l.on * (.94 + .06 * Math.sin(this.burn * 11) * Math.sin(this.burn * 6.3 + 1)) } : null; }
+  private douse() { const l = this.lit; if (!l) return; l.o.removeFromParent(); l.flame.removeFromParent(); this.lit = null; }
+  private take(kind: Flame['kind'], hand: Hand) { const o = model(kind).clone(), f = flame(); this.view.world.add(f); if (kind === 'lighter') hand.hold(o, 'stick', 'wrap', Q(0, hand.side * 90, 0).premultiply(Q(0, 0, -90 * hand.side)), V(hand.side * .012, 0, -.004)); else hand.hold(o, 'key', 'pinch'); return { kind, hand, o, flame: f, wick: kind === 'lighter' ? V(-.0035, .024, 0) : V(-.0548, .064, 0), on: 0, want: 0, at: V() }; }
+  /** Lid back with the thumb, a turn of the wheel, and a flame, the second time if not the first. */
+  private async flick(l: NonNullable<Father['lit']>, n: number) {
+    const h = l.hand, turn = async (s: number, f: (k: number) => void = () => {}) => { let t = 0; await this.each((dt) => { t += dt; f(clamp(t / s)); return t >= s || n !== this.n; }); return n === this.n; };
+    this.hear('lighterOpen', h, .6); h.shape('grab', .1); if (!await turn(.13, (k) => flip(l.o, ease(k))) || !await turn(.1)) return false;
+    for (let i = Math.random() < .35 ? 0 : 1; i < 2; i++) { h.shape('strike', .1); if (!await turn(.11)) return false; this.hear('lighterStrike', h, .6); h.shape('stick', .07); if (i === 0 && !await turn(.26)) return false; } l.want = 1; return turn(.18);
+  }
+  async show(kind: Flame['kind'] | null) {
+    const was = this.lit; if ((was?.kind ?? null) === kind) return; const n = ++this.n, H = this.hunter; this.spare = null; this.clear(); this.drop(); this.doing = true; H.put = 1; const still = () => n === this.n;
+    if (was) { was.want = 0; if (was.kind === 'lighter') { this.hear('lighterShut', was.hand, .6); let t = 0; await this.each((dt) => { t += dt; flip(was.o, 1 - ease(clamp(t / .09))); return t > .14; }); } else { this.hear('candleOut', was.hand, .5); let t = 0; await this.each((dt) => (t += dt) > .18); } if (!still()) return; await was.hand.home(.4); if (!still()) return; if (this.lit === was) this.douse(); }
+    if (!kind) { H.put = 0; this.doing = false; return; } if (H.armed) await this.each(() => H.away > .55 || !still()); if (!still()) return;
+    const R = this.right, L = this.left, up = R.seen(.13, -.17, -.40, 26, 72, 30); if (kind === 'lighter') { const l = this.lit = this.take('lighter', R); await R.go(up, 'stick', .46); if (!still() || !await this.flick(l, n)) return; }
+    else {
+      const c = this.lit = this.take('candle', L), l = this.take('lighter', R); this.using.push(l.o, l.flame); H.tending = true; void L.go(L.seen(.21, -.20, -.38, 24, 56, 34), 'key', .5); await R.go(R.seen(.1, -.15, -.36, 26, 72, 34), 'stick', .5); this.spare = l; if (!still() || !await this.flick(l, n)) return;
+      const q = up; await R.go(() => { const s = q(), f = l.wick.clone().applyMatrix4(l.o.matrixWorld).sub(R.now.p), w = c.at.clone(); return { p: w.sub(f).add(V(.006, -.004, .004).applyQuaternion(this.view.cam.quaternion)), q: s.q }; }, 'stick', .42); if (!still()) return; let t = 0; await this.each((dt) => { t += dt; if (t > .3) c.want = 1; return t > .7 || !still(); }); if (!still()) return; l.want = 0; this.hear('lighterShut', R, .5); t = 0; await this.each((dt) => { t += dt; flip(l.o, 1 - ease(clamp(t / .1))); return t > .1; }); if (!still()) return; H.tending = false; await R.home(.4); if (!still()) return; this.spare = null; this.clear();
+    }
+    this.doing = false;
+  }
+  private spare: Father['lit'] = null;
+  /** Flames stand up whatever the hand does, lean back when he moves, and shiver. */
+  private flames(dt: number) {
+    this.burn += dt; for (const l of [this.lit, this.spare]) { if (!l) continue; if (l.kind === 'candle') { /* he keeps it level */ const q = l.hand.limb.wrist.o.getWorldQuaternion(new T.Quaternion()).invert(), y = new T.Euler().setFromQuaternion(this.view.cam.quaternion, 'YXZ').y; l.o.quaternion.copy(q.multiply(new T.Quaternion().setFromEuler(new T.Euler(0, y + l.hand.side * 2.3, 0)))); } l.o.updateWorldMatrix(true, false); l.at.copy(l.wick).applyMatrix4(l.o.matrixWorld); l.on += clamp(l.want - l.on, -dt * 9, dt * (l.kind === 'candle' ? 2.2 : 7)); const f = l.flame, v = this.hunter.vel, big = l.kind === 'candle' ? 1 : 1.15; f.visible = l.on > .02; f.position.copy(l.at); f.scale.set(big, big * l.on, big); (f.material as any).uniforms.t.value = this.burn; (f.material as any).uniforms.lean.value.set(-v.x, -v.z).multiplyScalar(.0045); }
+  }
+  tick(dt: number) { for (const p of [...this.pulse]) if (p.f(dt)) { this.pulse.splice(this.pulse.indexOf(p), 1); p.done(); } const sway = this.hunter.swing; this.root.updateMatrixWorld(true); this.left.tick(dt, sway); this.right.tick(dt, sway); this.flames(dt); }
 }
