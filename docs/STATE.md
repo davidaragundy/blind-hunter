@@ -70,3 +70,9 @@ Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. B
 - `src/game/ragdoll.ts`: fourteen pieces. Elbows and knees are hinges, the rest turns only as far as a body does from the way it was made. Once at rest it is fixed and costs nothing until it is shot again. What he held falls by itself (Arlie keeps his, he gets up).
 - `tools/lib/house.mjs door()` hangs a leaf flush with the side it opens to, with the pin just outside the frame. That is what keeps an open door out of the wall.
 
+
+## The whole game in one sitting, and memory
+- `node tools/test/whole.mjs <out dir>` plays from the yard to the end through the real doors (`--phone`, `--window`, `--shot`, `--goals` for a picture at every new goal). It logs health, bag, memory and load times after each part.
+- When the place changes, `assets.sweep()` and `sound.sweep()` drop everything the new place did not ask for, and a picture gives up its own data once the graphics card has it. So a `Place` lists all the `people` and `sounds` it can need, scares included, and nothing may keep a prop from another place. If the graphics card loses everything, the page reloads at the last checkpoint.
+- Right after such a change, one harmless `compressedTexSubImage2D` error can show: three.js still names the last prop's picture for shadows, where no picture is used.
+- The dark leads him: an oil lamp burns beside the lighter with the doors on the way ajar, and the flashlight reaches 22 m, with a soft light where it lands (`spill` in hunter.ts).
