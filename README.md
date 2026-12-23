@@ -27,11 +27,8 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
-<<<<<<< HEAD
 | `tools/enemy/` | builds the people: `build.py` shapes and paints them, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
-=======
 | `tools/gun.mjs` | gun and arms: regrades leather and skin, rounds the mesh off. `tools/fx.py` draws smoke, fire and leather grain |
->>>>>>> origin/main
 | `tools/relief/` | the bumps of each wall and floor scan, enough to build a place without `raw/` |
 
 ## Adding a place
@@ -73,7 +70,7 @@ node tools/enemy/pack.mjs /tmp/people
 - Anything loud calls `level.noise(where, metres)`, so enemies can hear it.
 - The mouse is taken once and kept, even after dying: browsers show their own Escape notice every time it is taken again after Escape. Go through `input.lock()` and `input.fill()`, nothing else.
 - The crosshair ring is drawn from `hunter.spread`, the same number the pellets use. Change the spread there and nowhere else.
-- The gun is drawn through its own longer lens (`view.near`), so its place in the picture is not its place in the world. Things that leave the gun start in `view.hands` and are moved across in `arms.ts`. When aiming, the front bead sits on the middle of the screen (`HOLD.aim`).
+- The gun is drawn through its own longer lens (`view.near`), so its place in the picture is not its place in the world. Things that leave the gun start in `view.hands` and are moved across in `arms.ts`. The front bead stays clear of the mark in the middle of the screen, below and right at rest and straight below when aiming (`HOLD` in `arms.ts`), on wide and upright screens.
 - On phones the browser's own gestures (selection, magnifier, zoom, back-swipe) are refused in `src/ui/guard.ts`. CSS alone does not stop them on iPhone. Check with `node tools/test/touch.mjs`.
 - Doors open from any shot fired towards them. Nobody should ever be stuck.
 - Never commit `raw/`. Everything in this repository is open, so only add files whose licence allows that.
