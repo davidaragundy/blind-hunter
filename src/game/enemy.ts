@@ -62,7 +62,7 @@ export class Enemy {
   bareArm(g: GLTF) { return new CloseArm(g, this.skinned, this.bones, this.root); }
   private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = this.dazzled * .93; if (this.facing) f.only('wide'); else if (this.kind === 'crawler') f.only('cry', this.state === 'idle' ? .45 : 1); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
   tick(dt: number, game: Game) {
-    if (this.K.still) { this.pos.y = this.floor; this.face(); return; }
+    if (this.K.still) { this.pos.y = this.floor + (this.kind === 'bragg' ? .035 : .015); this.face(); return; }
     this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
     if (this.facing) { this.loom(dt); return; }
     const you = game.hunter, d = you.health > 0 ? flat(you.pos, this.pos) : 1e9, run = this.state === 'hunt' || this.state === 'retreat', K = this.K; let v = new T.Vector3(), aim = this.yaw, turn = 220; const toYou = () => yawOf({ x: you.pos.x - this.pos.x, z: you.pos.z - this.pos.z }); this.bone('head').getWorldPosition(this.mouth);
