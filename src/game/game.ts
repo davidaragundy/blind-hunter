@@ -23,8 +23,10 @@ export class Game {
   missed() { const pa = this.enemies.find((e) => e.kind === 'pa' && e.alive && e.state === 'hunt' && flat(e.pos, this.hunter.pos) < 12); if (!pa || this.time < this.jeer) return; this.jeer = this.time + 16; void this.stage.wait(1.1).then(() => { if (!pa.alive) return; pa.speak('voiceMissed', 'I didn’t mean to shout.'); }); }
   /** Which item he is treating himself with, or nothing. */ treating = '';
   /** Looks after his wounds. It takes his hands and his time; being hit or shooting ends it, and then nothing is used up. */
-  async treat(id = this.hunter.bag.remedy(100 - this.hunter.health)) {
-    const h = this.hunter, i = ITEMS[id], s = this.stage; if (!i?.heals || !h.bag.has(id) || this.treating || this.hands.busy || h.health <= 0 || h.held || h.state !== 'ready') return; if (h.health > 99) { this.onSay('I’m all right.', 1.8); return; }
+  async treat(id = this.hunter.bag.remedy(Math.max(1, 100 - this.hunter.health))) {
+    const h = this.hunter, i = ITEMS[id], s = this.stage; if (this.treating || h.handsFree || h.health <= 0 || h.held) return; if (!i?.heals || !h.bag.has(id)) { if (h.health < 99) this.onSay('I have nothing for it.', 1.8); return; } if (h.health > 99) { this.onSay('I’m all right.', 1.8); return; }
+    if (h.state !== 'ready' || this.hands.busy) { h.handsFree = true; const till = s.time + 3; await s.until(() => (h.state === 'ready' && !this.hands.busy) || h.health <= 0 || s.time > till); if (this.stage !== s) return; h.handsFree = false; if (h.state !== 'ready' || this.hands.busy || h.health <= 0 || h.held) return; } // pressed while loading or pumping: he finishes that shell first
+   
     this.treating = id; const hurt = h.wounds, end = s.time + i.seconds!, real = this.hands.treat?.(id); let done = !real; void real?.then(() => { done = true; }); if (i.heals > 20) this.sound.play('palm', h.eye.clone().addScaledVector(h.ahead, .4), .35); await s.until(() => !this.treating || h.wounds > hurt || h.health <= 0 || (done && s.time >= end)); if (this.treating !== id) return; this.treating = ''; if (h.wounds > hurt || h.health <= 0) return;
     h.bag.take(id); h.health = Math.min(100, h.health + i.heals); if (id === 'pills') h.calm = 30;
   }

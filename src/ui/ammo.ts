@@ -11,7 +11,7 @@ export class Ammo {
     const old = h.weapon === 'revolver'; if (h.weapon !== this.with) { this.with = h.weapon; this.el.classList.toggle('none', h.weapon === 'none'); this.el.classList.toggle('old', old); this.had = -1; } if (h.weapon === 'none') return; if (old) { if (h.rounds !== this.had) { this.gun.textContent = String(h.rounds); if (this.had >= 0) this.bump(this.gun); this.had = h.rounds; this.hint.hidden = true; this.word = ''; this.el.classList.toggle('dry', !h.rounds); this.el.setAttribute('aria-label', `${h.rounds} left`); } return; }
     if (h.tube !== this.had) { this.rounds.forEach((r, i) => r.classList.toggle('no', i >= h.tube)); this.gun.textContent = String(h.tube); if (this.had >= 0) this.bump(this.gun); this.had = h.tube; }
     if (h.reserve !== this.left) { this.rest.textContent = String(h.reserve); if (this.left >= 0 && h.reserve > this.left) this.bump(this.rest); this.left = h.reserve; }
-    const word = h.health <= 0 || h.state === 'reloading' || h.tube > 1 ? '' : h.reserve ? (h.tube ? '' : 'Reload') : h.tube ? 'Last shell' : 'No shells left'; if (word !== this.word) { this.word = word; this.hint.hidden = !word; this.hint.innerHTML = word === 'Reload' && !this.touch ? `<kbd>R</kbd>${word}` : word; }
+    this.el.classList.toggle('last', !h.reserve); const word = h.health <= 0 || h.state === 'reloading' || h.tube > 1 ? '' : h.reserve ? (h.tube ? '' : this.touch ? '' : 'Reload') : h.tube ? 'Last shell' : 'No shells left'; if (word !== this.word) { this.word = word; this.hint.hidden = !word; this.hint.innerHTML = word === 'Reload' ? `<kbd>R</kbd>${word}` : word; }
     this.el.classList.toggle('dry', !h.tube); this.el.setAttribute('aria-label', `${h.tube} in the gun, ${h.reserve} more`);
   }
 }
