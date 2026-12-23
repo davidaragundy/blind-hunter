@@ -190,4 +190,10 @@
 "bottleRoll":[{"f":"bottleRoll_01","len":2.05,"first":0.0016},{"f":"bottleRoll_02","len":1.3,"first":0.0001},{"f":"bottleRoll_03","len":1.6,"first":0.0009}],
 "metalDrag":[{"f":"metalDrag_01","len":2.3,"first":0.003},{"f":"metalDrag_02","len":2.0,"first":0.0016}],
 "woodDrag":[{"f":"woodDrag_01","len":0.75,"first":0.0315},{"f":"woodDrag_02","len":0.75,"first":0.0043},{"f":"woodDrag_03","len":0.65,"first":0.0292},{"f":"woodDrag_04","len":0.65,"first":0.001}],
-"boxDrag":[{"f":"boxDrag_01","len":2.5,"first":0.0007},{"f":"boxDrag_02","len":2.6,"first":0.1609},{"f":"boxDrag_03","len":2.4,"first":0.0639}]}
+"boxDrag":[{"f":"boxDrag_01","len":2.5,"first":0.0007},{"f":"boxDrag_02","len":2.6,"first":0.1609},{"f":"boxDrag_03","len":2.4,"first":0.0639}],
+"carDoorOpen":[{"f":"carDoorOpen_01","len":2.2531,"first":0.004}],
+"carDoor":[{"f":"carDoor_01","len":0.8047,"first":0.004}],
+"relayOn":[{"f":"relayOn_01","len":0.1,"first":0.0212},{"f":"relayOn_02","len":0.0932,"first":0.004},{"f":"relayOn_03","len":0.1,"first":0.0011}],
+"relayOff":[{"f":"relayOff_01","len":0.1,"first":0.0016},{"f":"relayOff_02","len":0.1,"first":0.0008},{"f":"relayOff_03","len":0.1,"first":0.0016}],
+"carStops":[{"f":"carStops_01","len":5.2,"first":0.535}],
+"engineOff":[{"f":"engineOff_01","len":6.5,"first":0.0002}]}
