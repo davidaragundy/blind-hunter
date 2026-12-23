@@ -113,5 +113,5 @@ const NEAR: [string, string][] = [['mimicCloser', 'Come closer. It’s me. It’
 
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
-  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'paBack', 'paSupper', 'paSorry', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
+  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'paBack', 'paSupper', 'paSorry', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
 };
