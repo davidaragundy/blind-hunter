@@ -39,10 +39,10 @@ export class Assets {
   }
   /** One named piece out of a scanned prop, ready to place. */
   async prop(name: string): Promise<T.Mesh[]> {
-    const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [], want = T.PropertyBinding.sanitizeNodeName(name);
-    const root = g.scene.getObjectByName(want); root?.traverse((o: any) => { if (o.isMesh) out.push(o); }); if (!out.length) throw new Error('empty prop ' + name);
+    const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [];
+    g.scene.traverse((k: any) => { if (k.userData.name === name) k.traverse((o: any) => { if (o.isMesh && !out.includes(o)) out.push(o); }); }); // a prop with glass is two pieces of one name if (!out.length) throw new Error('empty prop ' + name);
     g.scene.updateMatrixWorld(true);
-    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = T.FrontSide; lit(o.material as T.MeshStandardMaterial); } const m = new T.Mesh(o.geometry, o.material); return m; });
+    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; const k = o.material as T.MeshStandardMaterial; k.side = T.FrontSide; if (k.transparent && /glass/i.test(k.name)) { k.opacity = .16; k.depthWrite = false; k.metalness = 0; k.roughness = .12; } lit(o.material as T.MeshStandardMaterial); } const m = new T.Mesh(o.geometry, o.material); return m; });
   }
 }
 /** Unpacks a body's small packed numbers in place: iPhone Safari can misread them. */

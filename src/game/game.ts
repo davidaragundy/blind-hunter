@@ -44,6 +44,8 @@ export class Game {
   /** Downloads the next place while you play this one. */
   private async ahead(name?: string) { const p = name && this.places[name]; if (!p || this.ready.has(name!)) return; this.ready.add(name!); try { await Promise.all([Level.fetch(p.file, this.assets), this.sound.load(p.sounds ?? [])]); await this.sound.load(needs(await this.assets.json(p.file))); await this.ready2(p); } catch (e) { this.ready.delete(name!); console.warn(e); } }
   /** Sets the place up afresh. Everything heavy is already in memory, so trying again is quick. */
+  /** Puts the lit storm lantern in Lindsey's hand. Its light is e.lamp.lit, 0 to 1. */
+  async lantern(e: Enemy) { const n = 'Lantern_01'; if (!this.tools.has(n)) this.tools.set(n, await this.assets.prop(n)); const g = new Group(); let top = 0; for (const m of this.tools.get(n)!) { m.geometry.computeBoundingBox(); top = Math.max(top, m.geometry.boundingBox.max.y); g.add(new Mesh(m.geometry, m.material)); } return e.lantern(g, top); }
   private async ready2(p: Place) { for (const n of p.props ?? []) if (!this.tools.has(n)) this.tools.set(n, await this.assets.prop(n)); }
   /** again: from the last checkpoint instead of from the start of the place. */
   async start(again = false, came = this.saved?.place === this.place ? this.saved.came : undefined) {

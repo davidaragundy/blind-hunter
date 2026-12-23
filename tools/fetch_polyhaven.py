@@ -8,7 +8,7 @@ ROOT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
 MODELS = '''worn_metal_rack wooden_crate_01 wooden_crate_02 wooden_bookshelf_worn old_bed_frame wheelchair_01 vintage_crutches_01 rusted_spade_01
 rusted_hacksaw metal_tool_chest metal_toolbox bench_vice_01 caged_hanging_light industrial_caged_sconce mounted_fluorescent_lights modular_pipes
 modular_industrial_pipes_01 modular_electric_cables modular_airduct_rectangular_01 power_box_01 utility_box_02 barrel_03 Barrel_01 barrel_stove
-wooden_bucket_01 can_rusted old_tyre trashbag cardboard_box_01 wooden_ladder painted_wooden_chair_01 wooden_table_02 vintage_oil_lamp
+wooden_bucket_01 can_rusted old_tyre trashbag cardboard_box_01 wooden_ladder painted_wooden_chair_01 wooden_table_02 vintage_oil_lamp Lantern_01
 vintage_wooden_drawer_01 Rockingchair_01 street_rat gate_latch_01 large_iron_gate ammo_box vintage_flashlight sledgehammer_01 rubber_boots plastic_jerrycan mousetrap television_02'''.split()
 TEXTURES = '''concrete_floor_damaged_01 concrete_wall_006 rough_plaster_brick_02 broken_brick_wall rough_plaster_broken dark_wooden_planks weathered_brown_planks
 old_planks_02 rusty_metal_02 wood_peeling_paint_weathered worn_tile_floor damaged_plaster'''.split()
