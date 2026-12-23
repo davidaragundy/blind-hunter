@@ -24,7 +24,7 @@ async function story(s: Stage) {
 
   // The gate swings shut behind you, and that wakes something.
   void (async () => {
-    await s.until(() => you.pos.z < GATE - 2.6 || s.time > 14); const from = s.time; step('gate', V(CX, 1.1, GATE), 1); await each(() => { const t = (s.time - from) / 1.9; gate(1 - clamp(t) ** 2.4); return t >= 1; }); step('slam', V(CX, 1.1, GATE), .75); step('chains', V(CX, 1.1, GATE), .5, { delay: .08 }); gate(0);
+    await s.until(() => you.pos.z < GATE - 2.6 || s.time > 14); const from = s.time; step('gate', V(CX, 1.1, GATE), 1); await each(() => { const t = (s.time - from) / 1.9; gate(1 - clamp(t) ** 2.4); return t >= 1; }); step('doorSlam', V(CX, 1.1, GATE), .75); step('chains', V(CX, 1.1, GATE), .5, { delay: .08 }); gate(0);
     await s.wait(1.1); await prowler(s, each, say, inside);
   })();
 
@@ -54,7 +54,7 @@ async function story(s: Stage) {
   })();
 
   await s.enter(CELLAR); gone = true; s.game.input.enabled = false; let dark = 0; void each((dt) => { dark = Math.min(1, dark + dt / .7); s.game.view.feel.fade = Math.max(s.game.view.feel.fade, dark); }); // black, and the stairs under your own feet
-  await s.wait(.6); sound.quiet(1.2); await s.wait(.3); step('stairs', V(CX, .2, -3), .9); await s.wait(4.7); step('slam', V(CX, 2.6, 1), 1); await s.wait(1.5);
+  await s.wait(.6); sound.quiet(1.2); await s.wait(.3); step('stairsRun', V(CX, .2, -3), .9); await s.wait(4.7); step('doorSlam', V(CX, 2.6, 1), 1); await s.wait(1.5);
   sound.space(.55); you.reserve = Math.max(you.reserve, 10); s.game.input.enabled = true; s.leave('room'); // never sent down there with an empty gun
 }
 
@@ -125,4 +125,4 @@ function yard(s: Stage, each: Each) {
   const U = rain.material.uniforms; void each(() => { const y = s.you; U.eye.value.copy(y.eye); U.aim.value.copy(y.ahead); U.t.value = s.time; U.k.value = y.lamp.intensity / 13; U.flash.value = s.game.fx.glow; });
 }
 
-export const porch: Place = { file: 'porch.json', sounds: ['rain', 'chime', 'drip', 'gate', 'splash', 'pwood', 'drag', 'rush', 'stairs'], next: 'room', story };
+export const porch: Place = { file: 'porch.json', sounds: ['rain', 'chime', 'drip', 'gate', 'splash', 'pwood', 'drag', 'rush', 'stairsRun'], next: 'room', story };
