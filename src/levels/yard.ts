@@ -38,7 +38,7 @@ async function story(s: Stage) {
     /* missed: there is a whole row of them */ await s.wait(1.6); if (!pane.broken && !inside) { stone.taken = false; stone.pivot.visible = true; s.goal('Take another stone. Aim at the glass.'); }
   } })();
   void s.when('dinpane', 'break').then(async () => {
-    s.game.flames!.set(0); s.goal('Climb in, quick.'); await s.wait(.5); play('boards', V(8.2, 3.2, 7), 1); await s.use(V(13.5, 1.1, 7.6), 'Climb in', 1.7, 'edge'); if (inside) return; inside = true; s.goal(''); s.game.input.enabled = false; await s.glide({ x: 14.0, z: 7.6, yaw: 180, pitch: -25, rise: .05 }, .7); 
+    s.goal('Climb in, quick.'); await s.wait(.5); play('boards', V(8.2, 3.2, 7), 1); await s.use(V(13.5, 1.1, 7.6), 'Climb in', 1.7, 'edge'); if (inside) return; inside = true; s.goal(''); s.game.input.enabled = false; await s.glide({ x: 14.0, z: 7.6, yaw: 180, pitch: -25, rise: .05 }, .7); 
     await s.glide({ x: 13.6, rise: .62, pitch: -45 }, 1); play('glass', V(13.4, 1, 7.6), .35); you.held = false; you.struck(15, V(13.4, 1, 7.6), 'glass'); you.held = true; let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / 1.1); view.feel.fade = Math.max(view.feel.fade, dark); }); await s.glide({ x: 13.2, rise: .3, pitch: -10 }, 1.2); play('bodyFall', V(12.8, 0, 7.6), .6); await s.wait(.7); s.game.input.enabled = true; s.leave('ground', 'window');
   });
 }

@@ -40,9 +40,9 @@ export class Shell {
 export class Pile {
   P = []; F = []; UV = [];
   constructor(name, mat, origin) { Object.assign(this, { name, mat, origin }); }
-  board(a, b, w, t, { up = [0, 0, 1], rough = .004, grain = 'u' } = {}) {
-    const L = Math.hypot(...sub(b, a)), D = unit(sub(b, a)), S = unit(cross(up, D)), A = cross(D, S), n = Math.max(2, Math.ceil(L / .12)), sz = SIZE[scan(this.mat)], o = [rnd(), rnd()], c = Math.min(.006, t * .2), bow = [gauss(rough * .8), gauss(rough * .8)];
-    const across = Math.max(1, Math.round((w - 2 * c) / .12)), wide = [...Array(across + 1)].map((_, i) => -w / 2 + c + (w - 2 * c) * i / across), ring = [...wide.map((x) => [x, -t / 2]), [w / 2, -t / 2 + c], [w / 2, t / 2 - c], ...wide.toReversed().map((x) => [x, t / 2]), [-w / 2, t / 2 - c], [-w / 2, -t / 2 + c]], R = ring.length; // broad boards have corners across them too, so light can change over them
+  board(a, b, w, t, { up = [0, 0, 1], rough = .004, grain = 'u', step = .12 /* metres between corners; light only changes there */ } = {}) {
+    const L = Math.hypot(...sub(b, a)), D = unit(sub(b, a)), S = unit(cross(up, D)), A = cross(D, S), n = Math.max(2, Math.ceil(L / step)), sz = SIZE[scan(this.mat)], o = [rnd(), rnd()], c = Math.min(.006, t * .2), bow = [gauss(rough * .8), gauss(rough * .8)];
+    const across = Math.max(1, Math.round((w - 2 * c) / step)), wide = [...Array(across + 1)].map((_, i) => -w / 2 + c + (w - 2 * c) * i / across), ring = [...wide.map((x) => [x, -t / 2]), [w / 2, -t / 2 + c], [w / 2, t / 2 - c], ...wide.toReversed().map((x) => [x, t / 2]), [-w / 2, t / 2 - c], [-w / 2, -t / 2 + c]], R = ring.length; // broad boards have corners across them too, so light can change over them
     // each side is its own strip, so edges stay crisp and light does not smear around them
     const jit = [...Array(n + 1)].map(() => ring.map(() => 1 + gauss(rough / Math.max(w, t)))), at = (i, j) => { const f = i / n, [x, y] = ring[j % R], r = jit[i][j % R], s = Math.sin(f * Math.PI); return add(add(add(a, D, L * f), S, x * r + bow[0] * s), A, y * r + bow[1] * s); };
     let peri = 0; for (let j = 0; j < R; j++) { const l = Math.hypot(ring[j][0] - ring[(j + 1) % R][0], ring[j][1] - ring[(j + 1) % R][1]), q = this.P.length; for (let i = 0; i <= n; i++) for (const k of [0, 1]) { this.P.push(at(i, j + k)); const uv = [i / n * L / sz + o[0], (peri + k * l) / sz + o[1]]; this.UV.push(grain === 'u' ? uv : [uv[1], uv[0]]); } for (let i = 0; i < n; i++) this.F.push([q + i * 2, q + i * 2 + 1, q + i * 2 + 3, q + i * 2 + 2]); peri += l; }
