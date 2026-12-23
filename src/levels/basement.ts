@@ -147,7 +147,7 @@ async function taken(s: Stage, kayla: Enemy | null, raise: (h: number) => void) 
 }
 
 export const basement: Place = {
-  file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
+  file: 'basement.json', made: 'concrete', props: ['rusted_spade_01'], story,
   people: ['dustin', 'kayla', 'bragg'], carries: true, pockets: [['lighter', 1]],
   next: 'mine', sounds: ['torchHit', 'cableSnap', 'cageRattle', 'takeMetal', 'bareStep', 'fleshHit', 'grate', 'D40', 'rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
 };
