@@ -4,12 +4,12 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier
 export const io = () => new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 export const squeeze = () => [reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })];
 /** How many metres one repeat of each scan covers. */
-export const SIZE = { glass: 1, wax: 1, plain: 1, broken_brick_wall: 1.8, concrete_floor_damaged_01: 5, concrete_wall_006: 2, damaged_plaster: 1.85, dark_wooden_planks: 2, old_planks_02: 2, rough_plaster_brick_02: 1.5, rough_plaster_broken: 1.5, rusty_metal_02: 1, weathered_brown_planks: 1.8, wood_peeling_paint_weathered: 2, worn_tile_floor: 2 };
+export const SIZE = new Proxy({ glass: 1, wax: 1, plain: 1, glow: 1, weathered_plank_siding: 1.57, withered_grass: 2, dry_decay_leaves: 2, old_wooden_floor_02: 2.03, old_linoleum_flooring_01: 1.99, corrugated_iron_02: 2.7, worn_planks: 1.4, grass_path_2: 2, rough_linen: .5, wood_cabinet_worn_long: 1, painted_plaster_wall: 2, distressed_painted_planks: 1.6, paper_sage: 1.6, paper_rose: 1.6, broken_brick_wall: 1.8, concrete_floor_damaged_01: 5, concrete_wall_006: 2, damaged_plaster: 1.85, dark_wooden_planks: 2, old_planks_02: 2, rough_plaster_brick_02: 1.5, rough_plaster_broken: 1.5, rusty_metal_02: 1, weathered_brown_planks: 1.8, wood_peeling_paint_weathered: 2, worn_tile_floor: 2 }, { get: (t, k) => t[k] ?? 1 });
 let seed = 7; export const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-const gauss = (s) => s * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.28318 * rnd());
+export const gauss = (s) => s * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.28318 * rnd());
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const scan = (n) => n.split('@')[0], maps = {};
-async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain') return () => 0;
+async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain' || n === 'glow' || n.startsWith('text|')) return () => 0;
   if (maps[n]) return maps[n]; const { data, info } = await sharp(`tools/relief/${n}.png`).resize(1024, 1024).greyscale().raw().toBuffer({ resolveWithObject: true });
   const s = Uint8Array.from(data).sort(), mid = s[s.length >> 1]; return (maps[n] = (u, v) => { const w = info.width, x = (u - Math.floor(u)) * w, y = (v - Math.floor(v)) * w, i = x | 0, j = y | 0, f = x - i, g = y - j, at = (a, b) => (data[(b % w) * w * info.channels + (a % w) * info.channels] - mid) / 255; return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; });
 }
@@ -55,6 +55,12 @@ export class Pile {
     for (const i of [0, 1]) for (let j = 0; j <= q; j++) { const h = 6.28318 * j / q; this.P.push(add(add(add(a, D, L * i), u, Math.cos(h) * r), w, Math.sin(h) * r)); this.UV.push([o[0] + j * 6.28 * r / q / sz, o[1] + L * i / sz]); }
     for (let j = 0; j < q; j++) this.F.push([k0 + j, k0 + j + 1, k0 + q + j + 2, k0 + q + j + 1]); return this;
   }
+  /** Something turned on a lathe: profile is [height, radius] from the bottom, standing on c. */
+  lathe(c, profile, q = 20, axis = [0, 0, 1]) { const D = unit(axis), u = unit(cross(D, Math.abs(D[2]) < .9 ? [0, 0, 1] : [1, 0, 0])), w = cross(D, u), sz = SIZE[scan(this.mat)], k0 = this.P.length; let run = 0; profile.forEach(([h, r], i) => { if (i) run += Math.hypot(h - profile[i - 1][0], r - profile[i - 1][1]); for (let j = 0; j <= q; j++) { const a = 6.283185 * j / q; this.P.push(add(add(add(c, D, h), u, Math.cos(a) * r), w, Math.sin(a) * r)); this.UV.push([j / q * 6.283 * .1 / sz, run / sz]); } }); for (let i = 0; i < profile.length - 1; i++) for (let j = 0; j < q; j++) { const a = k0 + i * (q + 1) + j; this.F.push([a, a + 1, a + q + 2, a + q + 1]); } return this; }
+  /** A flat picture: middle, the way to its right, the way up, width, height. Its UVs run from 0 to 1. */
+  card(c, U, V, w, h) { const k = this.P.length; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { this.P.push(add(add(c, U, a * w / 2), V, b * h / 2)); this.UV.push([(a + 1) / 2, (1 - b) / 2]); } this.F.push([k, k + 1, k + 2, k + 3]); return this; }
+  /** Cloth or any bent sheet: f(a, b) with a and b from 0 to 1 gives the place. both: it has a back too. */
+  sheet(f, na, nb, w, h, both = true) { const sz = SIZE[scan(this.mat)], o = [rnd(), rnd()]; for (const side of both ? [0, 1] : [0]) { const k = this.P.length; for (let j = 0; j <= nb; j++) for (let i = 0; i <= na; i++) { this.P.push(f(i / na, j / nb)); this.UV.push([i / na * w / sz + o[0], j / nb * h / sz + o[1]]); } for (let j = 0; j < nb; j++) for (let i = 0; i < na; i++) { const a = k + j * (na + 1) + i, q = [a, a + 1, a + na + 2, a + na + 1]; this.F.push(side ? q.reverse() : q); } } return this; }
   /** Interlocked links hanging from a to b. */
   chain(a, b, sag, { l = .047, r = .0052, w = .0125 } = {}) {
     const n = Math.floor((Math.hypot(...sub(b, a)) + sag) / (l - 2.5 * r)), at = (i) => { const f = i / n; return add([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f, a[2] + (b[2] - a[2]) * f], [0, 0, -sag * 4 * f * (1 - f)]); };

@@ -23,6 +23,7 @@ export class Pads {
   free() { this.use.clear(); this.input.let(); for (const p of Object.values(this.pads)) p.classList.remove('on'); (this.pads.move.firstChild as HTMLElement).style.translate = ''; }
   /** The button for whatever is in reach; nothing in reach, no button. */
   offer(label: string) { const p = this.pads.use; p.hidden = !label && !this.editing; p.firstElementChild!.textContent = label || 'Use'; }
+  private guns = true; /** No gun, no trigger: they appear with it. */ armed(on: boolean) { if (on === this.guns) return; this.guns = on; for (const id of ['fire', 'aim', 'reload']) this.pads[id].hidden = !on && !this.editing; }
   /** Where the thing that heals is shown. */ get slot() { return this.pads.heal; } /** The gun is empty and there is something to put in it. */ empty(on: boolean) { this.pads.reload.classList.toggle('need', on); }
-  edit(on: boolean) { this.editing = on; const p = this.slot; if (on) { p.hidden = false; p.className = 'pad heal'; const i = new Image(); i.src = '/assets/items/bandage.webp'; i.alt = ''; p.replaceChildren(i); } this.free(); this.el.classList.toggle('edit', on); this.offer(''); this.lay(); }
+  edit(on: boolean) { this.editing = on; for (const id of ['fire', 'aim', 'reload']) this.pads[id].hidden = !on && !this.guns; const p = this.slot; if (on) { p.hidden = false; p.className = 'pad heal'; const i = new Image(); i.src = '/assets/items/bandage.webp'; i.alt = ''; p.replaceChildren(i); } this.free(); this.el.classList.toggle('edit', on); this.offer(''); this.lay(); }
 }
