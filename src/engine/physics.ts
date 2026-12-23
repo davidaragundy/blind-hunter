@@ -37,7 +37,7 @@ export class Physics {
   }
   private patch(box: T.Box3) {
     const p: number[] = [], v = new T.Vector3(), inv = new T.Matrix4(), local = new T.Box3(); for (const s of this.surfaces) {
-      if (!s.box.intersectsBox(box)) continue; const m = s.mesh, still = m.matrixWorld.equals(IDENTITY); local.copy(box); if (!still) local.applyMatrix4(inv.copy(m.matrixWorld).invert());
+      if (!s.box.intersectsBox(box) || !(s.mesh.geometry as any).boundsTree) continue; /* the story may have taken it down or cut it anew */ const m = s.mesh, still = m.matrixWorld.equals(IDENTITY); local.copy(box); if (!still) local.applyMatrix4(inv.copy(m.matrixWorld).invert());
       (m.geometry as any).boundsTree.shapecast({ intersectsBounds: (b: T.Box3) => b.intersectsBox(local), intersectsTriangle: (t: any) => { if (local.intersectsTriangle(t)) for (const q of [t.a, t.b, t.c]) { v.copy(q); if (!still) v.applyMatrix4(m.matrixWorld); p.push(v.x, v.y, v.z); } return false; } });
     }
     if (p.length) this.world.createCollider(R.ColliderDesc.trimesh(new Float32Array(p), Uint32Array.from({ length: p.length / 3 }, (_, i) => i)).setCollisionGroups(GROUP.real).setFriction(.8));
