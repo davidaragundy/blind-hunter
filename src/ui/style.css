@@ -57,6 +57,10 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; w
 .pick { display: flex; gap: 4px; margin-right: -9px; } .pick button { position: relative; padding: 5px 9px; min-height: 36px; border: 0; font-size: 15px; color: #7d7a73; } .pick button[aria-pressed=true] { color: #fff; } .pick button[aria-pressed=true]::after { content: ''; position: absolute; left: 9px; right: 9px; bottom: 3px; height: 2px; border-radius: 1px; background: #fff; }
 .around { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .around button { min-height: 60px; padding: 8px; line-height: 1.2; } .around button[aria-pressed=true] { background: var(--ink); color: #111; border-color: var(--ink); }
 
+/* The list of stages, for testing. */
+.stops section { gap: 4px; } .stops .all { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 28px; } .stops .all button { text-align: left; font-weight: 500; border-width: 0 0 1px; border-color: #ffffff1c; border-radius: 0; padding: 11px 0; } .stops .all .last { border-color: var(--ink); }
+.far { position: absolute; inset: 0; background: #000; display: grid; place-items: center; font-size: 17px; animation: in .15s; }
+
 /* What shows while you play. */
 .sight { position: absolute; left: 50%; top: 50%; width: 160px; height: 160px; margin: -80px; opacity: 0; transition: opacity .25s; } .sight.on { opacity: 1; } .sight path { fill: none; stroke: #f4f1ea; stroke-width: 2; stroke-linecap: round; } .sight .edge { stroke: #000; stroke-width: 4; opacity: .45; } .sight .spent { opacity: .26; } .sight .dot { fill: #f4f1ea; stroke: #000; stroke-width: 2; stroke-opacity: .45; paint-order: stroke; } .sight.hit .dot { fill: var(--red); } .sight.hit .full { stroke: var(--red); }
 .say, .goal, .hint, .count, .slot, .finds, .prompt, .tip { text-shadow: var(--edge); } .hud svg, .pad svg, .pad i, .pause svg { filter: drop-shadow(0 0 2px #000a); } .prompt kbd, .tip kbd, .hint kbd, .slot kbd { box-shadow: 0 0 3px #0009, inset 0 0 3px #0009; }
