@@ -33,11 +33,13 @@ class Glb:
             if p >= 0: self.j['nodes'][base + p].setdefault('children', []).append(base + i)
         self.j['scenes'][0]['nodes'].append(base); inv = np.linalg.inv(world).transpose(0, 2, 1).astype(np.float32); self.j['skins'].append({'joints': [base + i for i in range(len(names))], 'skeleton': base, 'inverseBindMatrices': self.acc(inv.reshape(-1, 16), 'MAT4')})
 
-    def mesh(self, name, material, pos, nor, uv, w, tri):
-        """w: points by joints; the four heaviest stay."""
+    def mesh(self, name, material, pos, nor, uv, w, tri, moods={}):
+        """w: points by joints; the four heaviest stay. moods: name -> how far each point and its normal move when it is fully on."""
         i = np.argsort(-w, 1)[:, :4]; v = np.take_along_axis(w, i, 1); v = v / v.sum(1, keepdims=True); i = np.where(v > 0, i, 0); F = np.float32
         at = {'POSITION': self.acc(pos.astype(F), 'VEC3', 34962, True), 'NORMAL': self.acc(nor.astype(F), 'VEC3', 34962), 'TEXCOORD_0': self.acc(uv.astype(F), 'VEC2', 34962), 'JOINTS_0': self.acc(i.astype(np.uint8), 'VEC4', 34962), 'WEIGHTS_0': self.acc(v.astype(F), 'VEC4', 34962)}
-        self.j['meshes'].append({'name': name, 'primitives': [{'attributes': at, 'indices': self.acc(tri.reshape(-1).astype(np.uint32), 'SCALAR', 34963), 'material': material}]}); self.j['nodes'].append({'name': name, 'mesh': len(self.j['meshes']) - 1, 'skin': 0}); self.j['scenes'][0]['nodes'].append(len(self.j['nodes']) - 1)
+        m = {'name': name, 'primitives': [{'attributes': at, 'indices': self.acc(tri.reshape(-1).astype(np.uint32), 'SCALAR', 34963), 'material': material}]}
+        if moods: m['primitives'][0]['targets'] = [{'POSITION': self.acc(d.astype(F), 'VEC3', 34962, True), 'NORMAL': self.acc((nor * 0 if n is None else n).astype(F), 'VEC3', 34962)} for d, n in moods.values()]; m['extras'] = {'targetNames': list(moods)}; m['weights'] = [0] * len(moods)
+        self.j['meshes'].append(m); self.j['nodes'].append({'name': name, 'mesh': len(self.j['meshes']) - 1, 'skin': 0}); self.j['scenes'][0]['nodes'].append(len(self.j['nodes']) - 1)
 
     def clip(self, name, times, turns, moves):
         """turns: {bone: frames by 4}, moves: {bone: frames by 3}."""
