@@ -49,7 +49,7 @@ export class Enemy {
   private face() { this.root.rotation.y = (90 - this.yaw) * DEG; }
   private step(v: T.Vector3, dt: number) { const b = this.pos.clone(); this.legs.computeColliderMovement(this.body, { x: v.x * dt, y: 0, z: v.z * dt }, undefined, GROUP.walker, (c) => c !== this.body); const m = this.legs.computedMovement(); this.pos.x += m.x; this.pos.z += m.z; this.body.setTranslation({ x: this.pos.x, y: this.mid, z: this.pos.z }); this.kick.setNextKinematicTranslation({ x: this.pos.x, y: .4, z: this.pos.z }); return flat(b, this.pos) / Math.max(dt, .001); }
   /** He smiles at you until he is crossed. */
-  private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = 0; if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
+  private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = 0; if (this.facing) f.only('wide'); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
   tick(dt: number, game: Game) {
     this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
     if (this.facing) { this.loom(dt); return; }

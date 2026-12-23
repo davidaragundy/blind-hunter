@@ -37,7 +37,7 @@ class Face:
         """Points in front view, laid on the face."""
         far, i = self.xy.query(xy, 4); w = 1 / (far + 5e-4) ** 2; w /= w.sum(1, keepdims=True); return np.concatenate([xy, (self.co[self.front[i], 2] * w).sum(1, keepdims=True)], 1)
 
-    def creases(self, seed):
+    def creases(self, seed, old=1.):
         """(points along it, depth, width) for each line an old face has."""
         r = np.random.default_rng(seed); E, M = self.E, self.M; out = []
         def line(pts, depth, width, jitter=.0008):
@@ -45,7 +45,7 @@ class Face:
             for _ in range(12): from_[1:-1] = from_[1:-1] * .5 + (from_[2:] + from_[:-2]) * .25
             q = np.stack([s * 7 + r.uniform(0, 99), 0 * s, 0 * s], 1); from_ += np.stack([noise(q), noise(q + 31)], 1) * jitter; ends = np.sin(np.pi * np.clip(s, .02, .98)) ** .6 * (.75 + .5 * noise(q * 1.7 + 5)); lay = self.on(from_)
             for _ in range(60): lay[1:-1, 2] = lay[1:-1, 2] * .5 + (lay[2:, 2] + lay[:-2, 2]) * .25
-            out.append((lay * [1, 1, .4], depth * ends, width))
+            out.append((lay * [1, 1, .4], depth * ends * old, width))
         for k in range(6): # forehead
             y = E[1] + .036 + .0085 * k; a, b = r.uniform(-.05, -.034), r.uniform(.034, .05); line([(a, y - .004), (a * .5, y + .002), (0, y - .0015), (b * .5, y + .0025), (b, y - .003)], .0011 * (1 - .09 * k), .0011)
             if k < 5: a = r.uniform(-.04, .01); line([(a, y + .004), (a + .03, y + .005)], .0004, .0007)
@@ -62,10 +62,10 @@ class Face:
         for k in range(9): x = -.02 + .005 * k + r.normal() * .0008; line([(x, M[1] + .009), (x * 1.08, M[1] + .017)], .0004, .0006, .0003)
         return out
 
-    def crease(self, P, seed):
+    def crease(self, P, seed, old=1.):
         """Depth of every line at each texel, and how deep in a fold it is (0 to 1)."""
         far = P.reshape(-1, 3); near = np.where((np.abs(far[:, 1] - self.E[1]) < .16) & (far[:, 2] > self.E[2] - .10))[0]; q = far[near]; w_ = .0002 * noise(q * 900); q = q * [1, 1, .4]; h = np.zeros(len(q)); dark = np.zeros(len(q))
-        for pts, depth, width in self.creases(seed):
+        for pts, depth, width in self.creases(seed, old):
             lo, hi = pts.min(0) - .008, pts.max(0) + .008; k = np.where(((q > lo) & (q < hi)).all(1))[0]
             if not len(k): continue
             d, i = cKDTree(pts).query(q[k]); d = d + w_[k]; D = depth[i]; h[k] += D * (.45 * gauss(d, width * 3.2) - 1.15 * gauss(d, width)); dark[k] = np.maximum(dark[k], gauss(d, width * 1.1) * np.minimum(D / .0012, 1.3))
@@ -95,7 +95,7 @@ def flesh(sheet, P, N, look, face, head, tips=()):
     c = mix(c, c * rgb(1.13, .74, .64), np.clip(red, 0, 1) * .62); c = mix(c, c * rgb(1.02, 1.03, .98) + .015, white * .5); c = mix(c, c * rgb(.60, .47, .46), np.clip(dark, 0, 1) * .72)
     vein = (1 - step(0, .06, np.minimum(np.abs(noise(Q * 22 + warp * 2)), 1.4 * np.abs(noise(Q * 41 + warp * 2 + 9))))) * step(-.05, .4, fbm(Q * 7 + 40, 3)); vein = blur(vein.astype(np.float32), 2); where = (step(.035, .06, X) * step(-.01, .02, up) * .45 + .3 * scalp + step(-.09, -.13, up) * .7) if head else .9; c = mix(c, c * rgb(.66, .70, .74), vein * where * .55)
     sp = spots(P, int(s) + 3, look.get('spots', 320) if head else 1100, .0006, .0034); area = np.clip(.25 + scalp + step(.02, .05, up), 0, 1) if head else 1.; c = mix(c, c * rgb(.62, .47, .35), sp * area * (.6 if head else .4))
-    H, fold = face.crease(P, int(s)) if head else (np.zeros_like(g), np.zeros_like(g)); c = mix(c, c * rgb(.66, .53, .45), np.clip(fold, 0, 1) * .26)
+    H, fold = face.crease(P, int(s), look.get('old', 1.)) if head else (np.zeros_like(g), np.zeros_like(g)); c = mix(c, c * rgb(.66, .53, .45), np.clip(fold, 0, 1) * .26)
     # it burns, so they scratch: rows of nail marks, some fresh
     r = np.random.default_rng(int(s) + 9); on = P.reshape(-1, 3); ok = np.where((on[:, 1] > E[1] - .20 if head else on[:, 1] > .5) & (np.abs(on).sum(1) > 0) & ((np.abs(on[:, 0]) > .035) if head else True))[0]; nail = np.zeros_like(g)
     for k in range(look.get('scratches', 9)):
@@ -106,7 +106,8 @@ def flesh(sheet, P, N, look, face, head, tips=()):
     for a, b in tips: t = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1.3); dead = np.maximum(dead, step(.018, .010, np.linalg.norm(P - (a + (b - a) * t[..., None]), axis=-1)) * step(-.15, .75, ((P - a) @ (b - a)) / ((b - a) @ (b - a)) + .22 * noise(Q * 130)))
     # he has not washed: dirt sits in the folds, on the neck and the hands, and picked scabs on top
     grime = step(.05, .55, fbm(Q * 13 + 200, 5) + look.get('dirt', 0) + (.5 * fold + .35 * step(-.08, -.14, up) if head else 0)); c = mix(c, c * rgb(.50, .41, .31), grime * (.62 if head else .72)); c = mix(c, c * rgb(.55, .44, .34), step(.02, .10, -pores * 1.2) * .35)
-    if head: y = P[..., 1] - M[1]; under = step(.004, -.006, y - np.interp(X, [0, .02, .034, .05, .064, .078], [-.014, -.014, -.002, .008, .022, .052])) * step(-.085, -.055, y) * step(E[2] - .1, E[2] - .08, P[..., 2]) * step(.75, 1.15, np.hypot(X / .031, (y + .007) / .0095)); side = step(.060, .025, up) * step(-.075, -.05, up) * step(-.05, -.07, out); tash = gauss(y - .0040 + .35 * np.maximum(X - .012, 0), .0055) * (X < .036) * (out > -.03); c = mix(c, c * rgb(.52, .47, .43), np.clip(np.maximum(np.maximum(under, side * .9), tash) * (.75 + .4 * fbm(Q * 45, 3)), 0, 1))
+    if head and look.get('hair'): c = mix(c, rgb(.055, .042, .034), .92 * step(-.004, .012, up - np.interp(out, [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + .012 * noise(P * 60)))
+    if head and look.get('beard', 1): y = P[..., 1] - M[1]; under = step(.004, -.006, y - np.interp(X, [0, .02, .034, .05, .064, .078], [-.014, -.014, -.002, .008, .022, .052])) * step(-.085, -.055, y) * step(E[2] - .1, E[2] - .08, P[..., 2]) * step(.75, 1.15, np.hypot(X / .031, (y + .007) / .0095)); side = step(.060, .025, up) * step(-.075, -.05, up) * step(-.05, -.07, out); tash = gauss(y - .0040 + .35 * np.maximum(X - .012, 0), .0055) * (X < .036) * (out > -.03); c = mix(c, c * rgb(.52, .47, .43), np.clip(np.maximum(np.maximum(under, side * .9), tash) * (.75 + .4 * fbm(Q * 45, 3)), 0, 1))
     f = fbm(Q * 21 + warp * .8 + 70, 4) + look.get('scabs', -.06) + (.10 * scalp if head else 0); scab = step(.43, .47, f); rim = step(.36, .43, f) * (1 - scab); c = mix(c, c * rgb(.95, .62, .55), rim * .5); c = mix(c, rgb(.17, .055, .035) * (1 + .7 * fbm(Q * 240, 2)[..., None]), scab * .93)
     c = mix(c, c * rgb(.52, .44, .46), step(.02, .45, dead)); c = mix(c, rgb(.040, .034, .032) * (1 + .9 * fbm(Q * 300, 3)[..., None]), step(.35, .8, dead) * .95)
     mot = fbm(Q * 130, 3); c = c * (1 + .10 * mot[..., None]) * (1 + 1.3 * lines[..., None])
@@ -188,10 +189,15 @@ def lens_sheet(size=(1024, 512), seed=5):
     crack = crack * (X > w * .5); a = np.maximum(a, crack * .75); col = np.zeros((h, w, 3), np.float32) + rgb(.62, .58, .48); col = mix(col, rgb(.9, .92, .92), crack); return np.concatenate([col, a[..., None]], -1)
 
 
+def woven(P, joints, sleeve=0.):
+    """Which way the cloth runs: round and along the body, or round and along a sleeve, in metres."""
+    s = np.sign(P[..., 0]); a, b = joints['upperarm_l'], joints['hand_l']; d = unit(b - a); q = P * np.stack([s, 0 * s + 1, 0 * s + 1], -1) - a; along = q @ d; off = q - along[..., None] * d; arm = np.zeros(P.shape[:2]) + sleeve; ring = np.arctan2(off[..., 2], off[..., 1]) * .055; round_ = np.arctan2(P[..., 0], P[..., 2] + .01) * .15
+    return np.where(arm > .5, ring, round_), np.where(arm > .5, along, P[..., 1])
+
+
 def check(P, joints, sleeve=0.):
     """A faded mustard check, woven round the body and down each sleeve. Returns colour."""
-    s = np.sign(P[..., 0]); a, b = joints['upperarm_l'], joints['hand_l']; d = unit(b - a); q = P * np.stack([s, 0 * s + 1, 0 * s + 1], -1) - a; along = q @ d; off = q - along[..., None] * d; arm = np.zeros(P.shape[:2]) + sleeve; ring = np.arctan2(off[..., 2], off[..., 1]) * .055; round_ = np.arctan2(P[..., 0], P[..., 2] + .01) * .15
-    u, v = np.where(arm > .5, ring, round_), np.where(arm > .5, along, P[..., 1]); w = np.stack([u, v], -1) + .0012 * np.stack([noise(P * 40), noise(P * 40 + 7)], -1); band = lambda x, T, lo, hi: (lambda k: step(lo - .03, lo, k) * step(hi + .03, hi, k))((x / T) % 1)
+    u, v = woven(P, joints, sleeve); w = np.stack([u, v], -1) + .0012 * np.stack([noise(P * 40), noise(P * 40 + 7)], -1); band = lambda x, T, lo, hi: (lambda k: step(lo - .03, lo, k) * step(hi + .03, hi, k))((x / T) % 1)
     T = .052; c = np.zeros(P.shape, np.float32) + rgb(.60, .435, .155); dark, pale = rgb(.27, .17, .075), rgb(.78, .69, .47)
     for x in (w[..., 0], w[..., 1]): c = mix(c, dark, band(x, T, .10, .34) * .52); c = mix(c, pale, band(x, T, .66, .71) * .55); c = mix(c, dark, band(x, T, .80, .83) * .5)
     thread = .5 + .5 * np.sin(2 * np.pi * u / .0011) * np.sin(2 * np.pi * v / .0011); return c * (.93 + .1 * thread)[..., None] * (1 + .12 * fbm(P * 25, 4)[..., None])
@@ -214,3 +220,11 @@ def sock(co, tri, w, heel, ball, tip, rise=.17):
 def wool(P, seed):
     """Grey ribbed knitting, darned at the heel. Colour and height."""
     Q = P + seed; y = P[..., 1] * .75 + P[..., 2] * .6; a = np.arctan2(P[..., 0] - np.sign(P[..., 0]) * .1, P[..., 2]) * .05 + P[..., 0]; rib = .5 + .5 * np.sin(2 * np.pi * a / .0042); row = .5 + .5 * np.sin(2 * np.pi * y / .0030 + 3 * np.abs(((a / .0042) % 1) - .5)); h = rib * .0007 + row * .0004 * rib + fbm(Q * 300, 2) * .0003; c = rgb(.36, .355, .34) * (.55 + .5 * rib * (.6 + .4 * row))[..., None] * (1 + .25 * fbm(Q * 30, 4))[..., None]; return mix(c, c * rgb(.55, .47, .37), step(.03, .004, P[..., 1] + .012 * noise(Q * 40)) * .8), h
+
+
+def faded(P, joints, sleeve):
+    """A blue summer dress, washed until it is nearly grey, small white flowers, and two patches sewn on by hand."""
+    w = np.stack(woven(P, joints, sleeve), -1); c = np.zeros(P.shape, np.float32) + rgb(.33, .43, .54); T = .021; cell = np.floor(w / T); r = np.sin(cell @ np.array([127.1, 311.7])) * 43758.5; r = r - np.floor(r); q = (w / T - cell) - (.5 + .55 * np.stack([r - .5, (r * 7.3) % 1 - .5], -1)); t = np.arctan2(q[..., 1], q[..., 0]); d = np.linalg.norm(q, axis=-1); petal = step(.05, .0, d - .13 - .035 * np.cos(5 * t + 6.28 * r)); c = mix(c, rgb(.80, .79, .72), petal * .42 * (.5 + .5 * ((r * 3.1) % 1))); c = mix(c, rgb(.62, .50, .26), step(.07, .05, d) * .4)
+    for at, size in ((np.array([.055, 1.02]), .034), (np.array([-.10, .74]), .045)):
+        e = np.abs(w - at).max(-1) + .002 * noise(P * 60); c = mix(c, mix(rgb(.42, .40, .36) + 0 * c, rgb(.36, .33, .30) + 0 * c, (np.sin(w[..., 0] * 900) > 0).astype(np.float32)), step(size, size - .0008, e)); c = mix(c, rgb(.75, .72, .66), step(.0012, .0006, np.abs(e - size + .003)) * (np.sin((w[..., 0] + w[..., 1]) * 1400) > 0) * .9)
+    c = c * (1 + .14 * fbm(P * 22, 4) + .05 * np.sin(w[..., 0] * 5600))[..., None]; return mix(c, np.repeat((c @ rgb(.3, .59, .11))[..., None], 3, -1) * rgb(1.02, 1.01, .97) + .05, .35) * 1.2
