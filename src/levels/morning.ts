@@ -8,7 +8,7 @@ const NAMES = ['Kim Sowards', 'Amanda Farley', 'Tim Adkins', 'Mike Lockard', 'Ch
 function frost(s: Stage) { const seen = new Map<T.Material, T.Material>(), W = new T.Color(1.35, 1.5, 1.72); s.level.root.traverse((o: any) => { if (!o.isMesh || !/^(Grass|Blades|Field\d|Leaves\d|Litter|Walk|Drive|RoofS|RoofN|BarnRoof.*|Round.*)$/.test(o.name)) return; let m = seen.get(o.material) as T.MeshStandardMaterial | undefined; if (!m) { m = o.material.clone() as T.MeshStandardMaterial; m.onBeforeCompile = o.material.onBeforeCompile; m.customProgramCacheKey = o.material.customProgramCacheKey; const k = /Grass|Blades|Field/.test(o.name) ? 1 : .55; m.color.r *= 1 + (W.r - 1) * k; m.color.g *= 1 + (W.g - 1) * k * 1.15; m.color.b *= 1 + (W.b - 1) * k * 1.5; seen.set(o.material, m); } o.material = m; }); }
 
 async function story(s: Stage) {
-  frost(s);
+  frost(s); s.broken('dinpane');
   const you = s.you, { play, line, think } = tell(s), shot = s.way === 'shot'; you.weapon = 'none'; you.tube = you.reserve = 0; worn.Wrap.value = 1; s.loop('dawnBirds', V(16, 3, 16), .8); you.pos.set(6.6, 0, 11.5); you.yaw = 90; you.pitch = -2; void play;
   await s.game.meet('kayla'); const kid = s.spawn(7.2, 11.6, 90, 'kayla'); if (!kid) { s.win(); return; } kid.place(7.2, 11.6); let with_you = true;
   void (async () => { while (with_you) { await s.wait(.3); if (!with_you) return; const r = heading(you.yaw + 90), f = heading(you.yaw), v = Math.hypot(you.vel.x, you.vel.z), x = you.pos.x + r.x * .62 + f.x * (.25 + v * .5), z = you.pos.z + r.z * .62 + f.z * (.25 + v * .5), d = flat(kid.pos, { x, z }); if (d > .4) kid.walk(x, z, Math.max(.8, Math.min(2.4, v + d * .8)), { x: you.pos.x + f.x * 20, z: you.pos.z + f.z * 20 }); } })();

@@ -174,4 +174,5 @@
 "pickUp":[{"f":"pickUp_01","len":0.3786,"first":0.0009}],
 "phoneMove":[{"f":"phoneMove_01","len":2.2,"first":0.3709}],
 "phoneFall":[{"f":"phoneFall_01","len":0.7148,"first":0.0039},{"f":"phoneFall_02","len":0.8301,"first":0.004}],
-"carInside":[{"f":"carInside_01","len":24.0,"first":0.0}]}
+"carInside":[{"f":"carInside_01","len":24.0,"first":0.0}],
+"glassStep":[{"f":"glassStep_01","len":0.4808,"first":0.0036},{"f":"glassStep_02","len":0.5427,"first":0.0037},{"f":"glassStep_03","len":0.3767,"first":0.0039},{"f":"glassStep_04","len":0.4791,"first":0.0037},{"f":"glassStep_05","len":0.3781,"first":0.004},{"f":"glassStep_06","len":0.5634,"first":0.004},{"f":"glassStep_07","len":0.5497,"first":0.0037},{"f":"glassStep_08","len":0.5286,"first":0.0015},{"f":"glassStep_09","len":0.5842,"first":0.004}]}
