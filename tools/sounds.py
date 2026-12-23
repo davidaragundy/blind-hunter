@@ -8,7 +8,7 @@ import json, os, re, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, '../raw/freesound'); OUT = os.path.join(HERE, '../public/assets/sounds'); RATE = 48000
 SRC = json.load(open(os.path.join(HERE, 'freesound.json')))
-sys.path.insert(0, HERE); from cuts import CUTS, LOOPS
+sys.path.insert(0, HERE); from cuts import CUTS, LOOPS, TONES
 bufs = {}
 def load(i):
     if i not in bufs:
@@ -44,6 +44,8 @@ def loop(name):
         m = re.fullmatch(r'(\d+)@([\d.]+)\+([\d.]+)', t); s, n, f = float(m[2]), float(m[3]), 1.5; x = lift(load(m[1])[int((s - f) * RATE):int((s + n) * RATE)], c.get('hp', 60)); q = int(f * RATE); body, head = x[q:].copy(), x[:q]; r = np.linspace(0, np.pi / 2, q); body[-q:] = body[-q:] * np.cos(r) + head * np.sin(r) # its end melts into what came before its start
         made.append(save(f'{name}_{k + 1:02d}', body, c['db'], '96k'))
     return made
+def tone(name):
+    c = TONES[name]; t = np.arange(int(c['on'] * RATE)) / RATE; b = fade(sum(np.sin(2 * np.pi * f * t) for f in c['hz']), .006, .012); return [save(f'{name}_01', np.concatenate([np.concatenate([b, np.zeros(int(c['off'] * RATE))])] * c['n']), c['db'])]
 def save(f, x, db, br=None, drive=0):
     if drive: x = x / np.abs(x).max() * .89; k = 10 ** (drive / 20); x = np.tanh(x * k) / np.tanh(k) # a shot is louder than any microphone takes: its tip is rounded, as the recorder would
     pk = np.abs(x).max(); g = min(10 ** ((db - loud(x)) / 20), .89 / pk); x = (x * g).astype(np.float32); pk *= g
@@ -51,9 +53,9 @@ def save(f, x, db, br=None, drive=0):
     d = dict(f=f, len=round(len(x) / RATE, 4), first=round(int(np.argmax(np.abs(x) >= pk * .05)) / RATE, 4)); print(f"{f:18} {d['len']:6.2f} s  loud {loud(x):6.1f}  peak {20 * np.log10(pk):5.1f}  +{20 * np.log10(g):.0f}"); return d
 if __name__ == '__main__':
     J = os.path.join(OUT, 'sounds.json'); L = json.load(open(J))
-    for n in sys.argv[1:] or [*CUTS, *LOOPS]:
+    for n in sys.argv[1:] or [*CUTS, *LOOPS, *TONES]:
         for t in L.get(n, []):
             p = os.path.join(OUT, t['f'] + '.mp3')
             if os.path.exists(p): os.remove(p)
-        L[n] = (build if n in CUTS else loop)(n)
+        L[n] = (build if n in CUTS else tone if n in TONES else loop)(n)
     open(J, 'w').write(json.dumps(L, separators=(',', ':')).replace('],', '],\n')); print(len(L), 'sounds')

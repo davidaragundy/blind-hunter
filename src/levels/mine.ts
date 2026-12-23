@@ -19,7 +19,7 @@ async function story(s: Stage) {
     const t = s.game.things.add({ id: 'torch', kind: 'press', parts: [], at: TORCH.toArray(), label: 'Take the flashlight', grip: { kind: 'grab', p: [TORCH.x, .06, TORCH.z], dir: [0, -1, 0], up: [0, 0, 1] } }); t.off = true;
     /* he picks it up, hits it once, and the second blow does it */ const torch = stutter(s);
     t.by = async (hands, held) => { held(); light.under(V(TORCH.x + .1, .5, TORCH.z - .1), .55); if (hands.wake) await hands.wake(g, torch.blow); g.visible = false; torch.blow(2); };
-    let up = 0; const t0 = s.time; void s.each(() => { s.game.view.feel.fade = Math.max(0, 1 - Math.max(0, s.time - t0 - 1.6) / 2.6); return s.time - t0 > 4.3; }); light.under(V(TORCH.x + .25, .16, TORCH.z - .1), 1.4); await s.wait(3); play('pebble', V(5.6, .1, 20.2), .5); await s.wait(1.4);
+    let up = 0; const t0 = s.time; void s.each(() => { s.game.view.feel.fade = Math.max(0, 1 - Math.max(0, s.time - t0 - 1.6) / 2.6); return s.time - t0 > 4.3; }); await s.wait(.4); /* only now has his hand put everything away */ light.under(V(TORCH.x + .25, .16, TORCH.z - .1), 1.4); await s.wait(2.6); play('pebble', V(5.6, .1, 20.2), .5); await s.wait(1.4);
     await think('D41', 'Three in the morning. Kayla. Get up. Get up.'); await s.glide({ rise: -.5, pitch: -20 }, 1.6); await s.glide({ rise: 0, pitch: -8, yaw: 350 }, 1.5); up = 1; void up; you.held = false; t.off = false; s.goal('Your flashlight is on the floor.'); await s.when('torch', 'press'); t.off = true; await torch.works; light.under(TORCH, 0); g.removeFromParent(); await s.wait(1.6);
     if (hurt) await think('D42', 'Somebody bandaged my hand.'); else s.say('There’s blood here. It isn’t mine. It goes away into the dark.', 4);
     s.goal('He took her somewhere down here. Look around.'); void (async () => { await s.wait(16); if (!inside(TALLY, you.pos)) { play('pebble', V(4, .1, 17.4), .9); } await s.wait(26); if (!told && !inside(TALLY, you.pos)) s.goal('There’s a small room beside the shaft. Look in there.'); })();
@@ -96,6 +96,6 @@ async function patrol(s: Stage, e: Enemy, play: (n: string, at: T.Vector3 | null
 }
 
 export const mine: Place = {
-  file: 'mine.json', next: 'dawn', made: 'rock', carries: true, story, people: ['jeremy', 'kayla'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
+  file: 'mine.json', next: 'dawn', made: 'rock', carries: true, story, people: ['jeremy', 'kayla', 'pa'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
   sounds: ['drip', 'wind', 'pebble', 'stoneTaps', 'wallScratch', 'takeMetal', 'key', 'torchHit', 'glass', 'bats', 'rat', 'boot', 'gate', 'gravel', 'steelOpen', 'steelShut', 'cupboardOpen', 'cupboardShut', 'floorCreak', 'shovel', 'drag', 'rush', 'winch', 'gateShut', 'spoons', 'jarFall', 'blast', 'fireRoar', 'bulbPop', 'sackBurst', 'cageRattle', 'lock', 'takeCloth', ...'A30 A31 A32 A33 A34 A39 D47 D48 N22 N23 D41 D42 D43 D44 D45 D46 A24 A25 A26 A27 A28 A29 N21'.split(' ')],
 };

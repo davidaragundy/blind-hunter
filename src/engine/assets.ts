@@ -22,18 +22,28 @@ export class Assets {
     this.ktx = new KTX2Loader().setTranscoderPath(import.meta.env.BASE_URL + 'basis/').detectSupport(gl); if (tier() !== 'high') this.ktx.setWorkerLimit(2); if (careful.on) for (const k in (this.ktx as any).workerConfig) (this.ktx as any).workerConfig[k] = false;
     this.gltf = new GLTFLoader().setKTX2Loader(this.ktx).setMeshoptDecoder(MeshoptDecoder);
   }
-  private once<X>(key: string, make: () => Promise<X>): Promise<X> { let p = this.files.get(key); if (!p) { this.total++; p = make().finally(() => { this.done++; this.onProgress(); }); this.files.set(key, p); } return p; }
+  /** What the place now open is made of. Everything else that came with a place is let go by sweep(), or a phone would carry the whole house by the end. */ private mark = new Set<string>();
+  /** A new place begins: from here on, count what it uses. */ begin() { this.mark.clear(); }
+  /** Lets go of every wall, prop and light this place did not ask for. Nothing may still be using it: a picture's own data is gone once it has been drawn. */
+  sweep() {
+    for (const [k, m] of this.mats) if (!this.mark.has('m:' + k)) { this.mats.delete(k); m.dispose(); }
+    for (const [k, p] of this.files) {
+      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
+      void p.then((g: any) => { if (g?.isTexture) return g.dispose(); g?.scene?.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.userData.plain?.dispose(); for (const v of Object.values(o.material)) if ((v as any)?.isTexture) (v as T.Texture).dispose(); o.material.dispose(); }); }, () => {});
+    }
+  }
+  private once<X>(key: string, make: () => Promise<X>): Promise<X> { this.mark.add(key); let p = this.files.get(key); if (!p) { this.total++; p = make().finally(() => { this.done++; this.onProgress(); }); this.files.set(key, p); } return p; }
   json = (f: string) => this.once(f, () => fetch(BASE + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }));
   bytes = (f: string) => this.once('b:' + f, () => fetch(BASE + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => new DataView(b).getUint16(0) === 0x1f8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b));
-  private sharp(t: T.Texture) { t.anisotropy = Math.min(tier() === 'high' ? 8 : 4, this.gl.capabilities.getMaxAnisotropy()); if (this.near && t.mipmaps && t.mipmaps.length > 3) { t.mipmaps = t.mipmaps.slice(1); (t as any).image = { width: (t as any).image.width >> 1, height: (t as any).image.height >> 1 }; } return t; }
+  private sharp(t: T.Texture) { t.anisotropy = Math.min(tier() === 'high' ? 8 : 4, this.gl.capabilities.getMaxAnisotropy()); if (t.mipmaps?.length) t.onUpdate = () => { for (const m of t.mipmaps!) (m as any).data = null; }; /* once the graphics card has it, the page need not keep it as well */ if (this.near && t.mipmaps && t.mipmaps.length > 3) { t.mipmaps = t.mipmaps.slice(1); (t as any).image = { width: (t as any).image.width >> 1, height: (t as any).image.height >> 1 }; } return t; }
   model = (f: string): Promise<GLTF> => this.once(f, async () => this.tidy(await this.gltf.loadAsync(BASE + f)));
   private tidy(g: GLTF) { g.scene.traverse((o: any) => { if (o.isSkinnedMesh) wide(o.geometry); if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (o.material[k] && !o.material[k].userData.ok) { o.material[k].userData.ok = true; this.sharp(o.material[k]); } }); return g; }
   tex = (f: string, color = true): Promise<T.Texture> => this.once(f, async () => { const t = await new T.TextureLoader().loadAsync(BASE + f); t.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
-  scan = (f: string) => this.once(f, async () => { const t = this.sharp(await this.ktx.loadAsync(BASE + 'surfaces/' + f + '.ktx2')); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
+  scan = (f: string) => this.once('scan:' + f, async () => { const t = this.sharp(await this.ktx.loadAsync(BASE + 'surfaces/' + f + '.ktx2')); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
   /** A wall, floor or wood scan, dirtied unevenly so the repeat never shows. wet: puddles where the floor dips. */
   async surface(full: string, wet = false) {
     const [name, tint] = full.split('@');
-    const key = full + (wet ? '+wet' : ''), had = this.mats.get(key); if (had) return had;
+    const key = full + (wet ? '+wet' : ''), had = this.mats.get(key); this.mark.add('m:' + key); if (had) { for (const c of 'cna') this.mark.add(`scan:${name}_${c}`); return had; }
     if (name === 'glass') { const g = new T.MeshStandardMaterial({ name: key, color: 0x20261f, roughness: .06, metalness: 0, transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false }); this.mats.set(key, g); return lit(g); }
     if (name === 'glow') { const [r, g, b] = (tint ?? '1,1,1').split(',').map(Number), w = new T.MeshBasicMaterial({ name: key, color: new T.Color(r, g, b) }); this.mats.set(key, w as any); return w as any as T.MeshStandardMaterial; }
     if (name.startsWith('image|')) { /* a picture out of public/assets, on a card */ const t = await new T.TextureLoader().loadAsync(BASE + name.slice(6)); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; const w = new T.MeshStandardMaterial({ name: key, map: t, roughness: .45 }); this.mats.set(key, w); return lit(w); }
