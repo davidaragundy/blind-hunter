@@ -22,7 +22,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `src/engine/` | `view` picture and quality levels, `audio` positioned sound, `physics` Rapier, `nav` ways to walk, `anim` blended clips, `input`, `assets` |
 | `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you, `arms` the gun and the hands on it (pose, springs, kick, the empty shell), `father` his free hands: they reach, grip, turn, take and let go, `limbs` one arm and how fingers bend for each grip, `skin` skin, shirt and watch, `puffs` smoke, fire and sparks, `enemy`, `ragdoll`, `door`, `fx` |
 | `src/levels/` | one file per place: its sounds, what comes next, and its story as a list of steps (`src/game/stage.ts` has the words for it) |
-| `src/ui/` | menus, the crosshair (`sight`), shells (`ammo`), health and finds (`body`), action prompt (`prompt`), inventory (`bag`), touch controls, styles |
+| `src/ui/` | menus, the crosshair (`sight`), shells (`ammo`), health, what heals, where a blow came from, finds (`body`), action prompt (`prompt`), inventory (`bag`), touch controls, styles |
 | `src/settings.ts` | what the player chose |
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
@@ -57,7 +57,7 @@ A story must also work when `s.spawn` returns null: the tests play places empty.
 
 ```bash
 export MAKEHUMAN=<...>/usr/share/makehuman/data MOTION=<folder with both libraries>
-python3 tools/enemy/build.py /tmp/people        # or add names: dead crawler lindsey arlie
+python3 tools/enemy/build.py /tmp/people        # or add names: dead cody lindsey arlie dustin
 node tools/enemy/pack.mjs /tmp/people
 ```
 
