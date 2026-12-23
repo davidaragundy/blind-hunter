@@ -29,7 +29,7 @@ export class Stage {
   /** Words on screen for something said or thought. */
   say(text: string, seconds = 3) { this.game.onSay(text, seconds); }
   /** Something new to be afraid of. Null when the model is missing, so a story must cope without it. */
-  spawn(x: number, z: number, yaw = 0, kind: Kind = 'dead') { return this.game.spawn([x, z], yaw, kind); }
+  spawn(x: number, z: number, yaw = 0, kind?: Kind) { return this.game.spawn([x, z], yaw, kind); }
   /** Runs every frame until it returns true. */
   each(f: (dt: number) => boolean | void) { let was = this.time; return this.until(() => { const dt = this.time - was; was = this.time; return !!f(dt); }); }
   /** A sound that goes on by itself until it is stopped. It swells in, so it never starts with a click. */
