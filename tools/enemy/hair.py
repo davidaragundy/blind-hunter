@@ -5,8 +5,8 @@ from human import triangles, normals, unit
 from skin import noise, step
 
 
-def grow(co, tri, nor, eye, locks=1250, steps=8, seed=4, thin=1., cut=None, over=1.):
-    """co, tri, nor: the body it lies on. thin: how wide a lock is. cut: the height it was all cut off at. over: how much falls across the face. Returns points, normals, uvs, triangles, and how far each point moves when it hangs upside down."""
+def grow(co, tri, nor, eye, locks=1250, steps=8, seed=4, thin=1., cut=None, over=1., loose=0.):
+    """co, tri, nor: the body it lies on. thin: how wide a lock is. cut: the height it was all cut off at. over: how much falls across the face. loose: the share of single hairs that stand off the rest, without which it is a hood. Returns points, normals, uvs, triangles, and how far each point moves when it hangs upside down."""
     r = np.random.default_rng(seed); E = np.array([0, eye[:, 1].mean(), eye[:, 2].mean()]); mid = co[tri].mean(1); y, z, x = mid[:, 1] - E[1], mid[:, 2] - E[2], np.abs(mid[:, 0])
     line = np.interp(z, [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) - .010 * np.exp(-(x / .02) ** 2); scalp = (y > line) & (y < .2)
     t = tri[scalp]; area = np.linalg.norm(np.cross(co[t[:, 1]] - co[t[:, 0]], co[t[:, 2]] - co[t[:, 0]]), axis=1); front = np.exp(-((mid[scalp][:, 2] - E[2] + .02) / .045) ** 2); p = area * (1 + 1.6 * front + (1.5 * step(-.09, -.13, z[scalp]) * step(.05, .0, y[scalp]) if cut is not None else 0) + 5 * np.exp(-((x[scalp] - .008) / .022) ** 2) * (y[scalp] > .06)); k = t[r.choice(len(t), locks, p=p / p.sum())]
@@ -14,7 +14,7 @@ def grow(co, tri, nor, eye, locks=1250, steps=8, seed=4, thin=1., cut=None, over
     def under(q): # height over the skin and its direction, averaged over the nearest points so strands glide instead of stepping
         far, i = tree.query(q, 8); w = 1 / (far + .002) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; m = unit((nor[i] * w).sum(1)); return (((q[:, None] - co[i]) * nor[i]).sum(-1, keepdims=True) * w).sum((1, 2)), m, far[:, 0] < .05
     part = .012 + .003 * noise(at * 40); side = np.where(at[:, 0] > part, 1., -1.)
-    fore = np.exp(-((at[:, 2] - E[2] + .005) / .035) ** 2) * step(-.12, .22, noise(np.stack([at[:, 0] * 26, 0 * at[:, 0] + 3.3, 0 * at[:, 0]], 1)) + np.where(side > 0, .40, .02) * over - (1 - over) * .5 + .05 * r.normal(size=locks)); layer = r.uniform(.002, .011, locks); long = r.uniform(.26, .44, locks); pick = np.array([0, 1, 2, 3, 5, 7, 10, 14, 20]); fine = 20; seg = long / fine # close together over the skull, wider where it hangs
+    fore = np.exp(-((at[:, 2] - E[2] + .005) / .035) ** 2) * step(-.12, .22, noise(np.stack([at[:, 0] * 26, 0 * at[:, 0] + 3.3, 0 * at[:, 0]], 1)) + np.where(side > 0, .40, .02) * over - (1 - over) * .5 + .05 * r.normal(size=locks)); layer = r.uniform(.002, .011, locks) if not loose else np.where(np.arange(locks) < loose * locks, r.uniform(.0076, .0145, locks), r.uniform(.0012, .0072, locks)); hairs = np.where(layer > .0075, .30, 1.) if loose else np.ones(locks); long = r.uniform(.26, .44, locks); pick = np.array([0, 1, 2, 3, 5, 7, 10, 14, 20]); fine = 20; seg = long / fine # close together over the skull, wider where it hangs
     wave = r.uniform(0, 50, (locks, 3))
     def drop(way):
         d = np.stack([side * (1 - .55 * fore), -.15 + 0 * side, -.35 + 1.15 * fore], 1); d = unit(d - n0 * (d * n0).sum(1, keepdims=True) + n0 * .06); P, N = [at + n0 * .0008 - np.stack([side * .003, 0 * side, 0 * side], 1)], [n0]; q = at
@@ -31,13 +31,13 @@ def grow(co, tri, nor, eye, locks=1250, steps=8, seed=4, thin=1., cut=None, over
     P, N = P[:, pick].copy(), unit(N[:, pick])
     for _ in range(2): f = P[:, 1:].reshape(-1, 3); away, m, near = under(f); low = (layer[:, None] * np.minimum(1, .3 + .1 * pick[1:]) * .6 + .0018).ravel(); P[:, 1:] = (f + m * np.where(near, np.maximum(low - away, 0), 0)[:, None]).reshape(locks, steps, 3) # out of the skull again
     hem = lambda z: np.interp(z - E[2], [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + E[1]; stray = ((P[:, 1:4, 1] < hem(P[:, 1:4, 2]) + .003) & (np.abs(P[:, 1:4, 0] - .012) < .032)).any(1) # nothing lies across the forehead at the parting
-    tame = (np.abs(P[..., 0]).max(1) < .112) & ~stray; P, N, H, n0, locks = P[tame], N[tame], H[tame], n0[tame], int(tame.sum())
+    tame = (np.abs(P[..., 0]).max(1) < .112) & ~stray; P, N, H, n0, hairs, locks = P[tame], N[tame], H[tame], n0[tame], hairs[tame], int(tame.sum())
     if cut is not None: # nothing hangs across the throat
-        ok = ~((np.abs(P[..., 0]) < .030) & (P[..., 1] < E[1] - .11) & (P[..., 2] > E[2] - .085)).any(1); P, N, H, n0, locks = P[ok], N[ok], H[ok], n0[ok], int(ok.sum())
+        ok = ~((np.abs(P[..., 0]) < .030) & (P[..., 1] < E[1] - .11) & (P[..., 2] > E[2] - .085)).any(1); P, N, H, n0, hairs, locks = P[ok], N[ok], H[ok], n0[ok], hairs[ok], int(ok.sum())
     if cut is not None: # scissors, one straight line
         for k in range(1, steps + 1): low = P[:, k, 1] < cut + .004 * r.normal(size=locks); a, b = P[:, k - 1], P[:, k]; f = np.clip((a[:, 1] - cut) / np.maximum(a[:, 1] - b[:, 1], 1e-5), .02, 1)[:, None]; P[:, k] = np.where(low[:, None], a + (b - a) * f, b); H[:, k] = np.where(low[:, None], H[:, k - 1] + (H[:, k] - H[:, k - 1]) * f, H[:, k])
     D = unit(np.gradient(P, axis=1) + 1e-9 * np.array([0, -1., 0])); W = unit(np.cross(D, N)); N = unit(np.cross(W, D)); N = np.where((N * np.stack([n0] * (steps + 1), 1)).sum(-1, keepdims=True) < -.6, -N, N)
-    v = pick / fine; wide = r.uniform(.0018, .0044, locks)[:, None] * thin * np.interp(v, [0, .05, .2, .6, 1], [.12, .7, 1, .8, .2]); L, R = P - W * wide[..., None] / 1, P + W * wide[..., None] / 1; tile = r.integers(0, 4, locks)[:, None] / 4.
+    v = pick / fine; wide = (r.uniform(.0018, .0044, locks) * hairs)[:, None] * thin * np.interp(v, [0, .05, .2, .6, 1], [.12, .7, 1, .8, .2]); L, R = P - W * wide[..., None] / 1, P + W * wide[..., None] / 1; tile = r.integers(0, 4, locks)[:, None] / 4.
     pts = np.stack([L, R], 2).reshape(-1, 3); uv = np.stack([np.stack([tile + .005 + 0 * v, 0 * tile + v], -1), np.stack([tile + .245 + 0 * v, 0 * tile + v], -1)], 2).reshape(-1, 2); edge = (.45 * np.interp(v, [0, .1, .35], [.08, .15, 1]))[:, None]; round_ = np.stack([unit(N - edge * W), unit(N + edge * W)], 2).reshape(-1, 3)
     a = (np.arange(locks)[:, None] * (steps + 1) + np.arange(steps)).ravel() * 2; return pts, round_, uv, np.concatenate([np.stack([a, a + 1, a + 2], 1), np.stack([a + 1, a + 3, a + 2], 1)]), np.repeat((H - P)[:, :, None], 2, 2).reshape(-1, 3)
 

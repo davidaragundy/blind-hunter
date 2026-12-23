@@ -145,8 +145,20 @@ class Clip:
         for n in self.b.names:
             if self.b.par[n] in under: under.add(n); self.w[n] = k @ self.w[n]
 
+    def wring(self, most_bent=75):
+        """A hand turns over with the whole forearm. Whatever the wrist was asked to twist is shared evenly with the elbow, or the skin between them closes up like a sweet wrapper."""
+        B = self.b; self.w = dict(self.w)
+        for s in 'lr':
+            a, m, e = (f'{k}_{s}' for k in ('upperarm', 'lowerarm', 'hand')); axis = B.R[m].T @ unit(B.at[e] - B.at[m]); T_ = lambda k: np.swapaxes(k, -1, -2)
+            def twist(d): q = quat(d); k = 2 * np.arctan2(q[:, :3] @ axis, q[:, 3]); mid = np.angle(np.median(np.cos(k)) + 1j * np.median(np.sin(k))); return mid + (k - mid + np.pi) % (2 * np.pi) - np.pi
+            wrist = twist(T_(self.w[m]) @ self.w[e] @ (B.R[m].T @ B.R[e]).T); elbow = twist((B.R[a].T @ B.R[m]).T @ T_(self.w[a]) @ self.w[m]); far = np.degrees(np.abs(wrist + elbow)); most = np.where(far > 110, 110 + 40 * np.tanh((far - 110) / 40), far); less = np.radians(most - far) * np.sign(wrist + elbow) # nobody's arm turns further than about 150
+            old = self.w[e]; self.w[e] = self.w[m] @ turn(axis, np.degrees(less)) @ T_(self.w[m]) @ old; self.carry(e, old); self.w[m] = self.w[m] @ turn(axis, np.degrees((wrist + less - elbow) / 2))
+            rest = B.R[m].T @ B.R[e]; q = quat(T_(self.w[m]) @ self.w[e] @ rest.T); q = q * np.where(q[:, 3:] < 0, -1, 1); k = np.arctan2(q[:, :3] @ axis, q[:, 3]); own = turn(axis, np.degrees(2 * k)); q = quat(matrix(q) @ T_(own)); q = q * np.where(q[:, 3:] < 0, -1, 1); bent = np.degrees(2 * np.arccos(np.clip(q[:, 3], 0, 1))); most = np.where(bent > most_bent - 20, most_bent - 20 + 20 * np.tanh((bent - most_bent + 20) / 20), bent) # nor does a wrist fold flat against the arm
+            old = self.w[e]; self.w[e] = self.w[m] @ matrix(np.concatenate([unit(q[:, :3] + 1e-12) * np.sin(np.radians(most) / 2)[:, None], np.cos(np.radians(most) / 2)[:, None]], 1)) @ own @ rest; self.carry(e, old)
+        return self
+
     def write(self, g, name, times=None):
-        q, last = {}, None
+        self.wring(48 if name.startswith(('Attack', 'Burst')) else 75); q, last = {}, None
         for n in self.b.names:
             m = quat(np.swapaxes(self.w[self.b.par[n]], -1, -2) @ self.w[n])
             for i in range(1, len(m)):

@@ -1,8 +1,8 @@
 /** One arm of his: put the hand anywhere and the elbow, forearm and shoulder follow. Also how the fingers are bent for each kind of grip. */
-import * as T from 'three'; import { clamp, DEG } from '../engine/maths';
+import * as T from 'three'; import { clamp, DEG } from '../engine/maths'; import type { Give } from './wrist';
 export type Side = 1 | -1;
 /** Where a hand is: the wrist, and which way it faces. In it y runs from the wrist to the knuckles, z out of the palm, x across. */
-export type Spot = { p: T.Vector3; q: T.Quaternion };
+export type Spot = { p: T.Vector3; q: T.Quaternion; /** How it may turn to spare the wrist. Without it only a little. */ give?: Give };
 /** Degrees each joint bends beyond a loose, half open hand. f: index, middle, ring, little finger, each at the knuckle, the middle joint and the last. t: thumb across the palm, thumb away from it, its middle joint, its last. */
 export type Bend = { f: number[][]; t: number[] };
 const all = (a: number, b: number, c: number, t: number[], more = 0): Bend => ({ f: [0, 1, 2, 3].map((i) => [a + more * i, b + more * i, c]), t });
@@ -19,7 +19,7 @@ export const mixBend = (a: Bend, b: Bend, k: number): Bend => ({ f: a.f.map((x, 
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), basis = (y: T.Vector3, x: T.Vector3) => { const Y = y.clone().normalize(), Z = x.clone().cross(Y).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(Y.clone().cross(Z), Y, Z)); };
 type Bone = { o: T.Object3D; q: T.Quaternion; p: T.Vector3; /** Its turn against the bone above it when nothing is bent. */ l: T.Quaternion; /** For fingers, in the bone's own directions: along it, the way it folds, and the hinge between. */ d?: T.Vector3; m?: T.Vector3; h?: T.Vector3 };
 export class Limb {
-  private up: Bone; private fore: Bone[]; wrist: Bone; fingers: Bone[][]; private palms: Bone[]; thumb: Bone[]; private L1: number; private L2: number; private at: number[]; private Fu: T.Quaternion; private Ff: T.Quaternion; private face: T.Quaternion; elbow = V();
+  private up: Bone; private fore: Bone[]; wrist: Bone; fingers: Bone[][]; private palms: Bone[]; thumb: Bone[]; L1: number; L2: number; private at: number[]; private Fu: T.Quaternion; private Ff: T.Quaternion; private face: T.Quaternion; elbow = V();
   constructor(root: T.Object3D, public side: Side) {
     const S = side < 0 ? 'L' : 'R', skin: T.SkinnedMesh[] = []; root.traverse((o: any) => { if (o.isSkinnedMesh) skin.push(o); }); const K = skin[0].skeleton, still = K.boneInverses[K.bones.findIndex((b) => b.name === 'Root')], /* packing the file moved and shrank the mesh and hid that in here; this bone sat at nought, so it undoes it */ get = (n: string): Bone => { const name = n.replace('.', ''), i = K.bones.findIndex((b) => b.name.replace('.', '') === name); if (i < 0) throw new Error('no bone ' + n); const m = K.boneInverses[i].clone().invert().premultiply(still), p = V(), q = new T.Quaternion(), s = V(); m.decompose(p, q, s); return { o: K.bones[i], p, q, l: q.clone() }; };
     const f = (n: number) => { const b = get(`Bone_${S}.${String(n).padStart(3, '0')}`); return b; }; this.up = get('UpArm_' + S); this.fore = ['Forearm_' + S, `BoneTwist_03.${S}`, `BoneTwist_02.${S}`, `BoneTwist_01.${S}`].map(get); this.wrist = get('Hand_' + S); this.palms = [4, 8, 12, 16].map(f); this.fingers = [5, 9, 13, 17].map((n) => [f(n), f(n + 1), f(n + 2)]); this.thumb = [20, 21, 22].map(f);
