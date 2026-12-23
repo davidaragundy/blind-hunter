@@ -155,4 +155,13 @@
 "bathTap":[{"f":"bathTap_01","len":15.0,"first":0.0001}],
 "dawnBirds":[{"f":"dawnBirds_01","len":28.0,"first":0.0}],
 "blast":[{"f":"blast_01","len":9.05,"first":0.004}],
-"fireRoar":[{"f":"fireRoar_01","len":9.0,"first":0.001}]}
+"fireRoar":[{"f":"fireRoar_01","len":9.0,"first":0.001}],
+"chairScrape":[{"f":"chairScrape_01","len":0.888,"first":0.004},{"f":"chairScrape_02","len":0.892,"first":0.004},{"f":"chairScrape_03","len":1.4,"first":0.001},{"f":"chairScrape_04","len":1.1,"first":0.0031}],
+"chairSit":[{"f":"chairSit_01","len":0.2676,"first":0.004},{"f":"chairSit_02","len":0.6931,"first":0.004},{"f":"chairSit_03","len":0.2491,"first":0.004},{"f":"chairSit_04","len":0.4906,"first":0.004}],
+"bedCreak":[{"f":"bedCreak_01","len":0.5247,"first":0.004},{"f":"bedCreak_02","len":0.713,"first":0.004}],
+"wheelchair":[{"f":"wheelchair_01","len":1.9,"first":0.0012},{"f":"wheelchair_02","len":2.1,"first":0.0015}],
+"knuckle":[{"f":"knuckle_01","len":0.2953,"first":0.004},{"f":"knuckle_02","len":0.0788,"first":0.004}],
+"bulbPop":[{"f":"bulbPop_01","len":1.0916,"first":0.004},{"f":"bulbPop_02","len":0.95,"first":0.002},{"f":"bulbPop_03","len":0.7383,"first":0.004}],
+"sackBurst":[{"f":"sackBurst_01","len":2.66,"first":0.004},{"f":"sackBurst_02","len":2.46,"first":0.004}],
+"cableSnap":[{"f":"cableSnap_01","len":0.892,"first":0.004}],
+"cageRattle":[{"f":"cageRattle_01","len":2.3498,"first":0.004},{"f":"cageRattle_02","len":2.4,"first":0.0003}]}
