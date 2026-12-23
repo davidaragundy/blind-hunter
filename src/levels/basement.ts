@@ -1,5 +1,5 @@
 /** Under the house. Find Kayla by her knocks, give her the power back, and hold on until the lift comes down. Everything in here is found by ear, and everything in here finds you the same way. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { scares } from './scares'; import { tell } from './house'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { scares } from './scares'; import { tell } from './house'; import { lever, stutter } from './handy'; import { lay } from '../game/items'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const HER = V(21.45, 1.35, 2.46), CAGE = V(21.6, 1.1, 3.37), BREAKER = V(1.2, 1.4, 5), BOILER = V(6.4, .9, 3.2), SINK = V(5.6, .6, 13.5), SWITCH = V(25.84, 1.3, 7), LIFT = V(25, 0, 4.4), CHUTE = V(24.6, 1.6, 8.8), STAIRS = V(1.65, 2.6, 13.4), /** Pa's kitchen, over the middle of the basement. */ ABOVE = V(8, 3.2, 9), INSIDE = [24.2, 3.45, 25.85, 5.35];
 /** Where the thing with her voice likes to stand. */
@@ -26,16 +26,16 @@ async function story(s: Stage) {
 
   void s.find('spray', 1, V(5.5, .8035, 13.6), undefined, -90);
   // Deputy Bragg came to ask about a licence plate. What was on his belt is yours now.
-  s.spawn(5.66, 14.5, 180, 'bragg')?.place(5.66, 14.5);
+  const bragg = s.spawn(5.66, 14.5, 180, 'bragg'); bragg?.place(5.66, 14.5); const main = lever(s, V(1.3, 1.36, 4.768), 1, -1, step >= 2), call = lever(s, V(25.72, 1.31, 7.232), -1, 1);
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
-    if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = s.find('flashlight', 1, V(5.12, .03, 14.86), 'Take the flashlight', 40); void torch.then(async () => { await s.wait(.6); s.game.light.take('flashlight'); });
+    if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = belt(s);
     await s.wait(1.2); sound.play('steelShut', STAIRS, 1.3); await s.wait(1.7); s.goal('Somebody is sitting there. He has a flashlight on his belt.'); await s.speak('A17', 'Where’d you go? The soup’s getting cold. Where’d everybody go?', STAIRS, { volume: 1.5 }); await torch; await s.wait(1.2); await s.speak('D32', 'Bragg. They sent you already.', you.eye); await s.wait(.4); s.goal('Find Kayla. Two knocks, then her voice.');
     const first = son(15.2, 16.4, 90, false); calls(5, () => went > 0 || atCage(2.6), [['N9', 'Hello? Is... is somebody there?'], ['N10', 'Please. Please, I’m not Connie. I’m not her.'], ['N11', 'Dad? DAD! Over here! I’m over HERE!']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 11.4 || !first.asleep || !first.alive); if (!first.alive || !first.asleep) return; first.wake(you.pos); })();
     await s.until(() => atCage(2.4)); went = 1;
     /* he will not point it at her */ you.put = 1; s.game.light.dim = 1.6; let near = true; void s.each(() => { if (near && !s.game.hands.busy) you.put = 1; return !near; }); void s.until(() => !atCage(3.4) || power).then(() => { near = false; you.put = 0; s.game.light.dim = 1; });
-    kayla?.act('Bars_Reach'); await s.speak('N12', 'You came. Oh God, you... you came. I told him you would. I told him!', HER, { volume: 1.1 }); await s.speak('D33', 'I’m here. I’m here, Bug. Did he hurt you? Look at me. You’re okay.', you.eye); kayla?.act('Bars_A'); await s.speak('N13', 'I didn’t eat it. Don’t eat anything, Dad. It’s in the bread. It makes them like that.', HER, { volume: 1.2 }); await s.speak('N14', 'The lock’s electric. He kills the power when he goes up. There’s a fuse box, by the boiler. Follow the hum.', HER, { volume: 1.2 }); void s.speak('D34', 'I’m coming right back. Two minutes. I swear to you.', you.eye).then(() => { if (!power) void s.speak('N15', 'Don’t leave me here. Please... Dad... okay. Okay. Go. Go!', HER, { volume: 1.3 }); }); s.checkpoint('breaker');
+    kayla?.act('Bars_Reach'); const hold = kayla ? hands(s, kayla) : null; await s.speak('N12', 'You came. Oh God, you... you came. I told him you would. I told him!', HER, { volume: 1.1 }); await s.speak('D33', 'I’m here. I’m here, Bug. Did he hurt you? Look at me. You’re okay.', you.eye); hold?.(); kayla?.act('Bars_A'); await s.speak('N13', 'I didn’t eat it. Don’t eat anything, Dad. It’s in the bread. It makes them like that.', HER, { volume: 1.2 }); await s.speak('N14', 'The lock’s electric. He kills the power when he goes up. There’s a fuse box, by the boiler. Follow the hum.', HER, { volume: 1.2 }); void s.speak('D34', 'I’m coming right back. Two minutes. I swear to you.', you.eye).then(() => { if (!power) void s.speak('N15', 'Don’t leave me here. Please... Dad... okay. Okay. Go. Go!', HER, { volume: 1.3 }); }); s.checkpoint('breaker');
   } else if (step === 1) put(22.6, 5.2, 150);
 
   // 2. The breaker is at the far end, past the boiler. A shot at the cage only makes noise, and you hear why.
@@ -44,7 +44,7 @@ async function story(s: Stage) {
   if (step <= 1) {
     s.goal('Find the fuse box. Follow the hum, by the boiler.'); hum.volume = 1.15; son(3.6, 7.6, 0, true); void s.wait(1.5).then(() => hint(touch ? 'Push the stick halfway to walk quietly.' : 'Hold the right button to walk quietly.', 4.5)); void compass(s, BREAKER, 'The hum', () => power);
     void (async () => { await s.until(() => power || you.pos.x < 14); await s.wait(1); if (!power) sound.play('upstairs', ABOVE, 1.3); })();
-    await s.use(BREAKER, 'Throw the main switch', 1.7, 'lever'); power = true; sound.play('lever', BREAKER, 1.3); s.level.noise(you.pos, 30); hum.volume = .5; s.checkpoint('back');
+    await main.use(BREAKER, 'Throw the main switch', 1.7); power = true; sound.play('lever', BREAKER, 1.3); s.level.noise(you.pos, 30); hum.volume = .5; s.checkpoint('back');
   } else if (step === 2) put(2.1, 5, 0);
 
   // 3. The lights upstairs go on, and somebody notices. On the way back there are two voices, and only one of them knocks.
@@ -57,13 +57,31 @@ async function story(s: Stage) {
 
   // 4. Call the lift, and live until it is down.
   s.goal('He took her down. Call the lift back up. The switch is on the east wall.'); let called = false; void compass(s, SWITCH, 'The switch', () => called); you.reserve = Math.max(you.reserve, 12);
-  await s.use(SWITCH, 'Call the lift', 1.6, 'lever'); called = called0 = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is here.'); const winch = s.loop('winch', V(LIFT.x, 3, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
+  await call.use(SWITCH, 'Call the lift', 1.6); called = called0 = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is here.'); const winch = s.loop('winch', V(LIFT.x, 3, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
   const wave = async (at: number, what: () => void) => { await s.until(() => s.time - from > at || down); if (!down && you.health > 0) what(); };
   // Randy makes the noise, and Ricky comes from behind. Then something heavy comes down the coal chute.
   void wave(3, () => { son(21.8, 13.6, 270, true, 'randy'); void s.speak('D39', 'Come on, then. Come on!', you.eye); }); void wave(13, () => son(14.5, 8.2, 0, true, 'ricky')); void wave(27, () => { sound.play('chute', CHUTE, 1.1); void s.wait(2.2).then(() => { if (!down) son(CHUTE.x, 8.2, 270); }); });
   let h = -DEEP - 1.6; await s.each((dt) => { if (left() > 14) return false; h = Math.min(0, h + dt * .62); raise(h); return h >= 0; });
   down = true; winch.stop(.4); sound.play('slam', V(LIFT.x, .3, LIFT.z), 1.1); sound.play('grate', V(23.95, 1, 4.4), 1); up(); s.goal('The lift is here. Get in.'); void compass(s, LIFT, 'The lift', () => s.gone || you.held);
   await s.enter(INSIDE); await ride(s, raise);
+}
+
+/** The flashlight in the ring on Bragg's belt. It is as dead as he is, until he hits it. */
+async function belt(s: Stage) {
+  const g = new T.Group(), f = lay('flashlight'), at = V(5.47, .20, 14.285); f.rotation.z = 90 / 57.29578; g.add(f); g.position.copy(at); g.rotation.set(-.12, 0, .3); s.level.root.add(g); g.updateMatrixWorld(true); const t = s.game.things.add({ id: 'flashlight', kind: 'press', parts: [], label: 'Take the flashlight', grip: { kind: 'grab', p: at.toArray(), dir: [0, -.5, 1], up: [0, 1, .5] } }), torch = stutter(s);
+  t.by = async (hands, held) => { held(); if (hands.wake) await hands.wake(f, torch.blow); g.visible = false; torch.blow(2); };
+  await s.when('flashlight', 'press'); t.off = true; await torch.works; g.removeFromParent(); s.you.bag.add('flashlight', 1);
+}
+
+/** Her hand comes out between the bars, and his goes to it by itself. Returns what lets go. */
+function hands(s: Stage, kayla: Enemy) {
+  const you = s.you, at = new T.Object3D(), b = (n: string) => kayla.bones.get(n)!.getWorldPosition(V(0, 0, 0)), follow = () => { const p = b('middle_01_r').lerp(b('middle_02_r'), .5); at.position.copy(p); at.up.set(0, .85, .5); at.lookAt(p.x + 1, p.y + .12, p.z + .25); at.updateMatrixWorld(true); }; let on = true, near = 0;
+  void (async () => {
+    await s.wait(1.1); /* he has to be there, and free */ await s.until(() => { near = flat(you.pos, b('hand_r')); return !on || near < 3.9 && !s.game.hands.busy; }); if (!on) return; you.held = true;
+    if (you.pos.x < 22.2 && you.pos.z > 3.9) await s.glide({ x: 22.5, z: Math.max(4.3, you.pos.z - .6), yaw: 250 }, .8); if (near > .95) { const p = b('hand_r'), to = V(p.x + .86, 0, p.z + .2); await s.glide({ x: to.x, z: to.z, yaw: yawOf({ x: p.x - to.x, z: p.z - to.z }), pitch: -12 }, .5 + flat(you.pos, to) * .45); }
+    if (on) { follow(); await s.game.hands.act({ grip: 'grab', at, seconds: 1, look: b('head').lerp(b('hand_r'), .62), until: () => !on, move: follow }); } you.held = false;
+  })();
+  return () => { on = false; };
 }
 
 /** Down the shaft with something. It is behind you whichever way you turn. Then the light goes, and you can shoot at it, or say who she is. */
@@ -131,5 +149,5 @@ async function taken(s: Stage, kayla: Enemy | null, raise: (h: number) => void) 
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
   people: ['dustin', 'kayla', 'bragg'], carries: true, pockets: [['lighter', 1]],
-  next: 'mine', sounds: ['bareStep', 'fleshHit', 'grate', 'D40', 'rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
+  next: 'mine', sounds: ['torchHit', 'takeMetal', 'bareStep', 'fleshHit', 'grate', 'D40', 'rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
 };
