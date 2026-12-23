@@ -22,7 +22,12 @@ export class Sound {
   /** Phones only allow sound after a touch. */
   wake() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
   pause(on: boolean) { void (on ? this.ctx.suspend() : this.ctx.resume()); }
+  /** What this place asked for, and what every place needs. */ private asked = new Set<string>(); private always: Set<string> | null = null;
+  /** A new place begins: what was loaded before the first one stays for good. */ begin() { this.always ??= new Set(this.asked); this.asked.clear(); }
+  /** These are his own, and go with him everywhere. */ stay(names: string[]) { for (const n of names) (this.always ?? this.asked).add(n); }
+  /** Lets go of the voices and noises only other places use. */ sweep() { const need = new Set<string>(); for (const n of [...this.always ?? [], ...this.asked]) for (const t of this.list[n] ?? []) need.add(t.f); for (const f of this.bufs.keys()) if (!need.has(f)) this.bufs.delete(f); }
   async load(names?: string[]) {
+    for (const n of names ?? []) this.asked.add(n);
     this.list = { ...await this.assets.json('sounds/sounds.json'), ...await this.assets.json('sounds/voices.json') }; if (!this.ears.ready) { await this.ears.load(this.assets); if (!this.walls) { this.walls = new Walls(this.ears); this.echo = new Echo(this.ears); this.air = new Air(this.ears, (n) => { const t = this.list[n]?.[0], b = t && this.bufs.get(t.f); return b ? { b, from: (b as any).skip, len: t.len } : null; }); this.room.connect(this.echo.in); let had = -1; const e = () => { if (settings.ears !== had) this.ears.use(had = settings.ears); }; e(); onSettings(e); } }
     const said = await this.assets.json('sounds/voices.json'); await Promise.all(Object.entries(this.list).filter(([n]) => !names || names.includes(n)).flatMap(([name, ts]) => ts.map(async (t) => {
       if (this.bufs.has(t.f)) return; const b = await this.ctx.decodeAudioData((await this.assets.bytes(`sounds/${t.f}.mp3`)).slice(0)), extra = b.duration - t.len; // every browser pads MP3 its own way, so find the true start
