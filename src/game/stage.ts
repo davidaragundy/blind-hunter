@@ -3,10 +3,12 @@ import { Vector3 } from 'three'; import type { Ending, Game, Saved } from './gam
 export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** Seconds an echo lasts here, .55 unless given. */ space?: number; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
-  time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
+  time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; /** The thing under your eyes that your hands could act on. */ touch: { label: string; at: Vector3 } | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
   private taken: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; }
   /** Where in the story this try starts: the name of a checkpoint, or nothing for the start. */ get from() { return this.kept.from; }
   get you() { return this.game.hunter; } get level() { return this.game.level; } get sound() { return this.game.sound; } door(leaf: string) { const d = this.game.doors.find((d) => d.name === leaf); if (!d) throw new Error('no door ' + leaf); return d; }
+  /** Something that opens, breaks or can be taken, by its id. */ thing(id: string) { return this.game.things.get(id); }
+  /** Until this happens to it: opened, broken, taken, tried while locked. */ when(id: string, what: 'open' | 'shut' | 'break' | 'take' | 'locked' | 'press') { let hit = false; this.thing(id).on.push((w) => { hit ||= w === what; }); return this.until(() => hit); }
   until(test: () => boolean) { return new Promise<void>((done) => { this.waits.push({ test, done }); }); }
   wait(seconds: number) { const t = this.time + seconds; return this.until(() => this.time >= t); }
   /** Until you stand in this rectangle: x0, z0, x1, z1. */
@@ -36,12 +38,9 @@ export class Stage {
   win(how?: Ending) { if (!this.gone && this.you.health > 0) { this.gone = true; this.game.win(how); } }
   tick(dt: number, use: boolean) {
     this.time += dt; for (const w of [...this.waits]) if (w.test()) { this.waits.splice(this.waits.indexOf(w), 1); w.done(); }
-    this.shells(); if (this.game.goal && this.time > this.goalAt + 50) { this.goalAt = this.time; this.game.onGoal(this.game.goal); }
+    if (this.game.goal && this.time > this.goalAt + 50) { this.goalAt = this.time; this.game.onGoal(this.game.goal); }
     const h = this.you; let best = 1e9, next = 1e9; this.offer = this.hint = null; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (a < 60 || d < .5) && d < best) { best = d; this.offer = o; } else if (d < o.reach + 1.6 && a < 50 && d < next && h.eye.distanceTo(o.at) < 5 && this.level.phys.clear(h.eye, o.at.clone().lerp(h.eye, .2))) { next = d; this.hint = o; } }
+    const t = this.game.things.best; if (t && !this.game.hands.busy && h.health > 0 && !h.held && (!this.offer || t.offer.at.distanceTo(h.eye) < this.offer.at.distanceTo(h.eye))) { this.offer = null; this.touch = t.offer; if (use) { void t.thing.use(this.game.hands); use = false; } } else this.touch = null;
     if (use && this.offer) { const o = this.offer; this.offers.splice(this.offers.indexOf(o), 1); this.offer = null; o.done(); }
-  }
-  /** Boxes of shells are picked up by walking past them. */
-  private shells() {
-    for (const [id, o] of this.level.items) { if (!id.startsWith('shells') || (o.visible = !this.taken.includes(id) && this.level.seen(o.position)) === false || flat(o.position, this.you.pos) > 1.2 || this.you.health <= 0) continue; this.taken.push(id); o.visible = false; this.you.reserve += 5; for (const d of [0, .17, .36]) this.sound.play('shellIn', o.position, .7, { delay: d }); this.say('Five shells.', 2); }
   }
 }

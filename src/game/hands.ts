@@ -1,0 +1,21 @@
+/** The one agreement between things and hands. A thing says where a hand belongs and moves itself; the hand goes there, holds on while it moves, and lets go. */
+import type { Object3D } from 'three';
+/** knob: palm round it, turns. lever: fingers over it, presses down. pull: fingers hooked behind a handle. edge: flat fingers on the edge of a door, window or board. lid: fingertips under a rim. key: thumb and finger, something small that turns. grab: a whole hand round a thing you take. pinch: finger and thumb on a small thing you take. push: open palm. strike: a flat stone wheel under the thumb, for a lighter. */
+export type Grip = 'knob' | 'lever' | 'pull' | 'edge' | 'lid' | 'key' | 'grab' | 'pinch' | 'push' | 'strike';
+export type Act = {
+  grip: Grip;
+  /** Moves with the thing. Its origin is where the middle of the palm or fingertips go, -z is the way the hand reaches, +y is up for the back of the hand. */ at: Object3D;
+  /** Seconds from holding on to letting go. Getting there and back is extra, and up to the hands. */ seconds: number;
+  /** Called every frame while the hand holds on, 0 to 1. The thing moves itself, so the hand only has to stay on `at`. */ move: (k: number) => void;
+  /** Once, when it takes hold: sounds, and taken things leave the world here. */ held?: () => void;
+  /** Taken things: what to show in the hand on the way back, or nothing. */ carry?: Object3D;
+};
+export interface Hands { /** Comes back when the hand has let go. */ act(a: Act): Promise<void>; readonly busy: boolean; tick(dt: number): void; /** A new try: forget everything. */ reset(): void }
+/** No hands drawn, right timing: what the game uses until real ones take over, and in tests. */
+export class PlainHands implements Hands {
+  private now: { a: Act; t: number; on: boolean; done: () => void } | null = null; constructor(private reach = .38, private back = .25) {}
+  get busy() { return !!this.now; }
+  act(a: Act) { return new Promise<void>((done) => { this.now = { a, t: 0, on: false, done }; }); }
+  tick(dt: number) { const n = this.now; if (!n) return; n.t += dt; if (n.t < this.reach) return; if (!n.on) { n.on = true; n.a.held?.(); } const k = Math.min(1, (n.t - this.reach) / Math.max(n.a.seconds, .01)); if (n.t - dt < this.reach + n.a.seconds) n.a.move(k); if (n.t >= this.reach + n.a.seconds + this.back) { this.now = null; n.done(); } }
+  reset() { this.now = null; }
+}
