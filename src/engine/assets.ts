@@ -49,10 +49,10 @@ export class Assets {
   }
   /** One named piece out of a scanned prop, ready to place. */
   async prop(name: string): Promise<T.Mesh[]> {
-    const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [], want = T.PropertyBinding.sanitizeNodeName(name);
-    const root = g.scene.getObjectByName(want); root?.traverse((o: any) => { if (o.isMesh) out.push(o); }); if (!out.length) throw new Error('empty prop ' + name);
+    const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [];
+    const main = g.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(name)); main?.traverse((o: any) => { if (o.isMesh) out.push(o); }); g.scene.traverse((k: any) => { if (k !== main && k.userData.name === name) k.traverse((o: any) => { if (o.isMesh && !out.includes(o)) { o.userData.extra = true; out.push(o); } }); }); /* some props are several pieces of one name; only the first is in the baked light */ if (!out.length) throw new Error('empty prop ' + name);
     g.scene.updateMatrixWorld(true);
-    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = (o.material as T.MeshStandardMaterial).alphaTest ? T.DoubleSide : T.FrontSide; lit(o.material as T.MeshStandardMaterial); } const m = new T.Mesh(o.geometry, o.material); return m; });
+    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = (o.material as T.MeshStandardMaterial).alphaTest ? T.DoubleSide : T.FrontSide; const k = o.material as T.MeshStandardMaterial; if (k.transparent && !(k as any).transmission && /glass/i.test(k.name)) { k.opacity = .16; k.depthWrite = false; k.metalness = 0; k.roughness = .12; } lit(k); } const m = new T.Mesh(o.geometry, o.material); m.userData.extra = o.userData.extra; return m; });
   }
 }
 /** Unpacks a body's small packed numbers in place: iPhone Safari can misread them. */

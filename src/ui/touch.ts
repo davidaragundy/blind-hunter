@@ -23,7 +23,8 @@ export class Pads {
   free() { this.use.clear(); this.input.let(); for (const p of Object.values(this.pads)) p.classList.remove('on'); (this.pads.move.firstChild as HTMLElement).style.translate = ''; }
   /** The button for whatever is in reach; nothing in reach, no button. */
   offer(label: string) { const p = this.pads.use; p.hidden = !label && !this.editing; p.firstElementChild!.textContent = label || 'Use'; }
-  private guns = true; /** No gun, no trigger: they appear with it. */ armed(on: boolean) { if (on === this.guns) return; this.guns = on; for (const id of ['fire', 'aim', 'reload']) this.pads[id].hidden = !on && !this.editing; }
+  private gun = 'shotgun'; private stone = false; /** No gun, no trigger: they appear with it. A stone in his hand needs only the button that throws it. */ armed(gun: string, stone: boolean) { if (gun === this.gun && stone === this.stone) return; this.gun = gun; this.stone = stone; this.arm(); }
+  private arm() { for (const id of ['fire', 'aim', 'reload']) this.pads[id].hidden = !this.editing && !(id === 'fire' ? this.gun !== 'none' || this.stone : !this.stone && (this.gun === 'shotgun' || (id === 'aim' && this.gun !== 'none'))); this.pads.fire.classList.toggle('stone', this.stone && !this.editing); }
   /** Where the thing that heals is shown. */ get slot() { return this.pads.heal; } /** The gun is empty and there is something to put in it. */ empty(on: boolean) { this.pads.reload.classList.toggle('need', on); }
-  edit(on: boolean) { this.editing = on; for (const id of ['fire', 'aim', 'reload']) this.pads[id].hidden = !on && !this.guns; const p = this.slot; if (on) { p.hidden = false; p.className = 'pad heal'; const i = new Image(); i.src = '/assets/items/bandage.webp'; i.alt = ''; p.replaceChildren(i); } this.free(); this.el.classList.toggle('edit', on); this.offer(''); this.lay(); }
+  edit(on: boolean) { this.editing = on; this.arm(); const p = this.slot; if (on) { p.hidden = false; p.className = 'pad heal'; const i = new Image(); i.src = '/assets/items/bandage.webp'; i.alt = ''; p.replaceChildren(i); } this.free(); this.el.classList.toggle('edit', on); this.offer(''); this.lay(); }
 }
