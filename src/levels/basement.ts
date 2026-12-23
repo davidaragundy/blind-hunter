@@ -20,6 +20,7 @@ async function story(s: Stage) {
   /** She knocks and calls until the test says stop. The first time, she isn't sure who is there. */
   const calls = (every: number, stop: () => boolean, first: [string, string][] = []) => { let n0 = 0; void (async () => { await s.wait(1.5); while (!stop()) { const [n, t0] = first.shift() ?? CALLS[n0++ % CALLS.length]; await s.speak(n, t0, NORA, { knock: true, volume: 1.35 }); const t = s.time + every; await s.until(() => s.time > t || stop()); } })(); };
 
+  void s.find('spray', 1, V(5.5, .8035, 13.6), undefined, -90);
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
     await s.wait(1.2); sound.play('slam', STAIRS, 1.3); await s.wait(1.7); await s.speak('paBack', 'Well now... somebody left my door open. Supper’s still hot. I kept it hot for you.', STAIRS, { volume: 1.5 }); s.goal('Find Nora. Two knocks, then her voice.');

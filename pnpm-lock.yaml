@@ -188,6 +188,24 @@ importers:
       '@dimforge/rapier3d-compat':
         specifier: ^0.21.0
         version: 0.21.0
+      '@fontsource/covered-by-your-grace':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/homemade-apple':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/la-belle-aurore':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/nothing-you-could-do':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/reenie-beanie':
+        specifier: ^5.3.1
+        version: 5.3.1
+      '@fontsource/special-elite':
+        specifier: ^5.3.1
+        version: 5.3.1
       three:
         specifier: ^0.188.0
         version: 0.188.0
@@ -245,6 +263,24 @@ packages:
 
   '@fontsource-variable/archivo@5.3.1':
     resolution: {integrity: sha512-kslyKExv7f1/M2puYDcNKh7cqWIBkkjKguP4cX2luuXuAW4Ogzz9DFvm6g8p92sozdTBUaxum0KNyrLvZt+DYg==}
+
+  '@fontsource/covered-by-your-grace@5.3.1':
+    resolution: {integrity: sha512-4Mp9Dzd6MQVZhyI02KBf58O6uoI4M1VjS+79lSGsxZJpGQXR62cYEYGuHmY2DwdT3bJx5ZqGYQmedOyXf9KTEw==}
+
+  '@fontsource/homemade-apple@5.3.1':
+    resolution: {integrity: sha512-NHXtdk0ZpBxMSf+SGlrj9lyVvW25LlWV2IcDKpBLMieG0WSejdzsLBlpjasM4jcRwvp8MPJXEgWUFaylNDYPdg==}
+
+  '@fontsource/la-belle-aurore@5.3.1':
+    resolution: {integrity: sha512-nsImARfkJYDUR/II1mB9YCv9KulxtA81GD67JRseV/jJ0r1jVodKzVjp7/JmXyEUpTensRsR+WqVtD964ZJ4WQ==}
+
+  '@fontsource/nothing-you-could-do@5.3.1':
+    resolution: {integrity: sha512-jaN/vy/F15SgAJoCnq0R+cnNu2zKIAm8NHUrLx2SMtoQA1By5w+Iq9CuumUhgaw92Nkr9rE1kcwgl6zeStWuaA==}
+
+  '@fontsource/reenie-beanie@5.3.1':
+    resolution: {integrity: sha512-84s6kE0vZ99eyFG+iIRA9P4xedjXHvQvo1zmdpcFzGkz2Vy8Jt01lHraaeqH11Tu9sZc18CDRyVjEcq/QHuGZw==}
+
+  '@fontsource/special-elite@5.3.1':
+    resolution: {integrity: sha512-FhXVJhNc+h6NCekbrLItM74x7maX1qg0PxCYVjJ9E20a5O6qqXJcH9BMvzoZlt3Cha9+y0Yio7rTsGerK5eTQA==}
 
   '@gltf-transform/core@4.5.1':
     resolution: {integrity: sha512-OWgBYssKHKoXMIrMb2N20jXqWRnMP9HdtcTFQBEAJtz4P+OOxx5fozl5eAeK7nktIs5uDE/lu4NbkE5VCZaR9g==}
@@ -924,6 +960,18 @@ snapshots:
     optional: true
 
   '@fontsource-variable/archivo@5.3.1': {}
+
+  '@fontsource/covered-by-your-grace@5.3.1': {}
+
+  '@fontsource/homemade-apple@5.3.1': {}
+
+  '@fontsource/la-belle-aurore@5.3.1': {}
+
+  '@fontsource/nothing-you-could-do@5.3.1': {}
+
+  '@fontsource/reenie-beanie@5.3.1': {}
+
+  '@fontsource/special-elite@5.3.1': {}
 
   '@gltf-transform/core@4.5.1':
     dependencies:

@@ -1,10 +1,14 @@
 /** What a place's story is written with. Every wait is a promise that belongs to one try: start over and the old ones simply never come. */
-import { Vector3 } from 'three'; import type { Ending, Game, Saved } from './game'; import type { Kind } from './enemy'; import type { Voice } from '../engine/audio'; import { flat, turnTo, yawOf } from '../engine/maths';
-export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** Seconds an echo lasts here, .55 unless given. */ space?: number; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
+import { Vector3 } from 'three'; import type { Ending, Game, Saved } from './game'; import type { Kind } from './enemy'; import type { Thing } from './things'; import type { Voice } from '../engine/audio'; import { flat, turnTo, yawOf } from '../engine/maths';
+export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** Seconds an echo lasts here, .55 unless given. */ space?: number; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What is in his pockets if the game begins here. */ pockets?: [string, number][]; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
   time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; /** The thing under your eyes that your hands could act on. */ touch: { label: string; at: Vector3 } | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
-  private taken: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; }
+  private taken: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; for (const t of game.things.all.values()) this.mind(t); }
+  /** Something taken stays taken, once a checkpoint has passed. */
+  private mind(t: Thing) { if (t.d.kind !== 'take') return; if (this.taken.includes(t.d.id)) t.gone(); else t.on.push((w) => { if (w === 'take') this.taken.push(t.d.id); }); }
+  /** Puts something he can carry on whatever is under this point. Comes back once he has it, and never if he already did. */
+  find(id: string, count: number, at: Vector3, label?: string, turn = 0) { const t = this.game.things.add({ id: `${id} ${at.x.toFixed(2)} ${at.z.toFixed(2)}`, kind: 'take', parts: [], at: at.toArray(), item: { id, count }, label, turn }); this.mind(t); return new Promise<void>((done) => { if (!t.taken) t.on.push((w) => { if (w === 'take') done(); }); }); }
   /** Where in the story this try starts: the name of a checkpoint, or nothing for the start. */ get from() { return this.kept.from; }
   get you() { return this.game.hunter; } get level() { return this.game.level; } get sound() { return this.game.sound; } door(leaf: string) { const d = this.game.doors.find((d) => d.name === leaf); if (!d) throw new Error('no door ' + leaf); return d; }
   /** Something that opens, breaks or can be taken, by its id. */ thing(id: string) { return this.game.things.get(id); }
@@ -32,7 +36,7 @@ export class Stage {
   /** What to do now. It comes back by itself when you have been at it for a while. */
   goal(text: string) { this.game.goal = text; this.game.onGoal(text); this.goalAt = this.time; }
   /** Dying from here on starts from here. You are given a few shells if you have almost none. */
-  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; this.kept.tube = Math.max(h.tube, 3); this.kept.reserve = Math.max(h.reserve, 6); this.kept.taken = [...this.taken]; this.game.save(this.kept); }
+  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; this.kept.tube = Math.max(h.tube, 3); this.kept.reserve = Math.max(h.reserve, 6); this.kept.taken = [...this.taken]; this.kept.bag = h.bag.list(); this.game.save(this.kept); }
   /** On to the next place, with the shells and wounds you have. */
   leave(place: string) { if (!this.gone) { this.gone = true; this.game.leave(place); } }
   win(how?: Ending) { if (!this.gone && this.you.health > 0) { this.gone = true; this.game.win(how); } }
