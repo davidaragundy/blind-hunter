@@ -7,6 +7,7 @@ Handoff notes, 22 December 2026. The README explains the files, controls and how
 - The room: chained door, one dead man, shotgun, menus, touch layout, settings, stories, moving between places.
 - Sound (`src/engine/ears.ts`, `audio.ts`): four measured heads as fixed filters, a delay for each ear, near-ear boost, ten echoes from the real walls, sound bending round doorways, shut doors muffling. Nothing swaps while it plays, so it has no grain. Measured the same in Chrome and iPhone Safari (simulator). Nobody has judged it by ear yet: the Sound check page exists for that. AudioWorklet was avoided because phones open the game over plain http on the local network, where it is not available.
 - One continuous place: `src/engine/echo.ts` traces each room's own echo with rays off its real walls (materials: `made` in a Place; how much is let in: `WET` in `audio.ts`), and every sound and voice goes through it, the father's own too. `src/engine/air.ts` is the air that never stops, also between places. The check `echo` prints each room's echo. Don't add an echo or room tone to files.
+- The telephone (`line` in `audio.ts`): everything played with `{ phone: true }` goes through one small, narrow line held at his ear, with its own gain control and no echo, room or walls; `phone: 'tone'` (ring, beeps) skips the gain control. Broken glass: `Level.shards` keeps every piece, and `footfall` adds `glassStep` when a foot comes down on some. `Stage.broken` leaves the window he came in by broken in later places.
 - Steps: one pair of boots by one recordist on every floor; `boardsHard` and so on are for running. He also shuffles when he turns on the spot, brings the other foot up when he stops, and his jacket moves. `keep` in `cuts.py` leaves some of the difference between takes.
 - Loudness: talk is recorded at -17 dB (loudest tenth of a second), whispers -26, raised -13, screams -9; `level()` in `audio.ts` brings them a little closer. In the ears: talk about -10 to -18, own steps -28, air about -42. `tools/test/tape.js` in front of a check keeps what is heard; `python3 tools/test/loud.py` measures it.
 - Every effect is a free recording (CC0) cut by `tools/cuts.py` (`python3 tools/sounds.py [names]` rebuilds). Sources with links: `tools/freesound.json`. No grunts, stings or music.
@@ -54,6 +55,22 @@ Between the table and his armchair is a pocket nobody can walk out of: move him 
 The ground floor and the yard again, in morning light. `DAWN=1 node tools/levels/ground.mjs` writes `dawn.json`, `DAWN=1 node tools/levels/yard.mjs` writes `morning.json`; both use the shapes of `ground.glb` and `yard.glb`, so delete the `dawn.glb` and `morning.glb` they leave, then `node tools/bake.mjs dawn 64` and `morning 64`. **After any change to the ground floor or the yard, do both again**, or the light no longer fits. In dawn the second set of light is the sun through the dining window (`flames.sun`, .2 through the quilt, 1 when it is down). You wake on the kitchen floor; he sits at the table; Kayla hands you the gun with one shell; he walks at you until the quilt is pulled down (by you, or by her if you shoot first); then the shell, or he goes down by himself. In the morning Lindsey says "Dad?" from the yard, or nobody does if you came with `way: 'shot'`. The game ends with the call and eleven names. Check: `dawn.js --place=dawn` plays both to the end (`EARLY`, `SPARE`, `IDLE`, `WAY='shot'`, `FROM='chair'`, `SHOTS`).
 
 The fight uses `wrestle` (pressing fire heaves the gun towards him) and `spill`; at dawn he takes the gun out of Kayla's hand with `heft`. `shell` is not used yet.
+
+## Physics
+
+Rapier, in `src/engine/physics.ts`. Two sets of shapes stand side by side, told apart by `GROUP`:
+
+- **What you see** (`real`, `leaf`): the surfaces themselves, turned into shapes a cubic metre at a time by `near()`, only where something falls, and ahead of the player by `ahead()`. Loose things land on these. Doors and drawers get theirs the first time something loose comes close.
+- **Simple shapes** (`place`, `thing`, `post`, `floor`, `shut`, `bars`): what people bump into, standing or fallen, so nobody catches on a nail and a body stays cheap.
+
+Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. Bowls, cups, buckets and tyres are hollow. What trembles on the spot is put to sleep.
+
+- `phys.onHit({ a, b, at, n, into, along })` is called once per new contact with the speed straight into and along the surface; `phys.onRub(contact, rolls)` every step that something slides or rolls. `level.under(contact)` names the material it touched.
+- `things.onMove` tells of doors, lids and drawers: 'latch', 'swing', 'stop', 'frame', 'held', with speed and place.
+- Doors push you out of the way or wait for you. In the level data, `rides: '<id>'` makes one thing move with another, such as a bolt with its door.
+- `src/game/ragdoll.ts`: fourteen pieces. Elbows and knees are hinges, the rest turns only as far as a body does from the way it was made. Once at rest it is fixed and costs nothing until it is shot again. What he held falls by itself (Arlie keeps his, he gets up).
+- `tools/lib/house.mjs door()` hangs a leaf flush with the side it opens to, with the pin just outside the frame. That is what keeps an open door out of the wall.
+
 
 ## The whole game in one sitting, and memory
 - `node tools/test/whole.mjs <out dir>` plays from the yard to the end through the real doors (`--phone`, `--window`, `--shot`, `--goals` for a picture at every new goal). It logs health, bag, memory and load times after each part.

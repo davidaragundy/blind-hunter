@@ -8,8 +8,9 @@ export type Night = { /** Nothing else is going on. */ calm: boolean; /** He has
 async function story(s: Stage) {
   const you = s.you, sound = s.sound, light = s.game.light, flames = s.game.flames!, /** He is coming back down, with somebody behind him. */ down = !s.from && s.way === 'upstairs', step = down ? 3 : STEPS.indexOf(s.from), night: Night = { calm: false, heard: step >= 2, ticking: step < 4, relight: () => {}, last: 0 };
   const play = (n: string, at: T.Vector3 | null, v = 1, o = {}) => sound.play(n, at, v, o), within = (r: number[], p: { x: number; z: number } = you.pos) => p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3], part = (n: string) => s.level.named.get(n), show = (n: string, on: boolean) => { const o = part(n); if (o) o.visible = on; };
+  s.broken('PaneLow');
   /** Somebody says it, or, until it is recorded, it is only read. */
-  const line = async (id: string, text: string, at: T.Vector3 | null, { volume = 1, follow = false, least = 1.2 + text.length * .055 } = {}) => { await s.until(() => s.time >= s.talk); const long = sound.length(id) || least; s.talk = s.time + long + .3; if (sound.length(id)) sound.play(id, at, volume, { pitch: 0, follow }); s.say(text, long + .5); await s.wait(long + .3); };
+  const line = async (id: string, text: string, at: T.Vector3 | null, { volume = 1, follow = false, phone = false, least = 1.2 + text.length * .055 } = {}) => { await s.until(() => s.time >= s.talk); const long = sound.length(id) || least; s.talk = s.time + long + .3; if (sound.length(id)) sound.play(id, at, volume, { pitch: 0, follow, phone }); s.say(text, long + .5); await s.wait(long + .3); };
   const think = (id: string, text: string) => line(id, text, null);
   /** A thought, if after that long it is still true. */
   const nudge = (seconds: number, still: () => boolean, id: string, text: string) => void s.wait(seconds).then(() => { if (still()) void think(id, text); });
