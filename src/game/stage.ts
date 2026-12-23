@@ -3,7 +3,7 @@ import { Vector3 } from 'three'; import type { Ending, Game, Saved } from './gam
 export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** Seconds an echo lasts here, .55 unless given. */ space?: number; /** Over once everything that hunts you is dead. */ arena?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
-  time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
+  time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
   private taken: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; }
   /** Where in the story this try starts: the name of a checkpoint, or nothing for the start. */ get from() { return this.kept.from; }
   get you() { return this.game.hunter; } get level() { return this.game.level; } get sound() { return this.game.sound; } door(leaf: string) { const d = this.game.doors.find((d) => d.name === leaf); if (!d) throw new Error('no door ' + leaf); return d; }
@@ -37,7 +37,7 @@ export class Stage {
   tick(dt: number, use: boolean) {
     this.time += dt; for (const w of [...this.waits]) if (w.test()) { this.waits.splice(this.waits.indexOf(w), 1); w.done(); }
     this.shells(); if (this.game.goal && this.time > this.goalAt + 50) { this.goalAt = this.time; this.game.onGoal(this.game.goal); }
-    const h = this.you; let best = 1e9; this.offer = null; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (a < 60 || d < .5) && d < best) { best = d; this.offer = o; } }
+    const h = this.you; let best = 1e9, next = 1e9; this.offer = this.hint = null; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (a < 60 || d < .5) && d < best) { best = d; this.offer = o; } else if (d < o.reach + 1.6 && a < 50 && d < next && h.eye.distanceTo(o.at) < 5 && this.level.phys.clear(h.eye, o.at.clone().lerp(h.eye, .2))) { next = d; this.hint = o; } }
     if (use && this.offer) { const o = this.offer; this.offers.splice(this.offers.indexOf(o), 1); this.offer = null; o.done(); }
   }
   /** Boxes of shells are picked up by walking past them. */

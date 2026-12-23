@@ -1,16 +1,16 @@
 /** Menus and the little that shows while you play. */
-import type { Ending, Game } from '../game/game'; import { Pads } from './touch'; import { Sight } from './sight'; import { LAYOUT, onSettings, save, settings, touch } from '../settings'; import { DEG, clamp } from '../engine/maths'; import { Check, PLACES } from './check';
+import type { Ending, Game } from '../game/game'; import { Pads } from './touch'; import { Sight } from './sight'; import { Ammo } from './ammo'; import { Prompt } from './prompt'; import { LAYOUT, onSettings, save, settings, touch } from '../settings'; import { DEG, clamp } from '../engine/maths'; import { Check, PLACES } from './check';
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 /** What to learn from each way of dying. */ const DEATHS = { dead: ['He found you first', 'He is as blind as you are. Walk slowly and he will not hear you. Fire, and he will know where you stand.'], crawler: ['It got to you first', 'It goes quiet just before it jumps. When the hands stop, turn to where you last heard them and shoot.'], pa: ['Just eat', 'Boots, and a shovel dragging behind them. Three good shots put him down, and he will get up again. Keep moving.'], mimic: ['That was not Nora', 'Nora knocks twice before she speaks. The other one never does.'] } as Record<string, [string, string]>;
 type Page = 'title' | 'pause' | 'end' | 'settings' | 'credits' | 'none' | 'layout' | 'check';
-const key = (k: string, what: string) => `<span><kbd>${k}</kbd>${what}</span>`, KEYS = touch ? '' : `<div class="keys">${key('W A S D', 'Walk')}${key('Shift', 'Run')}${key('Click', 'Shoot')}${key('Right click', 'Aim')}${key('R', 'Reload')}${key('E', 'Use')}${key('Esc', 'Pause')}</div>`;
+const key = (k: string, what: string) => `<span><kbd>${k}</kbd>${what}</span>`, KEYS = touch ? '' : `<div class="keys">${key('W A S D', 'Walk')}${key('Shift', 'Run')}${key('Click', 'Shoot')}${key('Right click', 'Aim')}${key('R', 'Reload')}${key('Space', 'Use')}${key('Esc', 'Pause')}</div>`;
 const PHONES = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4.5" height="6.5" rx="1.8"/><rect x="16.5" y="14" width="4.5" height="6.5" rx="1.8"/></svg>';
 export class UI {
   private pads: Pads; private page: Page = 'title'; private from: Page = 'title'; private back: Page = 'title'; private how?: Ending; private loaded = false; private won = false; private error = ''; private busy = false; private refused = false; private since = 0;
-  private host = h('<div class="host"></div>'); private shells = h('<div class="shells" aria-hidden="true"></div>'); private words = h('<div class="say" role="status" hidden></div>'); private hand = h('<div class="hand" hidden><kbd>E</kbd><span></span></div>'); private goal = h('<div class="goal" role="status" hidden></div>'); private ears = h('<div class="ears" aria-hidden="true"></div>'); private stop = h('<button class="pause" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><rect x="3" y="2" width="4" height="14" rx="1.5"/><rect x="11" y="2" width="4" height="14" rx="1.5"/></svg></button>');
-  private sight = new Sight(); private shown = ''; private seen = 0; private offered = ''; private left = 0; private w = 0;
+  private host = h('<div class="host"></div>'); private ammo = new Ammo(touch); private prompt = new Prompt(touch); private words = h('<div class="say" role="status" hidden></div>'); private goal = h('<div class="goal" role="status" hidden></div>'); private ears = h('<div class="ears" aria-hidden="true"></div>'); private stop = h('<button class="pause" aria-label="Pause"><svg viewBox="0 0 18 18" fill="currentColor"><rect x="3" y="2" width="4" height="14" rx="1.5"/><rect x="11" y="2" width="4" height="14" rx="1.5"/></svg></button>');
+  private sight = new Sight(); private offered = ''; private left = 0; private w = 0;
   constructor(private game: Game, root: HTMLElement) {
-    const I = game.input; this.pads = new Pads(I); if (touch) document.body.classList.add('touch'); root.append(this.sight.el, this.pads.el, this.ears, this.shells, this.words, this.goal, this.hand, this.stop, this.host); this.stop.onclick = () => this.pause(); I.onPause = () => this.pause();
+    const I = game.input; this.pads = new Pads(I); if (touch) document.body.classList.add('touch'); root.append(this.sight.el, this.pads.el, this.ears, this.ammo.el, this.words, this.goal, this.prompt.el, this.stop, this.host); this.stop.onclick = () => this.pause(); I.onPause = () => this.pause();
     I.onLock = (on) => { if (on || touch) return; if (game.playing) this.pause(); else if (this.page === 'end') this.show('end'); }; document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(); });
     game.view.gl.domElement.addEventListener('click', () => { if (game.playing && !touch && !I.locked) void I.lock(); });
     // After dying the mouse stays with the game, so trying again is one click and the browser has nothing to announce. Escape gives the pointer back.
@@ -40,7 +40,7 @@ export class UI {
   private on(e: HTMLElement, s: string, f: () => void) { const b = e.querySelector<HTMLElement>(s); if (b) b.onclick = f; }
   private open(p: Page, from: Page) { if (p === 'check') this.back = from; else this.from = from; this.show(p); }
   private show(p: Page) {
-    this.page = p; this.since = performance.now(); const live = p === 'none'; this.pads.el.hidden = !(touch && live) && p !== 'layout'; this.stop.hidden = !(touch && live); this.shells.hidden = !live; this.hand.hidden = true; this.offered = ''; if (!live) { this.words.hidden = this.goal.hidden = true; this.sight.el.classList.remove('on'); } if (this.pads.editing && p !== 'layout') this.pads.edit(false); this.host.replaceChildren();
+    this.page = p; this.since = performance.now(); const live = p === 'none'; this.pads.el.hidden = !(touch && live) && p !== 'layout'; this.stop.hidden = !(touch && live); this.ammo.el.hidden = this.prompt.el.hidden = !live; this.offered = ''; if (!live) { this.words.hidden = this.goal.hidden = true; this.sight.el.classList.remove('on'); } if (this.pads.editing && p !== 'layout') this.pads.edit(false); this.host.replaceChildren();
     if (p === 'title') this.title(); if (p === 'pause') this.paused(); if (p === 'end') this.end(); if (p === 'credits') this.credits(); if (p === 'check') this.check(); if (p === 'settings') this.settings(); if (p === 'layout') this.layout();
   }
   private title() {
@@ -78,7 +78,6 @@ export class UI {
   }
   tick(dt: number) {
     const g = this.game, y = g.hunter; if (!y || this.page !== 'none') return; if (this.left > 0 && (this.left -= dt) <= 0) this.goal.hidden = true; this.sight.tick(dt, y, g.view.cam.fov, g.playing && !g.busy && y.health > 0 && !y.held && g.view.hands.visible && g.view.feel.fade < .5);
-    const o = g.stage?.offer?.label ?? ''; if (o !== this.offered) { this.offered = o; if (touch) this.pads.offer(o); else { this.hand.hidden = !o; this.hand.lastElementChild!.textContent = o; } }
-    const s = y.tube + '/' + y.reserve; this.seen += dt; if (s !== this.shown) { this.shown = s; this.seen = 0; this.shells.innerHTML = [0, 1, 2, 3, 4].map((i) => `<i class="${i < y.tube ? '' : 'no'}"></i>`).join('') + `<span>${y.reserve}</span>`; } this.shells.style.opacity = this.seen < 3.5 || y.tube < 2 ? '1' : '0';
+    const o = this.prompt.tick(g, g.playing && !g.busy && y.health > 0 && !y.held); if (o !== this.offered) { this.offered = o; if (touch) this.pads.offer(o); } this.ammo.tick(y);
   }
 }
