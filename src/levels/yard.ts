@@ -1,5 +1,5 @@
 /** Outside the Toler house, the last of the light. Walk round it, read what lies about, and get in: with a steel from a wiper through the back door, or with a stone through the one lit window. Nothing here can kill you. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import { touch } from '../settings'; import { DEG, clamp, ease, flat, turnTo, yawOf } from '../engine/maths'; import { call } from './call';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import { touch } from '../settings'; import { DEG, clamp, ease, flat, turnTo, yawOf } from '../engine/maths'; import { call } from './call'; import { lit } from '../engine/baked';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), FRONT = V(6.6, 1.35, 10.42), WINDOW = V(13.45, 1.55, 7.6), GRATE = V(5.4, .2, -.31), BACK = V(6.6, 1, -.2), CHAIR = V(4.1, .3, 11.45), OPEN = { x: -2.3, z: -2.3 };
 type Play = (n: string, at: T.Vector3 | null, v?: number, o?: object) => ReturnType<Stage['sound']['play']>;
 
@@ -19,16 +19,25 @@ async function story(s: Stage) {
   // The front door is chained. He hears you, and the one warm window goes dark.
   void s.use(FRONT, 'Knock', 1.7).then(async () => {
     const at = new T.Object3D(); at.position.set(FRONT.x, 1.42, FRONT.z - .1); at.lookAt(FRONT.x, 1.42, FRONT.z + 1); s.level.root.add(at); at.updateMatrixWorld(true); if (s.game.hands.knock) await s.game.hands.knock(at, 3); else play('knock', at.position, 1); await line('D8', 'Hello? My daughter’s car broke down. Please. I just want my daughter!', null, { still: () => !inside }); if (inside) return;
-    await s.wait(.8); play('boards', V(8.4, .1, 8), .9); await s.wait(.7); play('boards', V(7.6, .1, 8.6), 1); await s.wait(1.1); if (!s.thing('dinpane').broken) s.game.flames!.set(0); play('chains', V(6.7, 1.1, 10.1), .55); await s.wait(1.5); s.goal('He won’t open. Look for another way in.');
+    await s.wait(.8); play('boards', V(8.4, .1, 8), .9); await s.wait(.7); play('boards', V(7.6, .1, 8.6), 1); await s.wait(1.1); if (!s.thing('dinpane').broken) s.game.flames!.set(0); play('chains', V(6.7, 1.1, 10.1), .55); await s.wait(1.5); if (!s.thing('dinpane').broken) s.goal('He won’t open. Look for another way in.');
   });
 
   // Quietly. One steel out of a wiper, three pins.
-  const wiper = s.thing('wiper'); void s.when('wiper', 'press').then(() => { wiper.gone(); you.bag.add('lockpick', 1); play('pickSlip', wiper.at, .7); s.say('Wiper steel. That will do for a lock.', 2.6); s.goal('The back door has an old lock. Pick it.'); });
+  const wiper = s.thing('wiper'); wiper.by = async (hands, held) => {
+    const at = new T.Object3D(), a = V(-7.15, .955, 3.868), b = V(-6.6, .955, 3.808); at.position.copy(a).lerp(b, .5); at.rotation.y = Math.atan2(-(b.z - a.z), b.x - a.x); at.updateMatrixWorld(true); let had = false; const take = () => { had = true; const steel = s.level.named.get('WiperSteel'); if (steel) steel.visible = false; wiper.off = true; }; await hands.wrest?.(at, take); if (!had) { if (hands.wrest) return; take(); } held();
+  };
+  void s.when('wiper', 'press').then(() => { wiper.off = true; you.bag.add('lockpick', 1); s.say('Wiper steel. That will do for a lock.', 2.6); s.goal('The back door has an old lock. Pick it.'); });
   void s.when('Back', 'locked').then(() => { if (!got('lockpick')) s.goal('The back door is locked. Something thin and strong would open it.'); });
   void (async () => {
     await s.until(() => got('lockpick')); back.off = true; const plate = new T.Box3().setFromObject(s.level.named.get('BackPlate')!), at = new T.Object3D(); at.position.set((plate.min.x + plate.max.x) / 2, plate.min.y + .035, plate.min.z); at.lookAt(at.position.x, at.position.y, at.position.z - 1); s.level.root.add(at); at.updateMatrixWorld(true);
     for (;;) { await s.use(BACK, 'Pick the lock', 1.6); if (inside) return; if (!s.game.hands.pick) break; s.goal(touch ? 'Hold the button to lift a pin. Let go when it gives.' : 'Hold the mouse button to lift a pin. Let go when it gives.'); if (await s.game.hands.pick(at, () => s.game.input.down, { pins: 3 })) break; if (inside) return; s.goal('Pick the back door lock.'); await s.wait(.6); }
     if (inside) return; inside = true; s.goal(''); await hand(s, play, line); await s.wait(.4); play('doorOpen', BACK, .8); await Promise.all([back.swing(.95, 1.8, s.each), s.wait(.5).then(() => s.glide({ x: 6.55, z: -.45, yaw: 90, pitch: 0, rise: 0 }, 1.4))]); let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / 1.5); view.feel.fade = Math.max(view.feel.fade, dark); }); await s.glide({ z: .8 }, 1.7); s.leave('ground', 'door');
+  })();
+
+  // Under the house, from outside: his padlock, on doors nobody opens from in there.
+  const lock = s.level.named.get('CellarLock'); if (lock) void (async () => {
+    const box = new T.Box3().setFromObject(lock), mid = box.getCenter(V(0, 0, 0)), swing = new T.Group(), at = new T.Object3D(); swing.position.set(mid.x + .02, box.max.y, mid.z); s.level.root.add(swing); swing.updateMatrixWorld(true); lock.matrixAutoUpdate = true; swing.attach(lock); { /* its shackle, through the hasp */ const u = V(.04, .06, -.06).normalize(), n = V(-.39, .92, 0).normalize(), m = new T.Mesh(new T.TorusGeometry(.017, .0038, 8, 18, Math.PI), lit(new T.MeshStandardMaterial({ color: 0x77797b, metalness: 1, roughness: .45 }))); m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(u.clone().cross(n).normalize(), u, n)); m.position.copy(mid).addScaledVector(u, .044); s.level.root.add(m); m.updateMatrixWorld(true); swing.attach(m); } at.position.copy(mid).add(V(-.012, .022, 0)); at.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(V(0, 0, 1), V(.3, .954, 0), V(-.954, .3, 0))); swing.attach(at);
+    for (let n = 0; !inside; n++) { await s.use(mid, 'Try the padlock', 1.75); if (inside) return; let last = 0; you.deep = .13; await s.game.hands.act({ grip: 'grab', at, seconds: .95, held: () => play('padlock', mid, .9), move: (k) => { const j = Math.floor(k * 3); if (j !== last && j < 3) { last = j; play(sound.length('padlock') ? 'padlock' : 'chains', mid, .7); s.level.noise(mid, 6); } swing.rotation.x = .30 * Math.sin(k * Math.PI * 6) * (1 - k); swing.position.y = box.max.y + .012 * Math.abs(Math.sin(k * Math.PI * 3)); swing.updateMatrixWorld(true); } }); you.deep = 0; if (!n) s.say('Padlocked. From the outside.', 2.4); await s.wait(.6); }
   })();
 
   // Or loudly.
@@ -38,8 +47,10 @@ async function story(s: Stage) {
     /* missed: there is a whole row of them */ await s.wait(1.6); if (!pane.broken && !inside) { stone.taken = false; stone.pivot.visible = true; s.goal('Take another stone. Aim at the glass.'); }
   } })();
   void s.when('dinpane', 'break').then(async () => {
-    s.goal('Climb in, quick.'); await s.wait(.5); play('boards', V(8.2, 3.2, 7), 1); await s.use(V(13.5, 1.1, 7.6), 'Climb in', 1.7, 'edge'); if (inside) return; inside = true; s.goal(''); s.game.input.enabled = false; await s.glide({ x: 14.0, z: 7.6, yaw: 180, pitch: -25, rise: .05 }, .7); 
-    await s.glide({ x: 13.6, rise: .62, pitch: -45 }, 1); play('glass', V(13.4, 1, 7.6), .35); you.held = false; you.struck(15, V(13.4, 1, 7.6), 'glass'); you.held = true; let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / 1.1); view.feel.fade = Math.max(view.feel.fade, dark); }); await s.glide({ x: 13.2, rise: .3, pitch: -10 }, 1.2); play('bodyFall', V(12.8, 0, 7.6), .6); await s.wait(.7); s.game.input.enabled = true; s.leave('ground', 'window');
+    s.goal('Climb in, quick.'); await s.wait(.5); play('boards', V(8.2, 3.2, 7), 1); await s.use(V(13.5, 1.1, 7.6), 'Climb in', 1.7); if (inside) return; inside = true; s.goal(''); s.game.input.enabled = false; const hands = s.game.hands, sill = new T.Object3D(); sill.position.set(13.46, 1.07, 7.6); sill.rotation.y = 90 * DEG; s.level.root.add(sill); sill.updateMatrixWorld(true); await s.until(() => !hands.busy);
+    // his coat first, over the glass that still stands in the frame; then both hands on it, and up
+    await s.glide({ x: 14.12, z: 7.6, yaw: 180, pitch: -30, rise: 0 }, .6); await hands.cover?.(sill); let slip = false, over = false; void hands.brace?.(sill, () => over, () => slip); await s.wait(.35); await s.glide({ x: 13.92, rise: .34, pitch: -34 }, .8);
+    slip = true; play('glass', V(13.4, 1, 7.6), .35); you.held = false; you.struck(15, V(13.4, 1, 7.6), 'glass'); you.held = true; await s.glide({ x: 13.96, rise: .22, pitch: -16 }, .3); await s.wait(1.05); over = true; await s.wait(.15); void s.glide({ x: 13.6, rise: .62, pitch: -40 }, .7); await s.wait(.7); let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / 1.1); view.feel.fade = Math.max(view.feel.fade, dark); }); await s.glide({ x: 13.2, rise: .3, pitch: -10 }, 1.1); play('bodyFall', V(12.8, 0, 7.6), .6); await s.wait(.7); s.game.input.enabled = true; s.leave('ground', 'window');
   });
 }
 type Think = (id: string, text: string) => Promise<void>; type Line = (id: string, text: string, at: T.Vector3 | null, o?: object) => Promise<void>;

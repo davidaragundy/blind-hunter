@@ -21,6 +21,10 @@ export interface Hands { /** Something held up, ready to throw. */ readonly hold
   /** Stands the candle he carries down here, still burning. held: the moment it stands. Does nothing without a candle. */ lay?(at: Vector3, held: () => void): Promise<void>;
   /** Takes a burning candle that stands here back into his hand. held: the moment he has it. */ lift?(at: Vector3, held: () => void): Promise<void>;
   /** Takes a long gun with both hands and brings it down in front of him. gun: what to carry, muzzle up +y and trigger towards +z. right, left: heights up the gun where the hands close. held: the moment they have. */ heft?(gun: Object3D, right: number, left: number, held: () => void): Promise<void>;
+  /** Pulls a flat steel off its blade, bends it until it breaks, and puts the halves away. at: its middle, x along it, +y up. held: the moment it comes off. */ wrest?(at: Object3D, held: () => void): Promise<void>;
+  /** Lays his coat over a sill. sill: the middle of its top, -z the way in. The coat stays there. */ cover?(sill: Object3D): Promise<void>;
+  /** Leans his weight on both palms, on a flat top: -z the way in. They stay until `until` is true. cut: when that is, his left hand slips on glass. */ brace?(top: Object3D, until: () => boolean, cut?: () => boolean): Promise<void>;
+  /** The gash in his left palm, 0 to 1. */ gash?: number;
   /** What burns in his hand, if anything. */ readonly light?: Flame | null; /** Takes out a light and lights it, or puts it away. The candle is lit with the lighter. Comes back when it burns, or is gone. */ show?(kind: Flame['kind'] | null): Promise<void>; /** Treats a wound with an item from the bag, for as long as ITEMS says. Resolves when he is done. */ treat?(id: string): Promise<void>; /** Comes back when the hand has let go. */ act(a: Act): Promise<void>; readonly busy: boolean; tick(dt: number): void; /** A new try: forget everything. */ reset(): void }
 /** No hands drawn, right timing: what the game uses until real ones take over, and in tests. */
 export class PlainHands implements Hands {
