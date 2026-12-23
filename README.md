@@ -13,7 +13,7 @@ It prints two addresses: one for this computer, one for a phone on the same Wi-F
 
 ## Controls
 
-Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, click to shoot, R to reload. A gamepad works too. On a phone: a joystick, buttons you can move and resize in Settings, and drag anywhere else to turn.
+Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, click to shoot, R to reload, Space (or E) to use what is in front of you, Tab for the inventory, H to treat a wound. A gamepad works too. On a phone: a joystick, buttons you can move and resize in Settings, and drag anywhere else to turn.
 
 ## Where things are
 
@@ -22,7 +22,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `src/engine/` | `view` picture and quality levels, `audio` positioned sound, `physics` Rapier, `nav` ways to walk, `anim` blended clips, `input`, `assets` |
 | `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you, `arms` the gun and hands (pose, springs, kick, the empty shell), `puffs` smoke, fire and sparks, `enemy`, `ragdoll`, `door`, `fx` |
 | `src/levels/` | one file per place: its sounds, what comes next, and its story as a list of steps (`src/game/stage.ts` has the words for it) |
-| `src/ui/` | menus, the crosshair (`sight`), touch controls, styles |
+| `src/ui/` | menus, the crosshair (`sight`), shells (`ammo`), health and finds (`body`), action prompt (`prompt`), inventory (`bag`), touch controls, styles |
 | `src/settings.ts` | what the player chose |
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
@@ -71,6 +71,7 @@ node tools/enemy/pack.mjs /tmp/people
 - The mouse is taken once and kept, even after dying: browsers show their own Escape notice every time it is taken again after Escape. Go through `input.lock()` and `input.fill()`, nothing else.
 - The crosshair ring is drawn from `hunter.spread`, the same number the pellets use. Change the spread there and nowhere else.
 - The gun is drawn through its own longer lens (`view.near`), so its place in the picture is not its place in the world. Things that leave the gun start in `view.hands` and are moved across in `arms.ts`. The front bead stays clear of the mark in the middle of the screen, below and right at rest and straight below when aiming (`HOLD` in `arms.ts`), on wide and upright screens.
+- Anything he can carry is one line in `src/game/bag.ts`, plus a model in `src/game/items.ts` or a page in `src/game/papers.ts`. A place puts one down with `s.find(id, count, at)`, or in its JSON as a thing of kind `take` with no parts. After changing a model run `tools/items.js` for its inventory picture. A wound closes by itself only to 55 of 100. The inventory never shows or hides anything that gives a scare away.
 - On phones the browser's own gestures (selection, magnifier, zoom, back-swipe) are refused in `src/ui/guard.ts`. CSS alone does not stop them on iPhone. Check with `node tools/test/touch.mjs`.
 - Doors open from any shot fired towards them. Nobody should ever be stuck.
 - Never commit `raw/`. Everything in this repository is open, so only add files whose licence allows that.
