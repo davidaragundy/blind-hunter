@@ -6,7 +6,7 @@ export type Heard = { at: T.Vector3; dist: number; lost: number; dull?: number; 
 /** How much of a room's true echo is let in. The recordings were made close up, and all of it at once is more than ears expect. */ const WET = .3;
 /** How loud the telephone is at his ear. */ const LINE = .75;
 const NEAR = 1.2, FAR = 26, HUSH = -38; // full volume up close, and this many decibels down at the far end
-export type Voice = { stop(fade?: number): void; at: T.Vector3 | null; done: boolean; node?: AudioBufferSourceNode };
+export type Voice = { stop(fade?: number): void; at: T.Vector3 | null; done: boolean; /** Follow something with it: set it while it plays, and it glides there. */ volume: number; node?: AudioBufferSourceNode };
 /** How much to turn a line up or down. A whisper stays softer than talk and a scream louder, but no line gets lost and none jumps out: half of what is missing below ordinary talk comes back, and a fifth of what is over it goes. */
 function level(d: Float32Array, rate: number) { const n = rate / 10 | 0; let top = 0; for (let i = 0; i + n <= d.length; i += n) { let e = 0; for (let j = i; j < i + n; j += 3) e += d[j] * d[j]; top = Math.max(top, e * 3 / n); } const off = -16 - 10 * Math.log10(top + 1e-9); return 10 ** (clamp(off > 0 ? off * .5 : off * .2, -4, 8) / 20); }
 export class Sound {
@@ -39,7 +39,7 @@ export class Sound {
   length = (name: string) => this.list[name]?.[0]?.len ?? 0;
   /** volume 1 is as recorded. at: where in the world, or nothing for a sound in your own hands. */
   play(name: string, at: T.Vector3 | null = null, volume = 1, { loop = false, pitch = .03, follow = false, delay = 0, phone = false as boolean | 'tone', /** A finished mix: straight to the ears, both sides as they are. */ dry = false } = {}): Voice {
-    const takes = this.list[name]?.filter((t) => this.bufs.has(t.f)); if (!takes?.length) { console.warn(this.list[name] ? 'sound not loaded here:' : 'no sound', name); return { stop() {}, at: null, done: true }; }
+    const takes = this.list[name]?.filter((t) => this.bufs.has(t.f)); if (!takes?.length) { console.warn(this.list[name] ? 'sound not loaded here:' : 'no sound', name); return { stop() {}, at: null, done: true, volume: 0 }; }
     let i = (Math.random() * takes.length) | 0; if (takes.length > 1 && i === this.last.get(name)) i = (i + 1) % takes.length; this.last.set(name, i); // never the same take twice running
     const c = this.ctx, b = this.bufs.get(takes[i].f)!, s = c.createBufferSource(), g = c.createGain(), send = c.createGain(), now = c.currentTime + delay; s.buffer = b; s.playbackRate.value = 1 + rand(-pitch, pitch); s.connect(g); const skip = (b as any).skip as number; if ((b as any).lift) volume = Math.min(volume, Math.sqrt(volume)) * (b as any).lift; // nobody talks half as loud again because a scene asked for it
     const v: any = { at: at ? (follow ? at : at.clone()) : null, volume, g, send, done: false, s, stop(fade = .08) { if (v.done) return; v.volume = 0; /* or the next place() would turn it back up */ g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, fade / 3); try { s.stop(c.currentTime + fade * 2); } catch { /* already over */ } } };
