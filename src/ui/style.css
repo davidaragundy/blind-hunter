@@ -1,7 +1,8 @@
 @font-face { font-family: Archivo; src: url('@fontsource-variable/archivo/files/archivo-latin-wdth-normal.woff2') format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 :root { --ink: #efece6; --dim: #a09c94; --panel: #161618; --raise: #242427; --lift: #303034; --go: #d3452a; --r: 14px; --ease: cubic-bezier(.2, .8, .2, 1); --side: max(clamp(24px, 6vw, 96px), env(safe-area-inset-left)); --shade: #0d0d0ed9; color-scheme: dark; font: 500 16px/1.45 Archivo, system-ui, "Segoe UI", Roboto, sans-serif; }
-* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
-html, body { height: 100%; overflow: hidden; background: #000; color: var(--ink); overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+* { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-user-drag: none; }
+html, body { height: 100%; overflow: hidden; background: #000; color: var(--ink); overscroll-behavior: none; touch-action: none; }
+body { position: fixed; inset: 0; } button, a, label { touch-action: manipulation; } .screen { overscroll-behavior: contain; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui [hidden] { display: none !important; }

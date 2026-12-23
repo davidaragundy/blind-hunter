@@ -74,5 +74,6 @@ node tools/enemy/pack.mjs /tmp/people
 - The mouse is taken once and kept, even after dying: browsers show their own Escape notice every time it is taken again after Escape. Go through `input.lock()` and `input.fill()`, nothing else.
 - The crosshair ring is drawn from `hunter.spread`, the same number the pellets use. Change the spread there and nowhere else.
 - The gun is drawn through its own longer lens (`view.near`), so its place in the picture is not its place in the world. Things that leave the gun start in `view.hands` and are moved across in `arms.ts`. When aiming, the front bead sits on the middle of the screen (`HOLD.aim`).
+- On phones the browser's own gestures (selection, magnifier, zoom, back-swipe) are refused in `src/ui/guard.ts`. CSS alone does not stop them on iPhone. Check with `node tools/test/touch.mjs`.
 - Doors open from any shot fired towards them. Nobody should ever be stuck.
 - Never commit `raw/`. Everything in this repository is open, so only add files whose licence allows that.
