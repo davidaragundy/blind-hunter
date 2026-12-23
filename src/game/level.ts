@@ -1,5 +1,5 @@
 /** Builds a place out of its JSON: walls, furniture, loose things, doors, ways to walk. See tools/levels/room.mjs for how one is made. */
-import * as T from 'three'; import { plain, type Assets } from '../engine/assets'; import { GROUP, Physics, R } from '../engine/physics'; import { Nav, type P2 } from '../engine/nav'; import type { Heard, Sound } from '../engine/audio'; import { clamp } from '../engine/maths'; import type { ThingAt } from './things'; import { Baked, dome, type Sky } from '../engine/baked';
+import * as T from 'three'; import { plain, type Assets } from '../engine/assets'; import { GROUP, Physics, R, type Contact } from '../engine/physics'; import { Nav, type P2 } from '../engine/nav'; import type { Heard, Sound } from '../engine/audio'; import { clamp } from '../engine/maths'; import type { ThingAt } from './things'; import { Baked, dome, type Sky } from '../engine/baked';
 export type PropAt = { n: string; p: number[]; q: number[]; s?: number; kilos?: number; sound?: string; /** So the story can find it. */ id?: string; /** Stops nothing. */ ghost?: boolean };
 /** What is on somebody's feet. */ export type Feet = 'shoes' | 'socks' | 'bare';
 /** Every sound the floors and things of a place can make, so they are ready before you walk in. */
@@ -78,6 +78,8 @@ export class Level {
   /** How long this room rings: small and full ones hardly at all. Doorways keep what the last room had. */ private tail() { const r = this.data.walk[this.room(this.ear)], a = r ? (r[2] - r[0]) * (r[3] - r[1]) : 0; return a < 1.2 ? 0 : clamp(.14 + .058 * Math.sqrt(a), .2, 1.2); }
   /** A shut door somewhere along the way. */ private barred(way: P2[], e: T.Vector3, shut: (a: T.Vector3, b: T.Vector3) => boolean) { return way.some((p, i) => shut(new T.Vector3(i ? way[i - 1].x : e.x, 1.2, i ? way[i - 1].z : e.z), new T.Vector3(p.x, 1.2, p.z))); }
   /** What a line hits, on the real surface rather than on the rough shape physics uses. */
+  /** What a loose thing landed on or slides over: the name of its material, such as 'Concrete' or 'Rug'. */
+  under(c: Contact) { const h = this.shoot(c.at.clone().addScaledVector(c.n, .03), c.n.clone().negate(), .08), m = (c.b ? c.b.mesh.children[0] : h?.mesh) as T.Mesh | undefined; return m ? ([m.material].flat()[0] as T.Material).name : ''; }
   shoot(from: T.Vector3, dir: T.Vector3, max = 30) { this.caster.set(from, dir); this.caster.far = max; (this.caster as any).firstHitOnly = true; const h = this.caster.intersectObjects(this.targets, false)[0]; if (!h) return null; return { point: h.point, normal: h.face!.normal.clone().transformDirection(h.object.matrixWorld), mesh: h.object as T.Mesh, distance: h.distance, uv: h.uv }; }
   close() { this.baked?.close(); this.root.traverse((o: any) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); this.root.removeFromParent(); this.phys.world.free(); this.sound.route = () => []; this.sound.size = () => 0; }
 }
