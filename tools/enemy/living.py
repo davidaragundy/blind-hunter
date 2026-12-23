@@ -81,6 +81,15 @@ def spots(P, seed, count, small, big):
     return m
 
 
+def glass(c, P, marks):
+    """Small cuts from broken glass, a day old: a thin dry line, thick where it went in, with the skin a little pink around it. marks: middle, direction, length. Returns the colour and how high the dry line stands."""
+    line, sore = np.zeros(P.shape[:2], np.float32), np.zeros(P.shape[:2], np.float32)
+    for a, d, L in marks:
+        q = P - a; d = unit(d); k = (q @ d) / L; off = np.linalg.norm(q - (q @ d)[..., None] * d, axis=-1) + .0004 * noise(q * 240 + L * 1e4); w = .00052 * np.clip(1.15 - np.abs(k + .25) * 1.1, .25, 1); on = step(.56, .44, np.abs(k))
+        line = np.maximum(line, on * gauss(off, w) * step(-.55, -.1, noise(q * 700 + 3))); sore = np.maximum(sore, step(.75, .35, np.abs(k)) * gauss(off, .0021))
+    return mix(mix(c, c * rgb(1.02, .72, .66), sore * .55), rgb(.20, .062, .042), line * .9), line
+
+
 grey_ = lambda c: c @ rgb(.3, .59, .11)
 
 
@@ -124,6 +133,8 @@ def flesh(sheet, P, N, look, face, head, tips=()):
         cold = np.zeros_like(g)
         for a, n in look['knuckles']: cold = np.maximum(cold, gauss(np.linalg.norm(P - a, axis=-1), .022))
         c = mix(c, c * rgb(.93, .66, .58), cold * .75); c = mix(c, c * rgb(.62, .52, .42), cold * step(-.1, .4, fbm(Q * 38 + 12, 4)) * .7); graze = raw * step(-.25, .25, noise(Q * np.array([900, 260, 900])) + .5 * noise(Q * 420 + 7)); c = mix(c, rgb(.34, .085, .06), graze * .75); f = f + raw * (.36 + max(0, -look.get('scabs', -.06))) + raw * .22 * noise(Q * 520)
+    if head and look.get('glass'): skin_ = P.reshape(-1, 3); near_ = lambda x: skin_[np.argmin(np.linalg.norm(skin_ - x, axis=1))]; ends = [(near_(E + np.array(a)), near_(E + np.array(b))) for a, b in look['glass']]; c, dry = glass(c, P, [((a + b) / 2, b - a, np.linalg.norm(b - a) * 1.1) for a, b in ends])
+    else: dry = 0.
     scab = step(.43, .47, f); rim = step(.36, .43, f) * (1 - scab); c = mix(c, c * rgb(.95, .62, .55), rim * .5); c = mix(c, rgb(.17, .055, .035) * (1 + .7 * fbm(Q * 240, 2)[..., None]), scab * .93)
     c = mix(c, c * rgb(.52, .44, .46), step(.02, .45, dead)); c = mix(c, rgb(.040, .034, .032) * (1 + .9 * fbm(Q * 300, 3)[..., None]), step(.35, .8, dead) * .95)
     if look.get('dry'):  # weeks or years after: the colour goes first, then the water
@@ -138,7 +149,7 @@ def flesh(sheet, P, N, look, face, head, tips=()):
             c = mix(c, rgb(.042, .038, .036) * (1 + .5 * fbm(Q * 200, 3) + 2.2 * np.clip(pores, 0, .3))[..., None] + c * .09, solid * (.90 + .1 * black))
     mot = fbm(Q * 130, 3); c = c * (1 + .10 * mot[..., None]) * (1 + 1.3 * lines[..., None])
     fine = np.abs(noise(Q * np.array([520, 300, 520]) + warp * 8)) * (.00005 if well else .00009) + np.abs(noise(Q * np.array([300, 560, 300]) + 40 + warp * 8)) * .00009
-    h = pores * (.0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * .00030 + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
+    h = pores * (.0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * .00030 + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + dry * .00012 + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
     oil = (.55 * gauss(np.linalg.norm(P - (E + [0, -.030, .030]), axis=-1), .026) + .55 * step(.02, .05, up) + .3 * cheek + .5 * rims + .6 * lips if head else 0.); rough = .60 - .20 * oil * (.7 + .6 * fbm(Q * 40, 3)) + .07 * noise(Q * 700) + .14 * grime - .06 * white
     
     if head: # tears that never stop

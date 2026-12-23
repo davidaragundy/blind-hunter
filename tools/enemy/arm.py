@@ -4,7 +4,7 @@ from scipy.spatial import cKDTree
 from human import triangles, normals, smooth, unit, HOME
 from skin import raster, noise, fbm, step, mix, blur, spread, slopes
 import living
-from living import gauss, rgb
+from living import gauss, rgb, glass
 
 FINGERS = ('thumb', 'index', 'middle', 'ring', 'pinky')
 
@@ -117,6 +117,11 @@ def hands(h, look, g, put, u8, photo, co, no, uv, w, t, t2):
     if look.get('coal'): # solid at the wrist, worn off wherever the hand works, and never out of the lines
         rub = np.clip(.75 * knuck + .7 * joints + .8 * tips + .38 * (1 - back) + .30 * fbm(Q * 34 + warp, 4) + .35 * noise(S * np.array([60, 14, 60]) + 5) - .05, 0, 1) * hand; coal = np.clip(.93 - .62 * rub + .55 * pit * (1 - .4 * rub) + .9 * fold, 0, .97); c = mix(c, rgb(.062, .056, .053) * (1 + .5 * fbm(Q * 200, 3))[..., None] + c * .06, coal); c = mix(c, rgb(.12, .13, .17), cut * .7)
     else: coal = step(.10, .6, fbm(Q * 15 + 200, 5) + .55 * fold + look.get('dirt', 0)) * .5; c = mix(c, c * rgb(.50, .41, .31), coal); c = mix(c, rgb(.30, .10, .07), cut * .6)
+    if look.get('glass'): # dragged out over a broken window: the backs of the wrists and forearms took it
+        marks = []
+        for side in (left, ~left):
+            ok = P[m & side & (up > .55) & (past < .035)]; down = unit(P[m & side & (past > .06)].mean(0) - ok.mean(0)); marks += [(ok[r.integers(len(ok))], down + .55 * r.normal(size=3), r.uniform(.007, .019)) for _ in range(5)]
+        c, dry = glass(c, P, marks); hh = hh + dry * .00012
     horn = rgb(*((.70, .50, .43) if look.get('well') else (.34, .27, .20))) * (1 + .04 * np.sin(sx * 2 * np.pi / .0013 + 3 * noise(Q * 160)))[..., None] * (1 - (.12 if look.get('well') else .5) * step(-.3, .4, noise(Q * 170)))[..., None]; c = mix(c, horn, nail); c = mix(c, rgb(.018, .016, .015), np.clip(rim + nail * step(.80, .95, along), 0, 1) * (.35 if look.get('well') else .95))
     hh = hh + tall * .55 + net * .00013 * young + fine * .0010 + blur(vein.astype(np.float32), 4) * .00012 + fbm(Q * 90, 3) * .00016 - cut * .00018; rough = .66 + .06 * noise(Q * 500) + .16 * coal - .10 * np.clip(knuck + joints + tips, 0, 1); rough = mix(rough, .42, nail); cav = np.clip(1 + (blur(hh, 4) - blur(hh, 18)) * 700, .4, 1) * (1 - .35 * np.clip(fold, 0, 1)) * (1 - .5 * rim)
     n = slopes(np.where(m, hh, 0), per); n[~m] = (0, 0, 1); orm = np.stack([cav, np.clip(rough, .3, .97), 0 * cav], -1); put('Hands', g.material('Hands', u8(spread(c.astype(np.float32), m, 12)), u8(n * .5 + .5), u8(spread(orm.astype(np.float32), m, 12))), co, no, to, w, t, t2)
