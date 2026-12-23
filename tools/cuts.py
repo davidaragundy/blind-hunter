@@ -77,9 +77,13 @@ CUTS = {
     'bats': dict(db=-15, hp=100, out=1, takes=['437935@2.45+6.5']), 'rat': dict(db=-25, hp=1200, takes=['841571@.3+2.3']), 'quiltTear': dict(db=-14, takes=['174627@6.1+1.6', '174627@24.2+.5']),
     'appleStairs': dict(db=-19, takes=[[('569495@0+.18', t, g) for t, g in ((0, -20), (.35, -21), (.68, -20), (1, -22), (1.31, -21), (1.61, -23), (1.9, -22), (2.13, -27), (2.25, -31))]]),
 }
+# phones: what is on the line. The tones are made by sounds.py, exactly as the exchange makes them; src/levels/phone.ts puts them together
+CUTS |= {'pickUp': dict(db=-24, hp=120, snap=.2, takes=['486110@.95+.45']), 'phoneMove': dict(db=-27, hp=120, snap=0, out=.2, takes=['486110@14.9+2.2']), 'phoneFall': dict(db=-14, hp=80, snap=.2, takes=['867009@2.3+1', '867009@15.98+.9'])}
+TONES = {'ringOut': dict(db=-23, hz=(440, 480), on=2, off=.1, n=1), 'callLost': dict(db=-23, hz=(480, 620), on=.2, off=.2, n=3)}
 # plain ground is the same concrete, somebody else's boots on it the same boots harder
 CUTS['pstep'] = CUTS['stone']; CUTS['boot'] = CUTS['stoneHard']; CUTS['pwood'] = CUTS['boards']
 LOOPS = {
+    'carInside': dict(db=-24, hp=50, takes=['581022@62+24']), 
     # the air of each place, always there: see src/engine/air.ts
     'airOut': dict(db=-30, hp=50, takes=['546759@1.6+28']), 'airHouse': dict(db=-30, hp=35, takes=['591664@1.6+22']), 'airCellar': dict(db=-32, hp=35, takes=['351792@20+30']), 'airMine': dict(db=-30, hp=45, takes=['164785@20+30']),
     'stove': dict(db=-24, hp=130, takes=['770108@2+23']), 'wind': dict(db=-20, hp=70, takes=['573194@28+31']),

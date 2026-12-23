@@ -168,4 +168,10 @@
 "airOut":[{"f":"airOut_01","len":28.0,"first":0.0006}],
 "airHouse":[{"f":"airHouse_01","len":22.0,"first":0.001}],
 "airCellar":[{"f":"airCellar_01","len":30.0,"first":0.0}],
-"airMine":[{"f":"airMine_01","len":30.0,"first":0.0}]}
+"airMine":[{"f":"airMine_01","len":30.0,"first":0.0}],
+"ringOut":[{"f":"ringOut_01","len":2.1,"first":0.0004}],
+"callLost":[{"f":"callLost_01","len":1.2,"first":0.0003}],
+"pickUp":[{"f":"pickUp_01","len":0.3786,"first":0.0009}],
+"phoneMove":[{"f":"phoneMove_01","len":2.2,"first":0.3709}],
+"phoneFall":[{"f":"phoneFall_01","len":0.7148,"first":0.0039},{"f":"phoneFall_02","len":0.8301,"first":0.004}],
+"carInside":[{"f":"carInside_01","len":24.0,"first":0.0}]}

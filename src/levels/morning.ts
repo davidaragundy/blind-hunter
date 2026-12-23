@@ -1,5 +1,5 @@
 /** The yard, with frost on the grass. You are holding her hand, and somebody behind you says Dad. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import { worn } from '../game/skin'; import { tell } from './house'; import { flat, heading, turnTo, yawOf } from '../engine/maths';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import { worn } from '../game/skin'; import { tell } from './house'; import { Phone, PHONE } from './phone'; import { flat, heading, turnTo, yawOf } from '../engine/maths';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), SHE = V(-1.6, 0, 14.6);
 /** Eleven were taken. Six of them were still alive last night. */
 const NAMES = ['Kim Sowards', 'Amanda Farley', 'Tim Adkins', 'Mike Lockard', 'Chris Dillon', 'Jeremy Kovach', 'Randy Estep', 'Ricky Estep', 'Dustin Meadows', 'Cody Ratliff', 'Lindsey Breeden'];
@@ -19,7 +19,7 @@ async function story(s: Stage) {
     await s.wait(2.6); await line('J9', 'Lindsey. My name... is Lindsey.', mouth, { volume: 2 }); await s.wait(.8); kid.act('Give', false); await line('N29', 'Come on, Lindsey. Come on.', kid.mouth, { follow: true, volume: 1.2 }); if (it) it.walk(you.pos.x - 1.3, you.pos.z - .6, .75, you.pos); await s.wait(4.5);
   } else { await s.wait(1); you.held = true; await s.glide({ yaw: yawOf({ x: SHE.x - you.pos.x, z: SHE.z - you.pos.z }), pitch: 0 }, 1.6); s.say('Nobody. Only the grass.', 3); await s.wait(3.5); }
   // Over black: how many people are in the house?
-  with_you = false; const t0 = s.time; void s.each(() => { s.game.view.feel.fade = Math.min(1, (s.time - t0) / 2.4); return false; }); await s.wait(3.4); await line('O2', 'Emergency services. Sir? Sir, how many people are in the house?', you.eye.clone().addScaledVector(heading(you.yaw + 90), .12), { volume: .8 }); await s.wait(1.6); if (shot) await think('D51', 'Two. There’s two of us coming out.'); else await think('D50', 'Three. There’s three of us coming out.'); await s.wait(1.4);
+  with_you = false; const t0 = s.time; void s.each(() => { s.game.view.feel.fade = Math.min(1, (s.time - t0) / 2.4); return false; }); await s.wait(3.4); const them = new Phone(s); await them.dial(1); await line('O2', 'Emergency services. Sir? Sir, how many people are in the house?', them.ear, { volume: .9, follow: true, phone: true }); await s.wait(1.6); if (shot) await think('D51', 'Two. There’s two of us coming out.'); else await think('D50', 'Three. There’s three of us coming out.'); await s.wait(1); them.hangUp(); await s.wait(.8);
   for (const n of NAMES) { s.say(n, 1.5); await s.wait(1.6); } await s.wait(1); s.win({ title: 'You brought her home', text: 'The day before Thanksgiving, she hung up on you. You went and got her anyway.' });
 }
-export const morning: Place = { file: 'morning.json', made: 'open', unarmed: true, people: ['kayla'], props: ['Lantern_01'], story, sounds: ['dawnBirds', 'grass', 'boards', 'gravel', 'bareStep', ...'J8 J9 N29 O2 D50 D51'.split(' ')] };
+export const morning: Place = { file: 'morning.json', made: 'open', unarmed: true, people: ['kayla'], props: ['Lantern_01'], story, sounds: [...PHONE, 'dawnBirds', 'grass', 'boards', 'gravel', 'bareStep', ...'J8 J9 N29 O2 D50 D51'.split(' ')] };
