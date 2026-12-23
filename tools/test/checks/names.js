@@ -1,0 +1,3 @@
+// Every sound in the list loads, starts where it should and is not silent or cut off.
+const S = game.sound, bad = []; await S.load(); let n = 0; for (const [k, v] of Object.entries(S.list)) for (const t of v) { const b = S.bufs.get(t.f); if (!b) { bad.push(k + ' did not load'); continue; } n++; const d = b.getChannelData(0); let p = 0; for (const x of d) p = Math.max(p, Math.abs(x)); if (p < .03) bad.push(t.f + ' is silent'); if (p > 1.08) bad.push(t.f + ' clips'); if (Math.abs(b.duration - t.len) > .12) bad.push(`${t.f} lasts ${b.duration}, not ${t.len}`); }
+if (bad.length) throw new Error(bad.join('; ')); log('names ok:', Object.keys(S.list).length, 'sounds,', n, 'recordings');
