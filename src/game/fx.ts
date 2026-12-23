@@ -33,6 +33,8 @@ export class Fx {
     this.marks.push(m); if (this.marks.length > 110) { const o = this.marks.shift()!; o.removeFromParent(); if (o.geometry !== this.quad) o.geometry.dispose(); }
   }
   hit(at: T.Vector3, n: T.Vector3, mesh: T.Mesh) { this.mark(this.hole, at, n, rand(.022, .036), mesh, false); this.air.add({ p: at.clone().addScaledVector(n, .04), v: n.clone().multiplyScalar(rand(.5, 1.6)).addScaledVector(rnd(), .22), life: rand(.7, 1.8), from: .06, to: rand(.3, .62), power: .6, tint: new T.Color(.6, .52, .42), rise: -.08, spin: rand(-.4, .4) }); }
+  /** White dust off a burst sack or a kicked floor: big slow clouds that hang where they are. */
+  flour(at: T.Vector3, n: number, wide = .5, push = new T.Vector3()) { for (let i = 0; i < n; i++) this.air.add({ p: at.clone().addScaledVector(rnd(), rand(0, wide)), v: rnd().multiplyScalar(rand(.1, .9)).add(push), life: rand(3.5, 8), from: rand(.5, .9), to: rand(1.6, 2.8), power: rand(.35, .75), tint: new T.Color(9.5, 9, 8.1), drag: 1.5, rise: -.02, spin: rand(-.15, .15), curl: .12 }); }
   private wet = 0; fresh() { this.wet = 0; }
   flesh(at: T.Vector3, n: T.Vector3, dir: T.Vector3, bone: T.Object3D) {
     const red = new T.Color(.12, .006, .004); this.mark(this.blood[0], at, n, rand(.05, .1), bone, false); this.mark(this.wound, at, n, rand(.016, .026), bone, false);
