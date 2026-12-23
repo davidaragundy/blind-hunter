@@ -7,6 +7,14 @@ export const careful = { get on() { try { return sessionStorage.getItem('careful
 export type PropInfo = { file: string; min: number[]; max: number[] };
 /** Metres one repeat of each scan covers is already in the meshes' UVs; this is how each one is toned. */
 const TONE: Record<string, number[]> = { rusty_metal_02: [.3, .27, .26], rough_plaster_brick_02: [.8, .84, .86], weathered_brown_planks: [.62, .64, .66], old_planks_02: [.75, .78, .8], dark_wooden_planks: [.8, .82, .85] };
+/** Words that belong to the world: text|WHAT IT SAYS|burn. burn: singed into wood. ink: by hand on paper. paint: brushed. print: on card. A slash starts a new line. The proportions of the card come after another bar. */
+function written(full: string) {
+  const [, says, how = 'print', ratio = '2'] = full.split('|'), r = +ratio, W = r >= 1 ? 512 : 512 * r | 0, H = r >= 1 ? 512 / r | 0 : 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d')!, lines = says.split('/'), paper = how === 'ink' || how === 'print'; let seed = says.length * 7.13; const rnd = () => (seed = (seed * 16807 + 11) % 2147483647) / 2147483647;
+  if (paper) { x.fillStyle = how === 'ink' ? '#c9b994' : '#cfc7b2'; x.fillRect(0, 0, W, H); for (let i = 0; i < 260; i++) { x.fillStyle = `rgba(90,60,20,${rnd() * .05})`; x.beginPath(); x.arc(rnd() * W, rnd() * H, rnd() * 26, 0, 7); x.fill(); } }
+  const font = how === 'ink' ? 'italic 400 PXpx "Snell Roundhand", "Segoe Script", "Bradley Hand", cursive' : how === 'print' ? '600 PXpx Georgia, serif' : '700 PXpx "Courier New", monospace'; let px = H / (lines.length + (paper ? .8 : .1)) * (paper ? .72 : .95); const fit = () => { x.font = font.replace('PX', String(px)); return Math.max(...lines.map((l) => x.measureText(l).width)); }; while (fit() > W * (paper ? .88 : .96)) px *= .94;
+  x.textBaseline = 'middle'; x.textAlign = 'center'; lines.forEach((l, i) => { const y = H / 2 + (i - (lines.length - 1) / 2) * px * 1.25; if (how === 'burn') { for (const [w, a] of [[px * .2, .12], [px * .12, .3], [px * .05, .9]]) { x.lineWidth = w; x.lineJoin = 'round'; x.strokeStyle = `rgba(${a > .5 ? '12,6,3' : '40,18,6'},${a})`; x.strokeText(l, W / 2, y); } x.fillStyle = 'rgba(8,4,2,.95)'; x.fillText(l, W / 2, y); } else { let at = W / 2 - x.measureText(l).width / 2; x.textAlign = 'left'; for (const ch of l) { const w = x.measureText(ch).width; x.save(); x.translate(at, y + (rnd() - .5) * px * (how === 'print' ? 0 : .08)); x.rotate((rnd() - .5) * (how === 'print' ? 0 : .07)); x.fillStyle = how === 'paint' ? `rgba(222,216,200,${.75 + rnd() * .2})` : how === 'red' ? `rgba(110,18,14,${.7 + rnd() * .3})` : how === 'ink' ? `rgba(28,26,52,${.7 + rnd() * .3})` : 'rgba(30,26,24,.92)'; x.fillText(ch, 0, 0); x.restore(); at += w; } x.textAlign = 'center'; } });
+  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; t.flipY = false; return new T.MeshStandardMaterial({ name: full, map: t, roughness: how === 'burn' ? .9 : .75, transparent: !paper, depthWrite: paper, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+}
 export class Assets {
   private ktx: KTX2Loader; private gltf: GLTFLoader; private files = new Map<string, Promise<any>>(); private mats = new Map<string, T.MeshStandardMaterial>();
   props: Record<string, PropInfo> = {}; total = 0; done = 0; onProgress = () => {}; private near = tier() === 'low' || careful.on ? 1 : 0;
@@ -16,7 +24,7 @@ export class Assets {
   }
   private once<X>(key: string, make: () => Promise<X>): Promise<X> { let p = this.files.get(key); if (!p) { this.total++; p = make().finally(() => { this.done++; this.onProgress(); }); this.files.set(key, p); } return p; }
   json = (f: string) => this.once(f, () => fetch(BASE + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }));
-  bytes = (f: string) => this.once('b:' + f, () => fetch(BASE + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }));
+  bytes = (f: string) => this.once('b:' + f, () => fetch(BASE + f).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then((b) => new DataView(b).getUint16(0) === 0x1f8b ? new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : b));
   private sharp(t: T.Texture) { t.anisotropy = Math.min(tier() === 'high' ? 8 : 4, this.gl.capabilities.getMaxAnisotropy()); if (this.near && t.mipmaps && t.mipmaps.length > 3) { t.mipmaps = t.mipmaps.slice(1); (t as any).image = { width: (t as any).image.width >> 1, height: (t as any).image.height >> 1 }; } return t; }
   model = (f: string): Promise<GLTF> => this.once(f, async () => this.tidy(await this.gltf.loadAsync(BASE + f)));
   private tidy(g: GLTF) { g.scene.traverse((o: any) => { if (o.isSkinnedMesh) wide(o.geometry); if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (o.material[k] && !o.material[k].userData.ok) { o.material[k].userData.ok = true; this.sharp(o.material[k]); } }); return g; }
@@ -27,6 +35,8 @@ export class Assets {
     const [name, tint] = full.split('@');
     const key = full + (wet ? '+wet' : ''), had = this.mats.get(key); if (had) return had;
     if (name === 'glass') { const g = new T.MeshStandardMaterial({ name: key, color: 0x20261f, roughness: .06, metalness: 0, transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false }); this.mats.set(key, g); return lit(g); }
+    if (name === 'glow') { const [r, g, b] = (tint ?? '1,1,1').split(',').map(Number), w = new T.MeshBasicMaterial({ name: key, color: new T.Color(r, g, b) }); this.mats.set(key, w as any); return w as any as T.MeshStandardMaterial; }
+    if (name.startsWith('text|')) { const w = written(full); this.mats.set(key, w); return lit(w); }
     if (name === 'plain' || name === 'wax') { const [r, g, b, rough = .8, metal = 0] = (tint ?? '.8,.8,.8').split(',').map(Number), w = new T.MeshStandardMaterial({ name: key, color: new T.Color(r, g, b), roughness: rough, metalness: metal }); if (name === 'wax') w.emissive.setRGB(r * .16, g * .07, b * .02); this.mats.set(key, w); return lit(w); }
     const m = new T.MeshStandardMaterial({ name: key, color: new T.Color(...((tint?.split(',').map(Number) ?? TONE[name] ?? [1, 1, 1]) as [number, number, number])), roughness: 1, metalness: name === 'rusty_metal_02' ? .8 : 0 }); this.mats.set(key, m); m.normalScale.set(1, -1);
     const [c, n, a, g] = await Promise.all([this.scan(name + '_c'), this.scan(name + '_n'), this.scan(name + '_a'), this.tex('surfaces/grime.jpg', false)]); c.colorSpace = T.SRGBColorSpace; m.map = c; m.normalMap = n; m.roughnessMap = m.aoMap = a; m.needsUpdate = true;
@@ -40,9 +50,9 @@ export class Assets {
   /** One named piece out of a scanned prop, ready to place. */
   async prop(name: string): Promise<T.Mesh[]> {
     const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [];
-    g.scene.traverse((k: any) => { if (k.userData.name === name) k.traverse((o: any) => { if (o.isMesh && !out.includes(o)) out.push(o); }); }); // a prop with glass is two pieces of one name if (!out.length) throw new Error('empty prop ' + name);
+    g.scene.traverse((k: any) => { if (k.userData.name === name) k.traverse((o: any) => { if (o.isMesh && !out.includes(o)) out.push(o); }); }); /* a prop with glass is two pieces of one name */ if (!out.length) throw new Error('empty prop ' + name);
     g.scene.updateMatrixWorld(true);
-    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; const k = o.material as T.MeshStandardMaterial; k.side = T.FrontSide; if (k.transparent && /glass/i.test(k.name)) { k.opacity = .16; k.depthWrite = false; k.metalness = 0; k.roughness = .12; } lit(o.material as T.MeshStandardMaterial); } const m = new T.Mesh(o.geometry, o.material); return m; });
+    return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = (o.material as T.MeshStandardMaterial).alphaTest ? T.DoubleSide : T.FrontSide; const k = o.material as T.MeshStandardMaterial; if (k.transparent && !(k as any).transmission && /glass/i.test(k.name)) { k.opacity = .16; k.depthWrite = false; k.metalness = 0; k.roughness = .12; } lit(k); } const m = new T.Mesh(o.geometry, o.material); return m; });
   }
 }
 /** Unpacks a body's small packed numbers in place: iPhone Safari can misread them. */

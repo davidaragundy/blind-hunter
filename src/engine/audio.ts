@@ -28,7 +28,7 @@ export class Sound {
   wake() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
   pause(on: boolean) { void (on ? this.ctx.suspend() : this.ctx.resume()); }
   async load(names?: string[]) {
-    this.list = await this.assets.json('sounds/sounds.json'); if (!this.ears.ready) { await this.ears.load(this.assets); if (!this.walls) { this.walls = new Walls(this.ears); let had = -1; const e = () => { if (settings.ears !== had) this.ears.use(had = settings.ears); }; e(); onSettings(e); } }
+    this.list = { ...await this.assets.json('sounds/sounds.json'), ...await this.assets.json('sounds/voices.json') }; if (!this.ears.ready) { await this.ears.load(this.assets); if (!this.walls) { this.walls = new Walls(this.ears); let had = -1; const e = () => { if (settings.ears !== had) this.ears.use(had = settings.ears); }; e(); onSettings(e); } }
     await Promise.all(Object.entries(this.list).filter(([n]) => !names || names.includes(n)).flatMap(([, ts]) => ts.map(async (t) => {
       if (this.bufs.has(t.f)) return; const b = await this.ctx.decodeAudioData((await this.assets.bytes(`sounds/${t.f}.mp3`)).slice(0)), extra = b.duration - t.len; // every browser pads MP3 its own way, so find the true start
       const d = b.getChannelData(0); let peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i])); let i = 0; while (i < d.length && Math.abs(d[i]) < peak * .05) i++; (b as any).skip = clamp(i / b.sampleRate - t.first, 0, Math.max(0, extra) + .06); this.bufs.set(t.f, b);
