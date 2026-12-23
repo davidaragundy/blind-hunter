@@ -42,6 +42,45 @@ def grow(co, tri, nor, eye, locks=1250, steps=8, seed=4, thin=1., cut=None, over
     a = (np.arange(locks)[:, None] * (steps + 1) + np.arange(steps)).ravel() * 2; return pts, round_, uv, np.concatenate([np.stack([a, a + 1, a + 2], 1), np.stack([a + 1, a + 3, a + 2], 1)]), np.repeat((H - P)[:, :, None], 2, 2).reshape(-1, 3)
 
 
+HAIRLINE = ([-.15, -.112, -.095, -.080, -.068, -.056, -.044, -.030, -.014, .0], [-.060, -.050, -.028, -.024, -.016, .000, .018, .036, .051, .058])  # a woman's, from the nape to the forehead: how far behind the eyes, how high
+
+
+def tied(co, tri, nor, eye, seed=9):
+    """Hair pulled back into a tail that has been slept on: over the skull to the band, down behind, and whatever got away. co, tri, nor: head and clothes. Returns points, normals, uvs, triangles, and the band's middle and direction."""
+    r = np.random.default_rng(seed); E = np.array([0, eye[:, 1].mean(), eye[:, 2].mean()]); mid = co[tri].mean(1); y, z, x = mid[:, 1] - E[1], mid[:, 2] - E[2], np.abs(mid[:, 0]); tree = cKDTree(co)
+    line = np.interp(z, HAIRLINE[0], HAIRLINE[1]) + .003 * noise(mid * 70); scalp = (y > line) & (y < .2); t = tri[scalp]; area = np.linalg.norm(np.cross(co[t[:, 1]] - co[t[:, 0]], co[t[:, 2]] - co[t[:, 0]]), axis=1); edge = step(.022, .0, (y - line)[scalp])
+    def under(q): far, i = tree.query(q, 8); w = 1 / (far + .002) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; m = unit((nor[i] * w).sum(1)); return (((q[:, None] - co[i]) * nor[i]).sum(-1, keepdims=True) * w).sum((1, 2)), m
+    b = mid[(x < .02) & (np.abs(y - .012) < .01) & (z < -.08)]; tie = np.array([0, E[1] + .012, b[:, 2].min() - .013]); way = unit(np.array([.10, .10, -1.])); sets = []
+    def sow(p, n): k = t[r.choice(len(t), n, p=p / p.sum())]; b = r.dirichlet((1, 1, 1), n); return (co[k] * b[..., None]).sum(1), unit((nor[k] * b[..., None]).sum(1))
+    def inside(at): return at[:, 1] - E[1] > np.interp(at[:, 2] - E[2], *HAIRLINE) + .004 * noise(at * 90) + .003 * noise(at * 330)
+    # over the skull
+    at, n0 = sow(area * (1 + 2.6 * edge), 3000); ok = inside(at); at, n0 = at[ok], n0[ok]; n = len(at); rim = step(.014, .002, at[:, 1] - E[1] - np.interp(at[:, 2] - E[2], *HAIRLINE)); fine = 14; q = at.copy(); P, N = [at - n0 * .0004], [n0]; layer = r.uniform(.0012, .0085, n); goal = tie + r.normal(size=(n, 3)) * [.0055, .0055, .003] - way * .004; swirl = r.uniform(0, 50, (n, 1)); sag = np.stack([0 * at[:, 0], -.10 * np.sin(np.pi * np.clip((E[1] + .10 - at[:, 1]) / .12, 0, 1)), 0 * at[:, 0]], 1)
+    for s in range(fine):
+        left = fine - s; d = goal - q; L = np.linalg.norm(d, axis=1, keepdims=True); away, m = under(q); d = unit(d + sag * L * (left / fine)); d = unit(d - m * (d * m).sum(1, keepdims=True) * (1 if left > 3 else left / 4)); q = q + d * L / left * (1.10 if left > 2 else 1); q = q + .0011 * np.stack([noise(q * 45 + swirl + c * 7) for c in range(3)], 1) * (left > 2); away, m = under(q); u = (s + 1) / fine; want = layer * min(1, .25 + 2.2 * u) + .004 * u ** 2; q = q + m * ((want - away) * (1 if left > 2 else 0))[:, None]; q = goal if left == 1 else q; P.append(q); N.append(m)
+    P, N = np.stack(P, 1), np.stack(N, 1)
+    for _ in range(3): P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25
+    P, N = P[:, ::2].copy(), unit(N[:, ::2]); low = (layer[:, None] * np.minimum(1, .35 + .35 * np.arange(1, 7)) + .0016).ravel()
+    for _ in range(3): f = P[:, 1:-1].reshape(-1, 3); away, m = under(f); P[:, 1:-1] = (f + m * np.maximum(low - away, 0)[:, None]).reshape(n, -1, 3)
+    sets.append((P, N, r.uniform(.0020, .0042, n) * (1 - .6 * rim), (.03, .55), [.12, .8, 1, 1, 1, 1, .8, .7]))
+    def hang(q, d, long, steps, gap, pull, wild, seed_, w=None):
+        P, N = [q], [under(q)[1]]; w = r.uniform(0, 50, (len(q), 1)) if w is None else w; seg = (long / steps)[:, None]
+        for s in range(steps): d = unit(d + np.array([0, -1., 0]) * pull + wild * np.stack([noise(q * 16 + w + c * 7) for c in range(3)], 1)); q = q + d * seg; away, m = under(q); q = q + m * np.maximum(gap - away, 0)[:, None]; P.append(q); N.append(unit(m + .4 * d[:, [0, 2, 1]]))
+        P, N = np.stack(P, 1), np.stack(N, 1)
+        for _ in range(2): P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25
+        return P, N
+    # the tail
+    n = 460; a = r.uniform(0, 2 * np.pi, n); rad = np.sqrt(r.uniform(0, 1, n)); s1 = unit(np.cross(way, [0, 1., 0])); s2 = np.cross(s1, way); out = s1 * np.cos(a)[:, None] + s2 * np.sin(a)[:, None]; P, N = hang(tie + out * (rad * .0085)[:, None], unit(way + out * (rad * .55)[:, None]), r.uniform(.15, .25, n), 12, .0045 + .012 * rad, .34, .16, 0); mid_ = P.mean(0, keepdims=True); N = unit(N * .25 + unit(P - mid_ + 1e-6)); sets.append((P, N, r.uniform(.0022, .0048, n), (.05, 1), [.7, 1, 1, .9, .7, .35]))
+    # what got away: at the temples, at the neck, and standing up off the top
+    temple = area * step(.018, .002, (y - line)[scalp]) * step(.030, .042, x[scalp]) * step(-.080, -.066, z[scalp]) * step(-.046, -.058, z[scalp]) * step(-.030, -.018, y[scalp]); side = mid[scalp][:, 0]; q = np.concatenate([sow(temple * (side * k > 0) + 1e-12, 3)[0] for k in (1, -1)]); many = 20; lock = np.repeat(np.arange(6), many); q = q[lock] + r.normal(size=(len(lock), 3)) * [.0008, .0036, .0036]; sg = np.sign(q[:, 0]); n = len(q); P, N = hang(q, unit(np.stack([sg * .45, -.45 + 0 * sg, .10 + 0 * sg], 1) + r.normal(size=(n, 3)) * .07), np.array([.15, .09, .12, .13, .10, .16])[lock] * r.uniform(.6, 1.05, n), 14, .0015 + .004 * r.uniform(size=n) ** 2, .30, .22, 1, r.uniform(0, 50, (6, 1))[lock] + r.uniform(0, .5, (n, 1))); sets.append((P, N, r.uniform(.0003, .0010, n), (.02, 1), [.6, 1, .9, .7, .3]))
+    nape = area * step(.02, .002, (y - line)[scalp]) * step(-.085, -.10, z[scalp]); q, n0 = sow(nape + 1e-12, 60); P, N = hang(q, unit(n0 * .3 + [0, -1., 0]), r.uniform(.03, .10, 60), 12, .002 + .004 * r.uniform(size=60), .25, .28, 2); sets.append((P, N, r.uniform(.0005, .0012, 60), (.02, 1), [.6, 1, .9, .7, .3]))
+    q, n0 = sow(area, 240); d = tie - q; d = unit(unit(d - n0 * (d * n0).sum(1, keepdims=True)) + n0 * r.uniform(.1, .45, (240, 1)) + r.normal(size=(240, 3)) * .15); P, N = hang(q + n0 * .003, d, r.uniform(.015, .045, 240), 6, .004, .16, .30, 3); sets.append((P, N, r.uniform(.00012, .00028, 240), (.1, 1), [1, 1, .8, .3]))
+    out_ = [[], [], [], []]; base = 0
+    for P, N, wide, (v0, v1), taper in sets:
+        n, m = P.shape[:2]; D = unit(np.gradient(P, axis=1) + 1e-9); W = unit(np.cross(D, N)); N = unit(np.cross(W, D)); v = np.linspace(0, 1, m); hw = wide[:, None] * np.interp(v, np.linspace(0, 1, len(taper)), taper); L, R = P - W * hw[..., None], P + W * hw[..., None]; tile = r.integers(0, 4, n)[:, None] / 4.; vv = v0 + (v1 - v0) * v; k = np.repeat(np.minimum(vv, 1)[None], n, 0)
+        out_[0].append(np.stack([L, R], 2).reshape(-1, 3)); out_[1].append(np.stack([unit(N - .4 * W), unit(N + .4 * W)], 2).reshape(-1, 3)); out_[2].append(np.stack([np.stack([tile + .005 + 0 * k, k], -1), np.stack([tile + .245 + 0 * k, k], -1)], 2).reshape(-1, 2)); a = (np.arange(n)[:, None] * m + np.arange(m - 1)).ravel() * 2; out_[3].append(np.concatenate([np.stack([a, a + 1, a + 2], 1), np.stack([a + 1, a + 3, a + 2], 1)]) + base); base += n * m * 2
+    return [np.concatenate(o) for o in out_], tie, way
+
+
 def sheet(size=(1024, 512), seed=2):
     """Four locks side by side: single hairs with gaps, thinning to the tip. Colour, height and cover."""
     r = np.random.default_rng(seed); w, h = size; tone, top, cover = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32), np.zeros((h, w), np.float32); v = np.linspace(0, 1, h); X = np.arange(w)

@@ -1,0 +1,6 @@
+// The daughter: hears nothing, cannot be shot, looks at you, comes when told, and light in her face makes her cover her eyes.
+window.blind = true; await begin(); const g = game, y = g.hunter, V = y.pos.constructor, must = (ok, what) => { if (!ok) throw new Error(what); log('ok:', what); }; for (const d of g.doors) d.break?.(); await step(.3); for (const e of [...g.enemies]) g.remove(e); await g.meet('kayla');
+const e = g.spawn([y.pos.x + 1.4, y.pos.z], 180, 'kayla'); e.yaw = 180; y.yaw = 0; await step(.5); must(e.glare < .6 && e.dazzled > .9, 'your light in her face brings her arm up'); await shot('light'); await step(1.6); must(e.dazzled < .01, 'and it comes down again');
+g.level.onNoise(y.pos, 60); await step(.5); must(e.state === 'idle', 'noise does not send her anywhere'); must(!e.shot(y.eye, e.chest().sub(y.eye).normalize(), 9), 'a shot at her finds nothing'); must(e.gaze > .5, 'she looks at you');
+for (const k of ['Bars_A', 'Bars_Reach', 'Give', 'Knock', 'Sit_Floor']) must(e.act(k) > 1.5, 'she has ' + k); e.act('Idle_A'); await step(.5); await shot('her');
+e.come(y.pos, true); await step(3); must(e.pos.distanceTo(y.pos) < 1 && y.health === 100, 'she comes to you and does no harm');
