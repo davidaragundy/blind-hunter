@@ -63,7 +63,7 @@ export class Enemy {
   private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = this.dazzled * .93; if (this.facing) f.only('wide'); else if (this.kind === 'crawler') f.only('cry', this.state === 'idle' ? .45 : 1); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
   tick(dt: number, game: Game) {
     if (this.K.still) { this.pos.y = this.floor + (this.kind === 'bragg' ? .035 : .015); this.face(); return; }
-    this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
+    this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); this.hang(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
     if (this.facing) { this.loom(dt); return; } if (this.seat) { if (this.state === 'led') { this.seated(dt); return; } this.seat = null; }
     const you = game.hunter, d = you.health > 0 ? flat(you.pos, this.pos) : 1e9, run = this.state === 'hunt' || this.state === 'retreat', K = this.K; let v = new T.Vector3(), aim = this.yaw, turn = 220; const toYou = () => yawOf({ x: you.pos.x - this.pos.x, z: you.pos.z - this.pos.z }); this.bone('head').getWorldPosition(this.mouth);
     if (this.kind === 'mimic' && !this.shown && this.state !== 'led') { if (d < 1e8) { aim = toYou(); turn = 50; } if (d < 1.9 && this.sees(you.eye)) { this.shown = true; this.heard.copy(you.pos); this.enter('attack'); } }
@@ -93,7 +93,7 @@ export class Enemy {
     if (this.from.length) this.blend(); this.dazzle(you, d, dt);
     this.gait.tick(dt, this.root, this.yaw, real, this.state === 'search' || run || this.state === 'windup' ? this.heard : null, this.floor, this.state !== 'leap' && this.state !== 'rise');
     const f = this.flinch; for (const k of ['x', 'y', 'z'] as const) { const s = ('v' + k) as 'vx'; f[s] += (-f[k] * 210 - f[s] * 17) * dt; f[k] += f[s] * dt; } if (Math.abs(f.x) + Math.abs(f.y) + Math.abs(f.z) > .002) for (const [n, w] of [['spine_02', .35], ['spine_04', .4], ['neck_01', .5]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), q = new T.Quaternion().setFromEuler(new T.Euler(f.x * w, f.y * w, f.z * w)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
-    this.carry(dt);
+    this.carry(dt); this.hang(dt);
   }
   /** How far the arm is up, 0 to 1. */ private dazzled = 0; private glare = 9; spared = 0;
   /** Your light finds its eyes after the dark: about a second behind the hand, then it is used to it for a while. */
@@ -133,6 +133,18 @@ export class Enemy {
   private long = 1.12;
   /** Into his right hand; long: metres from there to the end that drags. */
   give(o: T.Object3D, long = 1.12) { this.long = long; this.tool = o; this.level.root.add(o); this.root.updateMatrixWorld(true); this.carry(0, true); }
+  /** Lindsey's lantern: hangs from her right hand by its ring, swings as she walks, and lights her from below. lit: 0 is out. */
+  lantern(lamp: T.Object3D, tall: number) {
+    const o = new T.Group(), light = new T.PointLight(0xffa04a, 0, 7, 2); lamp.position.y = -tall; o.add(lamp); light.position.y = -tall + .1; o.add(light); this.level.root.add(o); const warm: T.MeshStandardMaterial[] = []; lamp.traverse((m: any) => { if (m.isMesh) { m.castShadow = false; m.receiveShadow = true; m.material = m.material.clone(); if (m.material.transparent) m.renderOrder = 2; m.material.emissive = new T.Color(0xff8a35); m.material.emissiveMap = m.material.map; warm.push(m.material); } });
+    const flame = new T.Mesh(new T.LatheGeometry([[0, -.012], [.0055, -.007], [.0075, 0], [.0055, .010], [.002, .022], [0, .030]].map(([x, y]) => new T.Vector2(x, y)), 12), new T.MeshBasicMaterial({ color: new T.Color(9, 4.6, 1.5) })); flame.position.y = -tall + .083; o.add(flame);
+    this.lamp = { o, light, flame, warm, lit: 1, x: 0, z: 0, vx: 0, vz: 0, was: this.bone('hand_r').getWorldPosition(new T.Vector3()), t: 0, v: new T.Vector3() }; return this.lamp;
+  }
+  lamp: { o: T.Group; light: T.PointLight; flame: T.Mesh; warm: T.MeshStandardMaterial[]; /** 0 is out, 1 is burning. */ lit: number; x: number; z: number; vx: number; vz: number; was: T.Vector3; v: T.Vector3; t: number } | null = null;
+  private hang(dt: number) {
+    const l = this.lamp; if (!l || dt <= 0) return; const p = this.bone('middle_01_r').getWorldPosition(new T.Vector3()); if (this.doll) { l.lit = chase(l.lit, 0, 1.5, dt); p.y = Math.max(p.y, .47 + this.floor); }
+    const v = p.clone().sub(l.was).divideScalar(dt), ax = clamp((v.x - l.v.x) / dt, -14, 14), az = clamp((v.z - l.v.z) / dt, -14, 14); l.v.lerp(v, .4); l.was.copy(p); l.t += dt; // a pendulum pulled about by the hand
+    l.vx += (-ax * .45 - 26 * l.x - 2.1 * l.vx) * dt; l.vz += (-az * .45 - 26 * l.z - 2.1 * l.vz) * dt; l.x = clamp(l.x + l.vx * dt, -.5, .5); l.z = clamp(l.z + l.vz * dt, -.5, .5); l.o.position.copy(p); l.o.rotation.set(-l.z, (90 - this.yaw) * DEG, l.x, 'YXZ'); l.light.intensity = l.lit * 2.6 * (1 + .09 * Math.sin(l.t * 11.3) * Math.sin(l.t * 3.1) + .05 * Math.sin(l.t * 27)); const k = l.light.intensity / 2.6; l.flame.visible = l.lit > .02; l.flame.scale.set(1, Math.max(.05, k * (1 + .08 * Math.sin(l.t * 19))), 1); for (const m of l.warm) m.emissiveIntensity = .22 * k;
+  }
   /** Up off the floor from wherever he fell. */
   private getUp() {
     const d = this.doll!, hips = this.bone('pelvis').getWorldPosition(new T.Vector3()), hq = this.bone('pelvis').getWorldQuaternion(new T.Quaternion()), spot = this.level.nav.path(hips, hips)?.[0] ?? hips; d.gone(this.level.phys.world); this.doll = null; this.fell = false; this.gait.reset(); this.health = this.K.health * .85; this.pos.set(spot.x, this.floor, spot.z); this.face(); this.root.updateMatrixWorld(true); const pel = this.bone('pelvis'), up = pel.parent!; pel.position.copy(up.worldToLocal(hips.clone())); pel.quaternion.copy(up.getWorldQuaternion(new T.Quaternion()).invert().multiply(hq));
@@ -157,6 +169,6 @@ export class Enemy {
     this.state = 'dead'; this.t = 0; const W = this.level.phys.world; W.removeCollider(this.body, false); W.removeRigidBody(this.kick); this.root.updateMatrixWorld(true); this.doll = new Ragdoll(this.level.phys, this.bones, this.was, this.lastDt); this.doll.push(bone, at, dir.clone().multiplyScalar(9)); this.root.traverse((o) => { o.matrixAutoUpdate = true; });
   }
   /** Out of the world for good. */
-  gone() { const W = this.level.phys.world; if (this.doll) this.doll.gone(W); else { W.removeCollider(this.body, false); W.removeRigidBody(this.kick); } W.removeCharacterController(this.legs); this.doll = null; this.health = 0; this.root.removeFromParent(); this.tool?.removeFromParent(); this.root.traverse((o: any) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
+  gone() { const W = this.level.phys.world; if (this.doll) this.doll.gone(W); else { W.removeCollider(this.body, false); W.removeRigidBody(this.kick); } W.removeCharacterController(this.legs); this.doll = null; this.health = 0; this.root.removeFromParent(); this.tool?.removeFromParent(); this.lamp?.o.removeFromParent(); this.root.traverse((o: any) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); }
   get noisy() { return ease(this.vel); }
 }
