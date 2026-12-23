@@ -55,4 +55,4 @@ if __name__ == '__main__':
             p = os.path.join(OUT, t['f'] + '.mp3')
             if os.path.exists(p): os.remove(p)
         L[n] = (build if n in CUTS else loop)(n)
-    json.dump(L, open(J, 'w')); print(len(L), 'sounds')
+    open(J, 'w').write(json.dumps(L, separators=(',', ':')).replace('],', '],\n')); print(len(L), 'sounds')

@@ -18,9 +18,9 @@ export class Door {
   /** walkers: living things, for anything that comes through it at speed. */
   tick(dt: number, walkers: T.Vector3[]) {
     if (!this.broken) return; this.since += dt; const full = this.d.open;
-    if (!this.burst && this.yaw < full * .8) for (const w of walkers) { const dx = w.x - this.middle.x, dz = w.z - this.middle.z, x = -(dx * this.side.x + dz * this.side.z); if (x > 0 && x < 1.4 && Math.abs(dx * this.along.x + dz * this.along.z) < .75) { this.burst = true; this.spin = 620; this.sound.play('slam', this.middle, 1); break; } }
+    if (!this.burst && this.yaw < full * .8) for (const w of walkers) { const dx = w.x - this.middle.x, dz = w.z - this.middle.z, x = -(dx * this.side.x + dz * this.side.z); if (x > 0 && x < 1.4 && Math.abs(dx * this.along.x + dz * this.along.z) < .75) { this.burst = true; this.spin = 620; this.sound.play('doorSlam', this.middle, 1); break; } }
     if (this.burst) { if (Math.abs(this.spin) > 4) { this.yaw += this.spin * dt; this.spin *= Math.exp(-1.6 * dt); if (this.yaw > full + 6) { this.yaw = full + 6; this.spin *= -.16; } if (this.spin < 0 && this.yaw < full - 6) this.spin = 0; } }
-    else { const t = clamp((this.since - 1.6) / 3.2); if (t > 0 && !this.creaked) { this.creaked = true; this.sound.play(this.d.creak ?? 'door', this.middle, .9); } this.yaw = full * (t < .5 ? .5 * (2 * t) ** 2.2 : 1 - .5 * (2 - 2 * t) ** 2.2); }
+    else { const t = clamp((this.since - 1.6) / 3.2); if (t > 0 && !this.creaked) { this.creaked = true; this.sound.play(this.d.creak ?? 'doorCreak', this.middle, .9); } this.yaw = full * (t < .5 ? .5 * (2 * t) ** 2.2 : 1 - .5 * (2 - 2 * t) ** 2.2); }
     this.pivot.rotation.y = -this.yaw * DEG * (this.d.swing ?? 1); if (this.open && this.guard) { this.level.phys.world.removeCollider(this.guard, true); this.guard = null; }
   }
 }

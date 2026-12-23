@@ -34,6 +34,7 @@ export class Sound {
       const d = b.getChannelData(0); let peak = 0; for (let i = 0; i < d.length; i++) peak = Math.max(peak, Math.abs(d[i])); let i = 0; while (i < d.length && Math.abs(d[i]) < peak * .05) i++; (b as any).skip = clamp(i / b.sampleRate - t.first, 0, Math.max(0, extra) + .06); this.bufs.set(t.f, b);
     })));
   }
+  /** Is there a sound called this, ready to play? */ has = (name: string) => !!this.list[name]?.some((t) => this.bufs.has(t.f));
   length = (name: string) => this.list[name]?.[0]?.len ?? 0;
   /** volume 1 is as recorded. at: where in the world, or nothing for a sound in your own hands. */
   play(name: string, at: T.Vector3 | null = null, volume = 1, { loop = false, pitch = .03, follow = false, delay = 0 } = {}): Voice {
@@ -43,7 +44,7 @@ export class Sound {
     const v: any = { at: at ? (follow ? at : at.clone()) : null, volume, g, send, done: false, s, stop(fade = .08) { if (v.done) return; v.volume = 0; /* or the next place() would turn it back up */ g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, fade / 3); try { s.stop(c.currentTime + fade * 2); } catch { /* already over */ } } };
     if (at) { // three fixed colours, clear, dull and through a wall, that only ever change in loudness, so nothing is modulated while it plays
       const tone = (hz: number, q = .4) => { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = q; return f; }; v.air = c.createGain(); v.clear = c.createGain(); v.dull = c.createGain(); v.dim = tone(1300); g.connect(v.clear).connect(v.air); g.connect(v.dim).connect(v.dull).connect(v.air); v.spot = new Spot(this.ears, v.air); v.echo = c.createGain(); v.air.connect(v.echo).connect(this.walls!.in); v.air.connect(send);
-      v.wall = c.createGain(); v.wall.gain.value = 0; v.thick = tone(520); v.thick2 = tone(900); g.connect(v.thick).connect(v.thick2).connect(v.wall); v.wall.connect(send); g.gain.value = 1; v.off = new T.Vector3(); this.place(v, true); }
+      v.wall = c.createGain(); v.wall.gain.value = 0; v.thick = tone(700); v.thick2 = tone(1100); g.connect(v.thick).connect(v.thick2).connect(v.wall); v.wall.connect(send); g.gain.value = 1; v.off = new T.Vector3(); this.place(v, true); }
     else { g.gain.value = volume; g.connect(this.out); g.connect(send); send.gain.value = .5; v.echo = c.createGain(); v.echo.gain.value = .8; g.connect(v.echo).connect(this.walls!.in); }
     send.connect(this.room); if (loop) { s.loop = true; s.loopStart = skip; s.loopEnd = skip + takes[i].len; } s.start(now, skip); s.onended = () => { v.done = true; this.live.splice(this.live.indexOf(v), 1); g.disconnect(); send.disconnect(); for (const k of ['air', 'clear', 'dull', 'dim', 'wall', 'thick', 'thick2', 'echo']) v[k]?.disconnect(); v.spot?.free(); v.behind?.free(); }; this.live.push(v); v.node = s;
     if (this.log.push({ name, t: performance.now() / 1000, at: at?.toArray().map((n) => +n.toFixed(2)) }) > 400) this.log.shift(); if (at) this.onPlay(name, v.at, volume); return v;

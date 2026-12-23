@@ -23,7 +23,7 @@ async function story(s: Stage) {
   void s.find('spray', 1, V(5.5, .8035, 13.6), undefined, -90);
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
-    await s.wait(1.2); sound.play('slam', STAIRS, 1.3); await s.wait(1.7); await s.speak('paBack', 'Well now... somebody left my door open. Supper’s still hot. I kept it hot for you.', STAIRS, { volume: 1.5 }); s.goal('Find Nora. Two knocks, then her voice.');
+    await s.wait(1.2); sound.play('doorSlam', STAIRS, 1.3); await s.wait(1.7); await s.speak('paBack', 'Well now... somebody left my door open. Supper’s still hot. I kept it hot for you.', STAIRS, { volume: 1.5 }); s.goal('Find Nora. Two knocks, then her voice.');
     const first = crawler(15.2, 16.2, 180, false); if (first) first.patience = .75; calls(5, () => went > 0 || atCage(2.6), [['noraWho', 'Hello? Is... is somebody there?'], ['noraPlease', 'Please. Please say it’s you.']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 8.6 || !first.asleep || !first.alive); if (!first.alive) return; first.wake(you.pos); await s.wait(1.4); await hint('Something is crawling. Turn until it is straight ahead.'); let said = false; await s.until(() => !first.alive || (said = first.state === 'windup')); if (said) s.say('It stopped. It is about to jump. Shoot.', 2.5); })();
     await s.until(() => atCage(2.4)); went = 1;
@@ -73,13 +73,13 @@ async function ride(s: Stage, raise: (h: number) => void) {
   const ear = near(you.yaw + 78, .2, 1.6); sound.play('mimicThanks', ear, 1, { pitch: 0 }); s.say('Thank you... for opening the door.', 3.4); await s.wait(3.7); over = true;
   // The gun is knocked away, the lamp comes back on, and there is the face.
   you.pos.set(25, 0, 4.4).addScaledVector(heading(you.yaw), -.5); await s.wait(.05); // room for it between you and the wall, whichever wall that is
-  const yaw = you.yaw, it = s.spawn(you.pos.x, you.pos.z, yaw + 180, 'mimic'), hands = s.game.view.hands, face = near(yaw, .5, 1.6); sound.play('swing', face, .9); sound.play('clank', near(yaw + 60, .7, .1), .9, { delay: .12 }); hands.visible = false; if (it) { it.yaw = yaw + 180; it.facing = { eye: you.eye, metres: .55 }; } you.pitch = 0; you.lit = 1.5; sound.play('jumpscare', face, .8, { pitch: 0 });
+  const yaw = you.yaw, it = s.spawn(you.pos.x, you.pos.z, yaw + 180, 'mimic'), hands = s.game.view.hands, face = near(yaw, .5, 1.6); sound.play('swing', face, .9); sound.play('clank', near(yaw + 60, .7, .1), .9, { delay: .12 }); hands.visible = false; if (it) { it.yaw = yaw + 180; it.facing = { eye: you.eye, metres: .55 }; } you.pitch = 0; you.lit = 1.5;
   const t1 = s.time; await s.each(() => { const t = s.time - t1; if (it) it.facing!.metres = .55 - .22 * ease(clamp((t - .35) / .5)); you.yaw = yaw + Math.sin(s.time * 61) * .5; you.pitch = Math.cos(s.time * 53) * .4; return t > .9; }); s.game.view.feel.fade = 1; you.lit = 0; winch.stop(.03); void s.each(() => { s.game.view.feel.fade = 1; }); await s.wait(1.8); you.lit = 1; hands.visible = true; s.win({ title: 'You let it out', text: `It rode up in your lift, with your sister’s voice. Nora is still down there.${you.shots ? ` You hit with ${you.hits} of ${you.shots} shots.` : ''}` });
 }
 
 /** Someone upstairs comes down to see who touched his lights. */
 async function father(s: Stage, stop: () => boolean) {
-  await s.wait(5); s.sound.play('upstairs', V(6, 3, 13), 1.3); await s.wait(3.5); await s.speak('paLights', 'I cooked all day. All day! And she won’t even look at me. Look at me!', V(3, 3.2, 12.5), { volume: 1.5 }); await s.speak('paSorry', 'I’m sorry. I’m sorry, son. I didn’t mean to shout.', V(3, 3.2, 12.5), { volume: 1.5 }); await s.wait(1); s.sound.play('stairs', V(1.65, 1.6, 14.6), 1.4); await s.wait(4.6); if (s.game.enemies.some((e) => e.kind === 'pa')) return;
+  await s.wait(5); s.sound.play('upstairs', V(6, 3, 13), 1.3); await s.wait(3.5); await s.speak('paLights', 'I cooked all day. All day! And she won’t even look at me. Look at me!', V(3, 3.2, 12.5), { volume: 1.5 }); await s.speak('paSorry', 'I’m sorry. I’m sorry, son. I didn’t mean to shout.', V(3, 3.2, 12.5), { volume: 1.5 }); await s.wait(1); s.sound.play('stairsRun', V(1.65, 1.6, 14.6), 1.4); await s.wait(4.6); if (s.game.enemies.some((e) => e.kind === 'pa')) return;
   const pa = bring(s, 2.9, 15.9); if (pa && !stop()) { await s.until(() => s.time >= s.talk); s.say('Boots, and a shovel. Three shots to put him down.', 4); }
 }
 function bring(s: Stage, x: number, z: number) { const pa = s.spawn(x, z, 0, 'pa'); if (pa) { pa.downFor = 22; pa.wake(s.you.pos); } return pa; }
@@ -113,5 +113,5 @@ const NEAR: [string, string][] = [['mimicCloser', 'Come closer. It’s me. It’
 
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
-  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairs', 'upstairs', 'rush', 'drag', 'jumpscare', 'paBack', 'paSupper', 'paSorry', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
+  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'paBack', 'paSupper', 'paSorry', 'paLights', 'paDown', 'paHear', 'paHeart', 'voiceComing', 'voiceFound', 'voiceMissed', 'voiceTooSlow', 'noraHere', 'noraWho', 'noraPlease', 'noraCame', 'noraQuiet', 'noraPower', 'noraWay', 'noraHurry', 'noraBreaker', 'noraStay', 'noraLocked', 'noraLift', 'noraNotMe', 'mimicOut', 'mimicCloser', 'mimicStop', 'mimicHear', 'mimicThanks'],
 };

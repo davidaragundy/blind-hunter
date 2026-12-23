@@ -5,7 +5,7 @@ Handoff notes, 22 December 2026. The README explains the files, controls and how
 ## Working and checked
 - The room: chained door, one dead man, shotgun, menus, touch layout, settings, stories, moving between places.
 - Sound (`src/engine/ears.ts`, `audio.ts`): four measured heads as fixed filters, a delay for each ear, near-ear boost, ten echoes from the real walls, sound bending round doorways, shut doors muffling. Nothing swaps while it plays, so it has no grain. Measured the same in Chrome and iPhone Safari (simulator). Nobody has judged it by ear yet: the Sound check page exists for that. AudioWorklet was avoided because phones open the game over plain http on the local network, where it is not available.
-- Real recordings for shells, lock, swings, wet steps and chimes. `tools/sounds.mjs` keeps those five. Do not use the `pain` sounds: they are grunts.
+- Real recordings for shells, lock, swings, wet steps and chimes. `tools/sounds.py` keeps those five. Do not use the `pain` sounds: they are grunts.
 
 - Crosshair, title, pause, death and settings screens, looked at on a computer and an 852x393 phone. `tools/title.js` makes the title picture. In Chrome and Edge the game plays in full screen (a setting) so Escape can pause without the browser's notice returning.
 - Porch, then the cellar room, then the basement, start to finish. Dying goes back to the last checkpoint, and closing the page keeps it (localStorage `blind-hunter-at`).
