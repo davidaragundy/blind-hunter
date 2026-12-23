@@ -37,7 +37,7 @@ export class Enemy {
     this.enter('idle'); this.anim.update(Math.random()); this.face();
   }
   /** The body others bump into, and shins that shove loose things aside instead of being stopped by them. */
-  private solid() { const W = this.level.phys.world, p = this.pos; this.body = W.createCollider(R.ColliderDesc.capsule(this.K.half, .26).setTranslation(p.x, this.mid, p.z).setCollisionGroups(GROUP.walker)); this.kick = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, .4, p.z)); W.createCollider(R.ColliderDesc.capsule(this.K.half > .3 ? .2 : .05, .17).setMass(20).setCollisionGroups((8 << 16) | 2), this.kick); }
+  private solid() { const W = this.level.phys.world, p = this.pos; this.body = W.createCollider(R.ColliderDesc.capsule(this.K.half, .26).setTranslation(p.x, this.mid, p.z).setCollisionGroups(GROUP.walker)); this.kick = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(p.x, .4, p.z)); W.createCollider(R.ColliderDesc.capsule(this.K.half > .3 ? .2 : .05, .17).setMass(20).setCollisionGroups(GROUP.shins), this.kick); }
   private get mid() { return this.K.half + .28; }
   private bone = (n: string) => this.bones.get(n)!; chest = () => this.bone('spine_04').getWorldPosition(new T.Vector3()); get pos() { return this.root.position; } get alive() { return this.health > 0; } get friend() { return !!this.K.friend; }
   /** Plays one of its clips where it stands (Bars_A, Give, Sit_Eat ...) until told otherwise. Returns its seconds. */ act(clip: string, loop = true, fade = .4) { if (this.state !== 'led') { this.state = 'idle'; this.t = 0; this.way = []; } return this.len = this.anim.play(clip, fade, loop); }
