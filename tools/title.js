@@ -1,6 +1,5 @@
-// The picture behind the title: the front door by a bulb, taken from the real porch. With pnpm dev running:
-// node tools/test/play.mjs /tmp/title tools/title.js --place=porch > /tmp/title.txt, then node tools/title.mjs /tmp/title.txt
-const g = game, h = g.hunter, v = g.view, c = v.cam; await begin(); window.blind = true; await step(1); h.pos.set(5.2, 0, 7.6); h.yaw = -100; await step(.3); v.hands.visible = false; v.feel.fade = 0;
-g.level.root.traverse((o) => { if (o.geometry?.isInstancedBufferGeometry) o.visible = false; }); // rain that hangs in the air gives the picture away
-const Spot = h.flash.constructor, bulb = new Spot(0xffb978, 40, 40, 1.12, 1, 1.6); bulb.castShadow = true; bulb.shadow.mapSize.set(2048, 2048); bulb.shadow.bias = -.0006; bulb.shadow.normalBias = .02; bulb.shadow.camera.near = .1; bulb.shadow.radius = 5; bulb.position.set(4.1, 2.35, 3.6); bulb.target.position.set(4.6, .2, 2.2); v.world.add(bulb, bulb.target); bulb.target.updateMatrixWorld();
-h.lamp.intensity = h.flash.intensity = h.bounce.intensity = 0; v.world.environmentIntensity = .004; Object.defineProperty(window, 'devicePixelRatio', { value: 2 }); v.size(); c.position.set(5.1, 1.15, 8.6); c.rotation.set(.01, .075, 0, 'YXZ'); c.fov = 44; c.updateProjectionMatrix(); c.updateMatrixWorld(); v.render(); log(v.gl.domElement.toDataURL('image/png'));
+// The picture behind the title: the house from the road side, the last of the light, and the one window with a lamp in it, taken from the real yard. With pnpm dev running:
+// node tools/test/play.mjs /tmp/title tools/title.js --place=yard > /tmp/title.txt, then node tools/title.mjs /tmp/title.txt
+const g = game, h = g.hunter, v = g.view, c = v.cam; window.blind = true; await begin(); await step(2); for (let i = 0; i < 4; i++) { dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyX' })); await step(1.5, 1 / 30); } await step(6, 1 / 30); // past the call
+v.hands.visible = false; h.lamp.intensity = h.flash.intensity = h.bounce.intensity = 0; v.feel.fade = 0; v.feel.exposure = .55; Object.defineProperty(window, 'devicePixelRatio', { value: 2 }); v.size();
+c.position.set(17.3, 1.35, 15.5); c.lookAt(10.6, 2.5, 7); c.fov = 44; c.updateProjectionMatrix(); c.updateMatrixWorld(); v.render(); v.render(); log(v.gl.domElement.toDataURL('image/png'));
