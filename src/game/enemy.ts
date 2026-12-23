@@ -85,7 +85,7 @@ export class Enemy {
     if (top && fact?.feet) top.rate = clamp(real / fact.speed! / K.size, .15, this.kind === 'pa' ? 2.1 : 1.7); // the clip runs at the body's real speed, so planted feet stay planted
     if (this.kind === 'crawler') this.crawl(real, dt); this.pos.y = this.floor + this.hop - .40 * this.K.size * this.kneel;
     for (const [n, b] of this.bones) { if (!this.was.has(n)) this.was.set(n, new T.Vector3()); if (/^(pelvis|spine_02|spine_05|head|(upperarm|lowerarm|hand|thigh|calf|foot)_[lr])$/.test(n)) b.getWorldPosition(this.was.get(n)!); } this.lastDt = dt;
-    this.reachLeft = d; this.anim.update(dt); if (top && fact?.feet) fact.lands!.forEach((k, i) => { if (!this.anim.passed(k)) return; const at = this.bone('foot_' + fact.feet![i]).getWorldPosition(new T.Vector3()).setY(this.floor + .03), hard = name === 'Run_A' || this.kind === 'pa' ? 1 : .75; this.level.footfall(at, hard, this.kind === 'kayla' && fact.feet![i] === 'l' ? 'socks' : FEET[this.kind]); if (this.kind === 'pa' && fact.feet![i] === 'l') this.sound.play('shovel', this.bone('hand_r').getWorldPosition(new T.Vector3()).setY(.03), .8); });
+    this.reachLeft = d; this.anim.update(dt); if (top && fact?.feet) fact.lands!.forEach((k, i) => { if (!this.anim.passed(k)) return; const at = this.bone('foot_' + fact.feet![i]).getWorldPosition(new T.Vector3()).setY(this.floor + .03), hard = name === 'Run_A' || this.kind === 'pa' ? 1 : .75; this.level.footfall(at, hard, this.kind === 'kayla' && fact.feet![i] === 'l' ? 'socks' : FEET[this.kind]); if (this.kind === 'pa' && this.tool && fact.feet![i] === 'l') this.sound.play('shovel', this.bone('hand_r').getWorldPosition(new T.Vector3()).setY(.03), .8); });
 
     // Upright enough to look at you while it runs, and the body gives where it is shot.
     if (this.kind === 'mimic') { this.gaze = chase(this.gaze, !this.shown && d < 3.4 ? 1 : 0, 2.2, dt); /* its face comes up as you get close */ this.stare(you.eye.clone().sub(this.mouth)); }
@@ -129,12 +129,13 @@ export class Enemy {
   /** Where the story sends him, and what he looks at once he is there. While it does he neither hears nor hunts. */
   private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null };
   /** Under the story's orders until wake() or a shot. */
-  walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.seat = null; this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); const l = this.anim.play(this.K.walk, .3, true); this.len = l; }
-  /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.seat = null; this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
+  walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); const l = this.anim.play(this.K.walk, .3, true); this.len = l; }
+  /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
   /** One blow at whatever he stands in front of. */ blow() { this.anim.play('Attack_B', .15, false); return this.facts.Attack_B?.hit ?? .7; }
   /** On a chair, hips over this point, facing that way. clip: Sit_A, Sit_Eat, Sit_Stop, Sit_Under. */
   seat: { x: number; z: number; yaw: number; from: P2; t: number } | null = null;
-  sit(x: number, z: number, yaw: number) { if (!this.alive) return; this.stand(); this.seat = { x, z, yaw, from: { x: this.pos.x, z: this.pos.z }, t: 0 }; this.act('Sit_A', true, .9); }
+  sit(x: number, z: number, yaw: number) { if (!this.alive) return; this.stand(); this.seat = { x, z, yaw, from: { x: this.pos.x, z: this.pos.z }, t: 0 }; this.act('Sit_A', true, .9); /* the chair comes out from the table, and takes his weight */ if (Math.hypot(this.pos.x - x, this.pos.z - z) > .3) { this.sound.play('chairScrape', new T.Vector3(x, this.floor + .05, z), .7); this.sound.play('chairSit', new T.Vector3(x, this.floor + .45, z), .9, { delay: .75 }); } }
+  /** Up: the chair goes back. */ unseat() { const s = this.seat; this.seat = null; if (s && s.t > .5) this.sound.play('chairScrape', new T.Vector3(s.x, this.floor + .05, s.z), .8); }
   private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.bone('head').getWorldPosition(this.mouth); this.anim.update(dt); this.root.updateMatrixWorld(true); }
   get arrived() { return this.state === 'led' && !this.lead.going; }
   private long = 1.12;
