@@ -81,6 +81,9 @@ def spots(P, seed, count, small, big):
     return m
 
 
+grey_ = lambda c: c @ rgb(.3, .59, .11)
+
+
 def flesh(sheet, P, N, look, face, head, tips=()):
     """Old skin with blood still in it. Returns colour, height, roughness and how open to light each texel is."""
     well = look.get('well'); s = look['seed']; Q = P + s; g = sheet @ rgb(.3, .59, .11); E, M = face.E, face.M; warp = np.stack([fbm(Q * 9 + k * 31, 3) for k in range(3)], -1); X = np.abs(P[..., 0]); up, out = P[..., 1] - E[1], P[..., 2] - E[2]
@@ -123,6 +126,9 @@ def flesh(sheet, P, N, look, face, head, tips=()):
         c = mix(c, c * rgb(.93, .66, .58), cold * .75); c = mix(c, c * rgb(.62, .52, .42), cold * step(-.1, .4, fbm(Q * 38 + 12, 4)) * .7); graze = raw * step(-.25, .25, noise(Q * np.array([900, 260, 900])) + .5 * noise(Q * 420 + 7)); c = mix(c, rgb(.34, .085, .06), graze * .75); f = f + raw * (.36 + max(0, -look.get('scabs', -.06))) + raw * .22 * noise(Q * 520)
     scab = step(.43, .47, f); rim = step(.36, .43, f) * (1 - scab); c = mix(c, c * rgb(.95, .62, .55), rim * .5); c = mix(c, rgb(.17, .055, .035) * (1 + .7 * fbm(Q * 240, 2)[..., None]), scab * .93)
     c = mix(c, c * rgb(.52, .44, .46), step(.02, .45, dead)); c = mix(c, rgb(.040, .034, .032) * (1 + .9 * fbm(Q * 300, 3)[..., None]), step(.35, .8, dead) * .95)
+    if look.get('dry'):  # weeks or years after: the colour goes first, then the water
+        k_ = look['dry']; c = mix(c, np.repeat(grey_(c)[..., None], 3, -1) * rgb(1.10, 1.0, .80), .45 + .25 * k_); c = c * mix(rgb(1, 1, 1), rgb(.90, .84, .70), k_); blot = step(-.05, .45, fbm(Q * 16 + 3, 5)); c = mix(c, c * mix(rgb(.76, .66, .68), rgb(.70, .56, .42), k_), blot * .6)
+        if head: c = mix(c, c * rgb(.52, .40, .38), np.clip(lips * 1.1, 0, 1) * .8); c = mix(c, c * rgb(.55, .46, .44), np.clip(lids, 0, 1) * .4)
     if look.get('coal'):  # thirty years of it: solid to the elbows, tattooed into every crease, and wiped across the face by those hands
         black = fbm(Q * 26 + 5, 4)
         if head: soot = step(.02, .60, black + .55 * step(-.03, -.10, up) + .45 * fold + .30 * step(.03, .07, X) - .22); c = mix(c, c * rgb(.30, .28, .27), soot * .72); c = mix(c, rgb(.035, .032, .030), step(.25, .9, soot) * step(.1, .5, fbm(Q * 110, 3)) * .5)
@@ -284,6 +290,36 @@ def jumper(P, joints, sleeve):
     h = st * (1 - rib) + rib * (.35 * st + .9 * ribs); c = np.zeros(P.shape, np.float32) + rgb(.60, .515, .40); chest = joints['spine_05'][1] - .01; way = np.where(arm > .5, v - .16, chest - v)
     for lo, hi, k in ((.0, .022, rgb(.30, .115, .085)), (.034, .046, rgb(.13, .17, .185)), (.058, .080, rgb(.30, .115, .085))): r_ = np.floor(b) * T; way_ = np.where(arm > .5, r_ - .16, chest - r_); c = mix(c, k, (step(lo - .001, lo, way_) * step(hi + .001, hi, way_)))
     c = c * (.42 + .62 * np.clip(h, 0, 1) ** .8)[..., None] * (1 + .10 * fbm(P * 300, 2) + .10 * fbm(P * 14, 4))[..., None]; return c, h
+
+
+def uniform(P, joints, sleeve):
+    """A deputy's tan shirt: creases down the front, dark tabs on the shoulders, a patch on the sleeve, two pockets."""
+    u, v = woven(P, joints, sleeve); c = np.zeros(P.shape, np.float32) + rgb(.52, .445, .315); c = c * (1 + .07 * fbm(P * 18, 4) + .05 * np.sin((u + v) * 2 * np.pi / .0016))[..., None]; top = joints['spine_05'][1] - .035; body_ = np.asarray(sleeve) < .5; front = body_ & (P[..., 2] > joints['neck_01'][2])
+    for sg in (1, -1): b = np.maximum(np.abs(P[..., 0] - sg * .082) / .050, np.abs(P[..., 1] - top + .070) / .055); c = c * (1 - .45 * gauss((b - 1) * .05, .0012) * front)[..., None]; flap = (np.abs(P[..., 0] - sg * .082) < .050) & (np.abs(P[..., 1] - top + .028) < .013) & front; c = mix(c, rgb(.23, .17, .11), flap * .9)
+    tab = body_ & (np.abs(P[..., 2] - joints['upperarm_l'][2]) < .020) & (np.abs(P[..., 0]) > .075) & (P[..., 1] > joints['upperarm_l'][1]); c = mix(c, rgb(.23, .17, .11), tab * .9); d = np.hypot(v - .10, u * .9); patch = step(.036, .035, d) * (~body_); c = mix(c, mix(rgb(.14, .19, .13) + 0 * c, rgb(.70, .56, .26), step(.030, .031, d) + step(.013, .012, d)), patch * .95); return mix(c, c * rgb(.62, .53, .42), step(.05, .5, fbm(P * 8 + 3, 4)) * .5)
+
+
+def uniform_legs(P, joints):
+    c = np.zeros(P.shape, np.float32) + rgb(.155, .12, .085); c = c * (1 + .08 * noise(P * 260) + .10 * fbm(P * 12, 4))[..., None]; stripe = step(.012, .011, np.abs(P[..., 2] - joints['thigh_l'][2])) * (np.abs(P[..., 0]) > .10) * (P[..., 1] < joints['thigh_l'][1]); c = mix(c, rgb(.33, .27, .18), stripe * .7); w = joints['spine_01'][1] - .058; belt = step(.024, .022, np.abs(P[..., 1] - w)); c = mix(c, rgb(.022, .020, .018), belt); return mix(c, rgb(.62, .50, .25), belt * (np.abs(P[..., 0]) < .024) * (P[..., 2] > 0))
+
+
+def plate(text, size=(256, 56)):
+    from PIL import Image, ImageDraw, ImageFont
+    im = Image.new('L', size); f = ImageFont.load_default(38); w = ImageDraw.Draw(im); b = w.textbbox((0, 0), text, font=f); w.text((size[0] / 2 - (b[0] + b[2]) / 2, size[1] / 2 - (b[1] + b[3]) / 2), text, 255, font=f); t = np.asarray(im, np.float32) / 255; Y, X = np.mgrid[:size[1], :size[0]] / 40.; c = np.zeros((size[1], size[0], 3), np.float32) + rgb(.80, .62, .30); c = mix(c, c * .55, step(-.1, .5, fbm(np.stack([X, Y, 0 * X], -1) * 2, 4)) * .6); return mix(c, rgb(.03, .025, .02), t)
+
+
+def gown(P, joints, sleeve):
+    """White flannel, washed every week for thirty-eight years, a row of small buttons and a narrow blue ribbon."""
+    u, v = woven(P, joints, sleeve); c = np.zeros(P.shape, np.float32) + rgb(.66, .635, .57); c = c * (1 + .05 * fbm(P * 24, 4) + .04 * np.sin(u * 2 * np.pi / .0016) * np.sin(v * 2 * np.pi / .0016))[..., None]; front = (P[..., 2] > joints['neck_01'][2]) & (np.asarray(sleeve) < .5); top = joints['spine_05'][1]; c = c * (1 - .25 * gauss(P[..., 0] - .012, .0011) * front)[..., None]
+    for k in range(5): d = np.hypot(P[..., 0], P[..., 1] - (top - .012 - .045 * k)); c = mix(c, rgb(.80, .77, .68), step(.0048, .0042, d) * front); c = c * (1 - .4 * gauss(d - .0052, .0007) * front)[..., None]
+    ribbon = step(.0045, .0040, np.abs(P[..., 1] - joints['spine_03'][1] - .012 - .002 * np.sin(P[..., 0] * 90))) * (np.asarray(sleeve) < .5); return mix(c, rgb(.32, .42, .52), ribbon * .9)
+
+
+def linen(size=512):
+    """A cloth napkin with two red lines, ironed once, with everything he has eaten since."""
+    Y, X = np.mgrid[:size, :size] / size; q = np.stack([X * 6, Y * 6, 0 * X + 3], -1); c = np.zeros((size, size, 3), np.float32) + rgb(.62, .585, .50); edge = np.minimum(Y, 1); c = c * (1 + .06 * np.sin(X * 900) * np.sin(Y * 900) + .06 * fbm(q * 3, 3))[..., None]
+    for at, w in ((.075, .011), (.115, .005)): line = step(w, w * .8, np.abs((1 - Y) - at - .75 * np.abs(X - .5))); c = mix(c, rgb(.36, .075, .06), line * .8)
+    s = step(.02, .38, fbm(q * .55 + 9, 5) + .28 * (1 - Y) - .06); c = mix(c, c * rgb(.46, .34, .22), s * .85); s = step(.22, .40, fbm(q * 1.1 + 31, 5)); c = mix(c, rgb(.10, .055, .035), s * .8); return c, fbm(q * 1.5, 4) * .004 + np.sin(X * 900) * .00006
 
 
 def denim(P):
