@@ -89,8 +89,6 @@ def cells(p):
 
 
 over = lambda a, b, k: a + (b - a) * k
-#: The thumb's nail does not sit square on its bone.
-TWIST = np.cos(.0), np.sin(.0)
 bump = lambda x, w: np.exp(-(x / w) ** 2)
 #: Where the two pieces of skin lie on the picture. The hand is MakeHuman's own layout blown up; the forearm is laid on its side below it.
 def layout(uv, fu, hand):
@@ -114,7 +112,7 @@ def skin(co, tri, tu, uvs, W, B, photo, puv):
     back = step(.25, -.35, face); palm = 1 - back; h = np.zeros(len(p)); red = np.zeros(len(p)); dark = np.zeros(len(p)); smooth_ = np.zeros(len(p)); nail = np.zeros(len(p)); tip = np.zeros(len(p)); moon = np.zeros(len(p)); line = np.zeros(len(p)); wob = noise(p * 260); wob2 = fbm(p * 90, 3)
     for f in FINGERS:
         for j in range(3):
-            x, y, z = loc[f, j].T; x, z = (x * TWIST[0] + z * TWIST[1], z * TWIST[0] - x * TWIST[1]) if f == 'thumb' and j == 2 else (x, z); L = np.linalg.norm(B[f, j][1] - B[f, j][0]); r = .0085 if f != 'thumb' else .0105; mine = k[f, j] + (k[f, j - 1] if j else k.get((f, 'palm'), k['hand']))
+            x, y, z = loc[f, j].T; L = np.linalg.norm(B[f, j][1] - B[f, j][0]); r = .0085 if f != 'thumb' else .0105; mine = k[f, j] + (k[f, j - 1] if j else k.get((f, 'palm'), k['hand']))
             if j or f == 'thumb': # the folds over a bent joint, and the lines it makes on the inside
                 s = y + .10 * x * x / r + wob * .0007; fold = bump(y + .0005, .0052 if j == 1 else .0036) * bump(x, r * .85) * back * mine; h += -.00030 * fold * (np.abs(np.sin(np.pi * s / .00185 + wob2 * 2.2)) ** 3 * 1.2 - .2); red += .55 * fold; dark += .28 * fold * np.abs(np.sin(np.pi * s / .00185 + wob2 * 2.2)) ** 4
                 for off in ((-.0011, .0013) if j == 1 else (0,)): e = bump(y - off - .0016 + .05 * x * x / r + wob * .0004, .00055) * palm * mine; h -= .00042 * e; line += .8 * e; red += .35 * e
@@ -177,7 +175,7 @@ class Limb:
 
 def grid(n, m, closed=True):
     """Triangles over n rows of m columns. Rows run up the arm, columns go round; the last column repeats the first, for the picture's seam."""
-    i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel(); return np.concatenate([np.stack([i, i + m, i + 1], 1), np.stack([i + 1, i + m, i + m + 1], 1)])
+    i = np.arange((n - 1) * m).reshape(n - 1, m)[:, :-1].ravel(); return np.concatenate([np.stack([i, i + 1, i + m], 1), np.stack([i + 1, i + m + 1, i + m], 1)])
 
 
 def sleeve(limb):
@@ -204,7 +202,7 @@ def cloth(co, tri, uv, long, W=1024):
 def ring(co, W, B):
     """A plain gold band on the ring finger."""
     p, q, R = B['ring', 0]; d = (co - p) @ R; near = (np.abs(d[:, 1] - .024) < .005) & (W['ring', 0] > .5); d = d[near]; c = d.mean(0); a, b = np.ptp(d[:, 0]) / 2, np.ptp(d[:, 2]) / 2; c[0], c[2] = (d[:, 0].min() + d[:, 0].max()) / 2, (d[:, 2].min() + d[:, 2].max()) / 2
-    prof = [(-.0024, .0000), (-.0025, .0010), (-.0018, .00165), (0, .0019), (.0018, .00165), (.0025, .0010), (.0024, .0000)]; T = np.linspace(0, 1, 41) * 2 * np.pi; P = np.stack([[np.stack([(a + o) * np.cos(t), s, (b + o) * np.sin(t)]) for t in T] for s, o in prof]); P[:, -1] = P[:, 0]; P += c; return (P @ R.T + p).reshape(-1, 3), grid(len(prof), len(T))
+    prof = [(-.0024, .0000), (-.0025, .0010), (-.0018, .00165), (0, .0019), (.0018, .00165), (.0025, .0010), (.0024, .0000)]; T = np.linspace(0, 1, 41) * 2 * np.pi; P = np.stack([[np.stack([(a + o) * np.cos(t), s, (b + o) * np.sin(t)]) for t in T] for s, o in prof]); P[:, -1] = P[:, 0]; P += c; return (P @ R.T + p).reshape(-1, 3), grid(len(prof), len(T))[:, ::-1]
 
 
 def watch(limb):
@@ -212,7 +210,7 @@ def watch(limb):
     at = .032; m = 65; prof = [(-.0088, .0004), (-.0090, .0026), (-.0078, .0033), (0, .0035), (.0078, .0033), (.0090, .0026), (.0088, .0004)]; T, A = np.meshgrid(np.linspace(0, 1, m), [at + a for a, _ in prof]); O = np.array([o for _, o in prof])[:, None] * np.ones_like(T); strap = limb.at(A, T, O); strap[:, -1] = strap[:, 0]; S = (strap.reshape(-1, 3), grid(len(prof), m))
     i = int(at / limb.long * 399); C = limb.at(np.array(at), np.array(0.), np.array(.0)); X, Y, D = limb.X[i], limb.Y[i], limb.D[i]; k = 48; a = np.arange(k + 1) / k * 2 * np.pi; sq = lambda w, l, n: np.stack([np.sign(np.cos(a)) * np.abs(np.cos(a)) ** (2 / n) * w, np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (2 / n) * l], 1)
     rows = [(.0150, .0165, -.0035), (.0165, .0182, .0008), (.0165, .0182, .0046), (.0158, .0174, .0060), (.0148, .0163, .0064), (.0146, .0161, .0062)]; pts = np.stack([C + sq(w, l, 7)[:, :1] * Y + sq(w, l, 7)[:, 1:] * D + X * z for w, l, z in rows]); pts[:, -1] = pts[:, 0]; case = (pts.reshape(-1, 3), grid(len(rows), k + 1))
-    w, l, z = .0146, .0161, .0062; q = sq(w, l, 7)[:-1]; face = np.concatenate([[C + X * z], C + q[:, :1] * Y + q[:, 1:] * D + X * z]); fuv = np.concatenate([[[.5, .5]], .5 + q / [2 * w, 2 * l]]); ft = np.array([[0, 1 + j, 1 + (j + 1) % k] for j in range(k)]); return S, case, (face, ft, fuv)
+    w, l, z = .0146, .0161, .0062; q = sq(w, l, 7)[:-1]; face = np.concatenate([[C + X * z], C + q[:, :1] * Y + q[:, 1:] * D + X * z]); fuv = np.concatenate([[[.5, .5]], .5 + q / [2 * w, 2 * l]]); ft = np.array([[0, 1 + (j + 1) % k, 1 + j] for j in range(k)]); return S, case, (face, ft, fuv)
 
 
 def main():
