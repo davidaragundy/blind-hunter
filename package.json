@@ -8,7 +8,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "assets": "node tools/surfaces.mjs && node tools/props.mjs && node tools/gun.mjs && node tools/sounds.mjs && node tools/levels/room.mjs && node tools/levels/basement.mjs"
+    "assets": "node tools/surfaces.mjs && node tools/props.mjs && node tools/gun.mjs && python3 tools/sounds.py && node tools/levels/room.mjs && node tools/levels/basement.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.21.0",
