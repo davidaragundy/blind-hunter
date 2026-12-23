@@ -4,6 +4,7 @@ from scipy.spatial import cKDTree
 from human import unit, triangles, normals
 from skin import noise, fbm, step, mix, blur, slopes
 
+from hair import HAIRLINE
 rgb = lambda *c: np.array(c, np.float32)
 gauss = lambda d, w: np.exp(-(d / w) ** 2)
 FACE = 'expression/units/caucasian/'
@@ -82,21 +83,25 @@ def spots(P, seed, count, small, big):
 
 def flesh(sheet, P, N, look, face, head, tips=()):
     """Old skin with blood still in it. Returns colour, height, roughness and how open to light each texel is."""
-    s = look['seed']; Q = P + s; g = sheet @ rgb(.3, .59, .11); E, M = face.E, face.M; warp = np.stack([fbm(Q * 9 + k * 31, 3) for k in range(3)], -1); X = np.abs(P[..., 0]); up, out = P[..., 1] - E[1], P[..., 2] - E[2]
+    well = look.get('well'); s = look['seed']; Q = P + s; g = sheet @ rgb(.3, .59, .11); E, M = face.E, face.M; warp = np.stack([fbm(Q * 9 + k * 31, 3) for k in range(3)], -1); X = np.abs(P[..., 0]); up, out = P[..., 1] - E[1], P[..., 2] - E[2]
     pores = g - blur(g, 4); lines = blur(g, 1.5) - blur(g, 12)
     tone = np.array(look.get('tone', (.645, .56, .455)), np.float32)
     # the photo's stubbled scalp goes; its cheeks, lids and lips stay
     scalp = (np.maximum(np.maximum(step(.036, .056, up), step(-.035, -.062, out)), step(.045, .058, X) * step(-.045, -.02, up)) if head else np.zeros_like(g)); low = blur(sheet, 16); ref = np.median(low[(up < .05) & (up > .02) & (X < .03) & (out > 0)], 0) if head else np.median(sheet[np.abs(P).sum(-1) > 0], 0)
-    c = sheet / ref * tone; plain = tone * (1 + .45 * pores[..., None]); c = mix(c, plain, scalp); c = mix(c, np.repeat((c @ rgb(.3, .59, .11))[..., None], 3, -1) * rgb(1.07, 1.0, .90), .28); pores = pores * (1 - .85 * scalp); lines = lines * (1 - .9 * scalp)
+    c = sheet / ref * tone; plain = tone * (1 + .45 * pores[..., None]); c = mix(c, plain, scalp); c = mix(c, np.repeat((c @ rgb(.3, .59, .11))[..., None], 3, -1) * rgb(1.07, 1.0, .90), .06 if well else .28); pores = pores * (1 - .85 * scalp); lines = lines * (1 - .9 * scalp)
     # blood close under it in some places, gone from others
     red = .30 * step(-.1, .5, fbm(Q * 14 + warp, 4)); white = step(.05, .5, fbm(Q * 8 + 60, 4)); dark = np.zeros_like(g)
     if head:
         nose = gauss(np.linalg.norm(P - (E + [0, -.040, .030]), axis=-1), .020); cheek = sum(gauss(np.linalg.norm(P - (E + [k * .046, -.036, -.004]), axis=-1), .024) for k in (-1, 1)); ears = sum(gauss(np.linalg.norm(P - e, axis=-1), .030) for e in face.ear); lids = sum(gauss(np.linalg.norm((P - e - [0, -.002, .012]) * [1, 1.25, .6], axis=-1), .0175) for e in face.eye); rims = sum(gauss(np.linalg.norm((P - e - [0, -.001, .012]) * [.8, 1.5, .5], axis=-1), .0125) for e in face.eye)
-        thread = 1 - step(0, .07, np.abs(noise(Q * 160 + warp * 6))); red = red + .85 * nose + .55 * cheek + .6 * ears + (nose + cheek) * thread * .7 + .9 * rims; dark = lids * .75 + sum(gauss(np.linalg.norm((P - e - [0, -.017, .010]) * [.75, 1.4, .5], axis=-1), .015) for e in face.eye) * .55; lips = gauss(np.linalg.norm((P - M - [0, 0, .012]) * [.55, 1.5, .5], axis=-1), .0125)
-    c = mix(c, c * rgb(1.13, .74, .64), np.clip(red, 0, 1) * .62); c = mix(c, c * rgb(1.02, 1.03, .98) + .015, white * .5); c = mix(c, c * rgb(.60, .47, .46), np.clip(dark, 0, 1) * .72)
-    vein = (1 - step(0, .06, np.minimum(np.abs(noise(Q * 22 + warp * 2)), 1.4 * np.abs(noise(Q * 41 + warp * 2 + 9))))) * step(-.05, .4, fbm(Q * 7 + 40, 3)); vein = blur(vein.astype(np.float32), 2); where = (step(.035, .06, X) * step(-.01, .02, up) * .45 + .3 * scalp + step(-.09, -.13, up) * .7) if head else .9; c = mix(c, c * rgb(.66, .70, .74), vein * where * .55)
+        thread = 1 - step(0, .07, np.abs(noise(Q * 160 + warp * 6))); red = red * .3 + .32 * nose + .50 * cheek + .5 * ears + .40 * rims * .5 if well else red + .85 * nose + .55 * cheek + .6 * ears + (nose + cheek) * thread * .7 + .9 * rims; dark = lids * (.03 if well else .75) + (.12 if well else 1) * sum(gauss(np.linalg.norm((P - e - [0, -.017, .010]) * [.75, 1.4, .5], axis=-1), .015) for e in face.eye) * .55; lips = gauss(np.linalg.norm((P - M - [0, 0, .012]) * [.55, 1.5, .5], axis=-1), .0125)
+    c = mix(c, c * rgb(1.13, .74, .64), np.clip(red, 0, 1) * .62); c = mix(c, c * rgb(1.02, 1.03, .98) + .015, white * (.15 if well else .5)); c = mix(c, c * rgb(.60, .47, .46), np.clip(dark, 0, 1) * .72)
+    vein = (1 - step(0, .06, np.minimum(np.abs(noise(Q * 22 + warp * 2)), 1.4 * np.abs(noise(Q * 41 + warp * 2 + 9))))) * step(-.05, .4, fbm(Q * 7 + 40, 3)); vein = blur(vein.astype(np.float32), 2); where = (step(.035, .06, X) * step(-.01, .02, up) * .45 + .3 * scalp + step(-.09, -.13, up) * .7) if head else .9; c = mix(c, c * rgb(.66, .70, .74), vein * where * (.10 if well else .55))
     sp = spots(P, int(s) + 3, look.get('spots', 320) if head else 1100, .0006, .0034); area = np.clip(.25 + scalp + step(.02, .05, up), 0, 1) if head else 1.; c = mix(c, c * rgb(.62, .47, .35), sp * area * (.6 if head else .4))
     H, fold = face.crease(P, int(s), look.get('old', 1.)) if head else (np.zeros_like(g), np.zeros_like(g)); c = mix(c, c * rgb(.66, .53, .45), np.clip(fold, 0, 1) * .26)
+    if well and head: rest = sum(gauss(np.linalg.norm((P - e - [0, .006, .012]) * [.75, 1, .5], axis=-1), .017) for e in face.eye); c = mix(c, (tone * rgb(1.0, .93, .90)) * (1 + .5 * pores[..., None]), np.clip(rest, 0, 1) * .62)
+    if well: # freckles, thick over the nose and cheeks, thinning out
+        for k, (n_, lo_, hi_, a_) in enumerate(((9000, .0004, .0010, .62), (2600, .0007, .0015, .66))): f_ = spots(P, int(s) + 31 + k, n_, lo_, hi_); c = mix(c, c * rgb(.74, .56, .42), f_ * a_ * ((np.clip(1.25 * nose + 1.15 * cheek + .30 * step(.0, .05, up) + .16, 0, 1) * (1 - np.clip(1.6 * lips, 0, 1)) * (1 - .7 * lids)) if head else .35))
+        if head: c = mix(c, c * rgb(1.04, .66, .62), np.clip(lips * 1.15, 0, 1) * .55)
     # it burns, so they scratch: rows of nail marks, some fresh
     r = np.random.default_rng(int(s) + 9); on = P.reshape(-1, 3); ok = np.where((on[:, 1] > E[1] - .20 if head else on[:, 1] > .5) & (np.abs(on).sum(1) > 0) & ((np.abs(on[:, 0]) > .035) if head else True))[0]; nail = np.zeros_like(g)
     for k in range(look.get('scratches', 9)):
@@ -107,13 +112,20 @@ def flesh(sheet, P, N, look, face, head, tips=()):
     for a, b in tips: t = np.clip(((P - a) @ (b - a)) / ((b - a) @ (b - a)), 0, 1.3); dead = np.maximum(dead, step(.018, .010, np.linalg.norm(P - (a + (b - a) * t[..., None]), axis=-1)) * step(-.15, .75, ((P - a) @ (b - a)) / ((b - a) @ (b - a)) + .22 * noise(Q * 130)))
     # he has not washed: dirt sits in the folds, on the neck and the hands, and picked scabs on top
     grime = step(.05, .55, fbm(Q * 13 + 200, 5) + look.get('dirt', 0) + (.5 * fold + .35 * step(-.08, -.14, up) if head else 0)); c = mix(c, c * rgb(.50, .41, .31), grime * (.62 if head else .72)); c = mix(c, c * rgb(.55, .44, .34), step(.02, .10, -pores * 1.2) * .35)
-    if head and (look.get('hair') or look.get('crop')): c = mix(c, np.array(look.get('roots', (.055, .042, .034)), np.float32), (.92 if look.get('hair') else .72) * step(-.004, .012, up - np.interp(out, [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + .012 * noise(P * 60)))
+    if head and (look.get('hair') or look.get('crop')): c = mix(c, np.array(look.get('roots', (.055, .042, .034)), np.float32), (.86 * step(-.004, .009, up - np.interp(out, *HAIRLINE) + .004 * noise(P * 90) + .003 * noise(P * 420)) if look.get('hair') == 'tied' else (.92 if look.get('hair') else .72) * step(-.004, .012, up - np.interp(out, [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + .012 * noise(P * 60))))
     if head and look.get('beard', 1): y = P[..., 1] - M[1]; under = step(.004, -.006, y - np.interp(X, [0, .02, .034, .05, .064, .078], [-.014, -.014, -.002, .008, .022, .052])) * step(-.085, -.055, y) * step(E[2] - .1, E[2] - .08, P[..., 2]) * step(.75, 1.15, np.hypot(X / .031, (y + .007) / .0095)); side = step(.060, .025, up) * step(-.075, -.05, up) * step(-.05, -.07, out); tash = gauss(y - .0040 + .35 * np.maximum(X - .012, 0), .0055) * (X < .036) * (out > -.03); c = mix(c, c * rgb(.52, .47, .43), np.clip(np.maximum(np.maximum(under, side * .9), tash) * (.75 + .4 * fbm(Q * 45, 3)), 0, 1))
-    f = fbm(Q * 21 + warp * .8 + 70, 4) + look.get('scabs', -.06) + (.10 * scalp if head else 0); scab = step(.43, .47, f); rim = step(.36, .43, f) * (1 - scab); c = mix(c, c * rgb(.95, .62, .55), rim * .5); c = mix(c, rgb(.17, .055, .035) * (1 + .7 * fbm(Q * 240, 2)[..., None]), scab * .93)
+    f = fbm(Q * 21 + warp * .8 + 70, 4) + look.get('scabs', -.06) + (.10 * scalp if head else 0)
+    if not head and look.get('knuckles'):  # skinned on the bars, and red with cold
+        raw = np.zeros_like(g)
+        for a, n in look['knuckles']: q = P - a; raw = np.maximum(raw, gauss(np.linalg.norm(q - (q @ n)[..., None] * n, axis=-1), .0062) * step(.15, .6, N @ n) * (np.linalg.norm(q, axis=-1) < .03))
+        cold = np.zeros_like(g)
+        for a, n in look['knuckles']: cold = np.maximum(cold, gauss(np.linalg.norm(P - a, axis=-1), .022))
+        c = mix(c, c * rgb(.93, .66, .58), cold * .75); c = mix(c, c * rgb(.62, .52, .42), cold * step(-.1, .4, fbm(Q * 38 + 12, 4)) * .7); graze = raw * step(-.25, .25, noise(Q * np.array([900, 260, 900])) + .5 * noise(Q * 420 + 7)); c = mix(c, rgb(.34, .085, .06), graze * .75); f = f + raw * (.36 + max(0, -look.get('scabs', -.06))) + raw * .22 * noise(Q * 520)
+    scab = step(.43, .47, f); rim = step(.36, .43, f) * (1 - scab); c = mix(c, c * rgb(.95, .62, .55), rim * .5); c = mix(c, rgb(.17, .055, .035) * (1 + .7 * fbm(Q * 240, 2)[..., None]), scab * .93)
     c = mix(c, c * rgb(.52, .44, .46), step(.02, .45, dead)); c = mix(c, rgb(.040, .034, .032) * (1 + .9 * fbm(Q * 300, 3)[..., None]), step(.35, .8, dead) * .95)
     mot = fbm(Q * 130, 3); c = c * (1 + .10 * mot[..., None]) * (1 + 1.3 * lines[..., None])
-    fine = np.abs(noise(Q * np.array([520, 300, 520]) + warp * 8)) * .00009 + np.abs(noise(Q * np.array([300, 560, 300]) + 40 + warp * 8)) * .00009
-    h = pores * .0022 + lines * .0075 + H + fine + fbm(Q * 90 + warp * 3, 3) * .00030 + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
+    fine = np.abs(noise(Q * np.array([520, 300, 520]) + warp * 8)) * (.00005 if well else .00009) + np.abs(noise(Q * np.array([300, 560, 300]) + 40 + warp * 8)) * .00009
+    h = pores * (.0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * .00030 + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
     oil = (.55 * gauss(np.linalg.norm(P - (E + [0, -.030, .030]), axis=-1), .026) + .55 * step(.02, .05, up) + .3 * cheek + .5 * rims + .6 * lips if head else 0.); rough = .60 - .20 * oil * (.7 + .6 * fbm(Q * 40, 3)) + .07 * noise(Q * 700) + .14 * grime - .06 * white
     
     if head: # tears that never stop
@@ -257,6 +269,14 @@ def sweater(P, joints, sleeve, letters=''):
     if letters:
         im = Image.new('L', (512, 160)); f = ImageFont.load_default(120); w = ImageDraw.Draw(im); b = w.textbbox((0, 0), letters, font=f, stroke_width=4); w.text((256 - (b[0] + b[2]) / 2, 80 - (b[1] + b[3]) / 2), letters, 255, font=f, stroke_width=4); t = np.asarray(im, np.float32) / 255; X, Y = (P[..., 0] / .30 + .5) * 512, (d - P[..., 1]) / .094 * 160 + 80; ok = (X > 1) & (X < 510) & (Y > 1) & (Y < 158) & (P[..., 2] > .02) & (sleeve < .5); m = np.where(ok, t[np.clip(Y, 0, 159).astype(int), np.clip(X, 0, 511).astype(int)], 0); c = mix(c, rgb(.60, .50, .27), m * step(-.42, -.05, fbm(P * 85, 4)) * .85)
     k = joints['spine_02'][1]; pocket = np.maximum(np.abs(P[..., 0]) / .125, np.abs(P[..., 1] - k + .03) / .085); c = c * (1 - .4 * gauss((pocket - 1) * .1, .0022) * (P[..., 2] > 0) * (sleeve < .5))[..., None]; return mix(c, c * rgb(.62, .54, .44), step(.0, .5, fbm(P * 9 + 3, 4)) * .55)
+
+
+def jumper(P, joints, sleeve):
+    """A big hand-knitted jumper, oatmeal with two bands, ribbed at the bottom and the wrists. Returns colour and height."""
+    u, v = woven(P, joints, sleeve); u = np.where(np.abs(P[..., 0]) >= 0, u, u); W, T = .0085, .0066; a = u / W + .05 * noise(P * 60); f = np.abs(a % 1 - .5) * 2; b = v / T + .62 * f + .06 * noise(P * 90); st = np.abs(np.sin(np.pi * b)) ** .6 * (1 - .75 * step(.72, 1., f)) * (1 - .55 * step(.22, .0, f)); hem = joints['spine_01'][1] - .02; wrist = np.linalg.norm(joints['hand_l'] - joints['upperarm_l']); arm = np.zeros(P.shape[:2]) + sleeve; rib = np.where(arm > .5, step(wrist - .085, wrist - .080, v), step(hem + .055, hem + .050, v)); ribs = .5 + .5 * np.sin(2 * np.pi * u / .0125)
+    h = st * (1 - rib) + rib * (.35 * st + .9 * ribs); c = np.zeros(P.shape, np.float32) + rgb(.60, .515, .40); chest = joints['spine_05'][1] - .01; way = np.where(arm > .5, v - .16, chest - v)
+    for lo, hi, k in ((.0, .022, rgb(.30, .115, .085)), (.034, .046, rgb(.13, .17, .185)), (.058, .080, rgb(.30, .115, .085))): r_ = np.floor(b) * T; way_ = np.where(arm > .5, r_ - .16, chest - r_); c = mix(c, k, (step(lo - .001, lo, way_) * step(hi + .001, hi, way_)))
+    c = c * (.42 + .62 * np.clip(h, 0, 1) ** .8)[..., None] * (1 + .10 * fbm(P * 300, 2) + .10 * fbm(P * 14, 4))[..., None]; return c, h
 
 
 def denim(P):
