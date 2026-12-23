@@ -4,12 +4,12 @@ await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier
 export const io = () => new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
 export const squeeze = () => [reorder({ encoder: MeshoptEncoder }), meshopt({ encoder: MeshoptEncoder, level: 'medium' })];
 /** How many metres one repeat of each scan covers. */
-export const SIZE = { broken_brick_wall: 1.8, concrete_floor_damaged_01: 5, concrete_wall_006: 2, damaged_plaster: 1.85, dark_wooden_planks: 2, old_planks_02: 2, rough_plaster_brick_02: 1.5, rough_plaster_broken: 1.5, rusty_metal_02: 1, weathered_brown_planks: 1.8, wood_peeling_paint_weathered: 2, worn_tile_floor: 2 };
+export const SIZE = { glass: 1, wax: 1, plain: 1, broken_brick_wall: 1.8, concrete_floor_damaged_01: 5, concrete_wall_006: 2, damaged_plaster: 1.85, dark_wooden_planks: 2, old_planks_02: 2, rough_plaster_brick_02: 1.5, rough_plaster_broken: 1.5, rusty_metal_02: 1, weathered_brown_planks: 1.8, wood_peeling_paint_weathered: 2, worn_tile_floor: 2 };
 let seed = 7; export const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const gauss = (s) => s * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.28318 * rnd());
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const maps = {};
-async function height(n) {
+const scan = (n) => n.split('@')[0], maps = {};
+async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain') return () => 0;
   if (maps[n]) return maps[n]; const { data, info } = await sharp(`tools/relief/${n}.png`).resize(1024, 1024).greyscale().raw().toBuffer({ resolveWithObject: true });
   const s = Uint8Array.from(data).sort(), mid = s[s.length >> 1]; return (maps[n] = (u, v) => { const w = info.width, x = (u - Math.floor(u)) * w, y = (v - Math.floor(v)) * w, i = x | 0, j = y | 0, f = x - i, g = y - j, at = (a, b) => (data[(b % w) * w * info.channels + (a % w) * info.channels] - mid) / 255; return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; });
 }
@@ -17,7 +17,7 @@ export class Shell {
   parts = [];
   /** A w by h surface from O along U and V, facing N, pushed in and out by the scan. holes: [u0, u1, v0, v1]. */
   async slab(name, mat, O, U, V, N, w, h, amp, { res = .04, holes = [], off = [0, 0], wave = 0 } = {}) {
-    const H = await height(mat), nu = Math.ceil(w / res) + 1, nv = Math.ceil(h / res) + 1, s = SIZE[mat], P = [], UV = [], F = [], cu = [...Array(nu)].map((_, i) => w * i / (nu - 1)), cv = [...Array(nv)].map((_, i) => h * i / (nv - 1));
+    const H = await height(mat), nu = Math.ceil(w / res) + 1, nv = Math.ceil(h / res) + 1, s = SIZE[scan(mat)], P = [], UV = [], F = [], cu = [...Array(nu)].map((_, i) => w * i / (nu - 1)), cv = [...Array(nv)].map((_, i) => h * i / (nv - 1));
     for (const [a, b, c, d] of holes) { for (const k of [a, b]) if (k > 0 && k < w) cu[Math.round(k / w * (nu - 1))] = k; for (const k of [c, d]) if (k > 0 && k < h) cv[Math.round(k / h * (nv - 1))] = k; } // the grid meets the edges of every opening
     for (const v of cv) for (const u of cu) { const a = u / s + off[0], b = -(v / s + off[1]); let d = H(a, b) * amp; if (wave) d += wave * (Math.sin(u * 1.7 + off[0] * 9) * Math.cos(v * 2.1 + off[1] * 7) + .5 * Math.sin(u * 4.1 + v * 3.3)); P.push(add(add(add(O, U, u), V, v), N, d)); UV.push([a, b]); }
     const flip = dot(cross(U, V), N) < 0;
@@ -41,17 +41,17 @@ export class Pile {
   P = []; F = []; UV = [];
   constructor(name, mat, origin) { Object.assign(this, { name, mat, origin }); }
   board(a, b, w, t, { up = [0, 0, 1], rough = .004, grain = 'u' } = {}) {
-    const L = Math.hypot(...sub(b, a)), D = unit(sub(b, a)), S = unit(cross(up, D)), A = cross(D, S), n = Math.max(2, Math.ceil(L / .12)), sz = SIZE[this.mat], o = [rnd(), rnd()], c = Math.min(.006, t * .2), bow = [gauss(rough * .8), gauss(rough * .8)];
-    const ring = [[-w / 2 + c, -t / 2], [w / 2 - c, -t / 2], [w / 2, -t / 2 + c], [w / 2, t / 2 - c], [w / 2 - c, t / 2], [-w / 2 + c, t / 2], [-w / 2, t / 2 - c], [-w / 2, -t / 2 + c]];
+    const L = Math.hypot(...sub(b, a)), D = unit(sub(b, a)), S = unit(cross(up, D)), A = cross(D, S), n = Math.max(2, Math.ceil(L / .12)), sz = SIZE[scan(this.mat)], o = [rnd(), rnd()], c = Math.min(.006, t * .2), bow = [gauss(rough * .8), gauss(rough * .8)];
+    const across = Math.max(1, Math.round((w - 2 * c) / .12)), wide = [...Array(across + 1)].map((_, i) => -w / 2 + c + (w - 2 * c) * i / across), ring = [...wide.map((x) => [x, -t / 2]), [w / 2, -t / 2 + c], [w / 2, t / 2 - c], ...wide.toReversed().map((x) => [x, t / 2]), [-w / 2, t / 2 - c], [-w / 2, -t / 2 + c]], R = ring.length; // broad boards have corners across them too, so light can change over them
     // each side is its own strip, so edges stay crisp and light does not smear around them
-    const jit = [...Array(n + 1)].map(() => ring.map(() => 1 + gauss(rough / Math.max(w, t)))), at = (i, j) => { const f = i / n, [x, y] = ring[j % 8], r = jit[i][j % 8], s = Math.sin(f * Math.PI); return add(add(add(a, D, L * f), S, x * r + bow[0] * s), A, y * r + bow[1] * s); };
-    let peri = 0; for (let j = 0; j < 8; j++) { const l = Math.hypot(ring[j][0] - ring[(j + 1) % 8][0], ring[j][1] - ring[(j + 1) % 8][1]), q = this.P.length; for (let i = 0; i <= n; i++) for (const k of [0, 1]) { this.P.push(at(i, j + k)); const uv = [i / n * L / sz + o[0], (peri + k * l) / sz + o[1]]; this.UV.push(grain === 'u' ? uv : [uv[1], uv[0]]); } for (let i = 0; i < n; i++) this.F.push([q + i * 2, q + i * 2 + 1, q + i * 2 + 3, q + i * 2 + 2].reverse()); peri += l; }
-    for (const [i, flip] of [[0, 1], [n, 0]]) { const q = this.P.length; for (let j = 0; j < 8; j++) { this.P.push(at(i, j)); this.UV.push([ring[j][0] / sz + o[0], ring[j][1] / sz + o[1]]); } const f = [0, 1, 2, 3, 4, 5, 6, 7].map((k) => q + k); this.F.push(flip ? f.reverse() : f); }
+    const jit = [...Array(n + 1)].map(() => ring.map(() => 1 + gauss(rough / Math.max(w, t)))), at = (i, j) => { const f = i / n, [x, y] = ring[j % R], r = jit[i][j % R], s = Math.sin(f * Math.PI); return add(add(add(a, D, L * f), S, x * r + bow[0] * s), A, y * r + bow[1] * s); };
+    let peri = 0; for (let j = 0; j < R; j++) { const l = Math.hypot(ring[j][0] - ring[(j + 1) % R][0], ring[j][1] - ring[(j + 1) % R][1]), q = this.P.length; for (let i = 0; i <= n; i++) for (const k of [0, 1]) { this.P.push(at(i, j + k)); const uv = [i / n * L / sz + o[0], (peri + k * l) / sz + o[1]]; this.UV.push(grain === 'u' ? uv : [uv[1], uv[0]]); } for (let i = 0; i < n; i++) this.F.push([q + i * 2, q + i * 2 + 1, q + i * 2 + 3, q + i * 2 + 2]); peri += l; }
+    for (const [i, flip] of [[0, 0], [n, 1]]) { const q = this.P.length; for (let j = 0; j < R; j++) { this.P.push(at(i, j)); this.UV.push([ring[j][0] / sz + o[0], ring[j][1] / sz + o[1]]); } const f = ring.map((_, k) => q + k); this.F.push(flip ? f.reverse() : f); }
     return this;
   }
   /** A round bar. */
   bar(a, b, r = .011, q = 10) {
-    const D = unit(sub(b, a)), L = Math.hypot(...sub(b, a)), u = unit(cross(D, Math.abs(D[2]) < .9 ? [0, 0, 1] : [1, 0, 0])), w = cross(D, u), sz = SIZE[this.mat], o = [rnd(), rnd()], k0 = this.P.length;
+    const D = unit(sub(b, a)), L = Math.hypot(...sub(b, a)), u = unit(cross(D, Math.abs(D[2]) < .9 ? [0, 0, 1] : [1, 0, 0])), w = cross(D, u), sz = SIZE[scan(this.mat)], o = [rnd(), rnd()], k0 = this.P.length;
     for (const i of [0, 1]) for (let j = 0; j <= q; j++) { const h = 6.28318 * j / q; this.P.push(add(add(add(a, D, L * i), u, Math.cos(h) * r), w, Math.sin(h) * r)); this.UV.push([o[0] + j * 6.28 * r / q / sz, o[1] + L * i / sz]); }
     for (let j = 0; j < q; j++) this.F.push([k0 + j, k0 + j + 1, k0 + q + j + 2, k0 + q + j + 1]); return this;
   }
