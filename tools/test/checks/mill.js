@@ -15,6 +15,7 @@ for(let i=0;i<60*220&&!end;i++){ const p=pa(); if(!p) break; const T=g.stage.tim
  else if(h.weapon!=='shotgun'&&g.goal==='Get to the cage!'){ await once('up',!h.held); const a=off(31.35,-4.6); h.yaw+=Math.max(-3.5,Math.min(3.5,a)); I.pad.y=1; I.run=!window.WALK; await once('run',flat(h.pos,{x:31.35,z:-4.6})<2.6); }
  else { await once('lying',h.rise<-1.2&&g.view.feel.fade<.2); await once('ride',h.rise>1.2); await once('ride2',h.rise>4.5); if(/lighter fall/.test(g.goal)){ await once('hold',true); I.use=true; seen.d=seen.d||T;} if(/Hold on/.test(ls))await once('kay',T>kt+1.3); await once('drop',seen.d&&T>seen.d+.8); await once('blast',seen.d&&T>seen.d+2.3);await once('blast2',seen.d&&T>seen.d+2.6);await once('blast3',seen.d&&T>seen.d+2.9); }
  await tick(); }
+for (let i = 0; i < 60 * 12 && !end; i++) { if (g.place === 'dawn' && !g.busy && g.stage?.time > 6) { end = { w: true, t: 'dawn' }; break; } await step(1 / 60); }
 log('END',JSON.stringify(end),'t',g.stage.time.toFixed(0),'health',h.health|0,'shells',h.tube+'+'+h.reserve,'shots',h.shots);
 
 if (!end?.w !== !!window.IDLE) throw new Error('the fight did not end as it should');
