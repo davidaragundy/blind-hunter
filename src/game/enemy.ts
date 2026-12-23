@@ -1,14 +1,15 @@
 /** The dead man. He is as blind as you: he goes where the last noise was. */
 import * as T from 'three'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'; import type { Sound } from '../engine/audio'; import type { Level } from './level'; import type { Game } from './game'; import type { P2 } from '../engine/nav'; import { Player, clipsOf } from '../engine/anim'; import { GROUP, R } from '../engine/physics'; import { Ragdoll } from './ragdoll'; import { Gait } from './gait'; import { Face, softSkin } from './face'; import { chase, clamp, DEG, ease, flat, heading, pick, turnTo, yawOf } from '../engine/maths';
 type State = 'idle' | 'search' | 'hunt' | 'attack' | 'stagger' | 'dead' | 'windup' | 'leap' | 'retreat' | 'rise' | 'led';
-/** dead: walks and runs. crawler: drags itself on its hands, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic: stands still and talks like someone you trust. */
-export type Kind = 'dead' | 'crawler' | 'pa' | 'mimic';
+/** dead: walks and runs. crawler (Cody): drags himself on his elbows, crying, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic (Lindsey): stands still and talks like someone you trust. dustin: sits at supper. */
+export type Kind = 'dead' | 'crawler' | 'pa' | 'mimic' | 'dustin';
 type Traits = { health: number; idle: string; walk: string; run: string; slow: number; fast: number; reach: number; bite: number; half: number; size: number; /** Never stays put for long: it drifts your way even when it hears nothing. */ hound?: boolean; };
 const KINDS: Record<Kind, Traits> = {
   dead: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.35, bite: 45, half: .55, size: 1 },
   crawler: { health: 95, idle: 'Laying_Idle_A', walk: 'Belly_Crawling_A', run: 'Belly_Crawling_B', slow: .75, fast: 1.4, reach: 1.05, bite: 34, half: .05, size: 1, hound: true },
   pa: { health: 330, idle: 'Idle_A', walk: 'Walk_C', run: 'Walk_C', slow: .8, fast: 1.05, reach: 1.7, bite: 60, half: .62, size: 1.06, hound: true },
   mimic: { health: 120, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 2.3, reach: 1.45, bite: 60, half: .55, size: 1 },
+  dustin: { health: 150, idle: 'Idle_A', walk: 'Walk_C', run: 'Run_A', slow: .7, fast: 1.2, reach: 1.4, bite: 40, half: .55, size: 1 },
 };
 /** What people.json says of each clip: when the feet land and which, how fast the ground goes by, and when a blow arrives. */
 export type Facts = Record<string, { seconds: number; lands?: number[]; feet?: string; speed?: number; hit?: number }>;
@@ -49,10 +50,10 @@ export class Enemy {
   private face() { this.root.rotation.y = (90 - this.yaw) * DEG; }
   private step(v: T.Vector3, dt: number) { const b = this.pos.clone(); this.legs.computeColliderMovement(this.body, { x: v.x * dt, y: 0, z: v.z * dt }, undefined, GROUP.walker, (c) => c !== this.body); const m = this.legs.computedMovement(); this.pos.x += m.x; this.pos.z += m.z; this.body.setTranslation({ x: this.pos.x, y: this.mid, z: this.pos.z }); this.kick.setNextKinematicTranslation({ x: this.pos.x, y: .4, z: this.pos.z }); return flat(b, this.pos) / Math.max(dt, .001); }
   /** He smiles at you until he is crossed. */
-  private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = 0; if (this.facing) f.only('wide'); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
+  private express(dt: number) { const f = this.look; if (!f.real) return; if (this.doll) { f.only(''); f.shut = this.alive ? 0 : .55; } else { f.shut = 0; if (this.facing) f.only('wide'); else if (this.kind === 'crawler') f.only('cry', this.state === 'idle' ? .45 : 1); else if (this.state === 'attack') f.only('snarl'); else if (this.state === 'stagger') f.only('wide'); else if (this.kind !== 'pa') f.only(''); else f.only('grin', this.state === 'hunt' ? .85 : .45); } f.tick(dt); }
   tick(dt: number, game: Game) {
     this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
-    if (this.facing) { this.loom(dt); return; }
+    if (this.facing) { this.loom(dt); return; } if (this.seat) { if (this.state === 'led') { this.seated(dt); return; } this.seat = null; }
     const you = game.hunter, d = you.health > 0 ? flat(you.pos, this.pos) : 1e9, run = this.state === 'hunt' || this.state === 'retreat', K = this.K; let v = new T.Vector3(), aim = this.yaw, turn = 220; const toYou = () => yawOf({ x: you.pos.x - this.pos.x, z: you.pos.z - this.pos.z }); this.bone('head').getWorldPosition(this.mouth);
     if (this.kind === 'mimic' && !this.shown && this.state !== 'led') { if (d < 1e8) { aim = toYou(); turn = 50; } if (d < 1.9 && this.sees(you.eye)) { this.shown = true; this.heard.copy(you.pos); this.enter('attack'); } }
     else if (this.state === 'idle' && K.hound && !this.asleep && d < 1e8 && this.t > 2.2) { const r = Math.min(5, d * .45); this.heard.set(you.pos.x + (Math.random() * 2 - 1) * r, 0, you.pos.z + (Math.random() * 2 - 1) * r); this.enter('search'); }
@@ -93,16 +94,21 @@ export class Enemy {
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), dir.normalize()); if (first) this.grip.copy(q); else this.grip.slerp(q, 1 - Math.exp(-11 * dt)); o.quaternion.copy(this.grip); o.position.copy(h); if (this.doll) o.position.y = Math.max(.04, h.y);
   }
   /** Moves while nobody can see it. */ place(x: number, z: number) { this.pos.x = x; this.pos.z = z; this.body.setTranslation({ x, y: this.mid, z }); this.kick.setTranslation({ x, y: .4, z }, true); }
-  /** Set to hold its face in front of your eyes, that many metres away, whatever its body has to do for it. */ facing: { eye: T.Vector3; metres: number; /** Hanging head down, as if bent under a table. */ over?: boolean } | null = null; private gaze = 0;
+  /** Set to hold its face in front of your eyes, that many metres away, whatever its body has to do for it. */ facing: { eye: T.Vector3; metres: number } | null = null; private gaze = 0;
   /** Turns its face that way, neck first, however its head hangs. */
   private stare(to: T.Vector3) { for (const [n, w] of [['neck_01', .5], ['head', 1]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), look = new T.Vector3(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())), q = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(look, to.clone().normalize()), this.gaze * w); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); } }
-  private loom(dt: number) { const f = this.facing!; this.shown = true; this.gaze = 1; this.anim.update(dt); this.face(); this.root.rotation.z = f.over ? Math.PI * .94 : 0; this.root.updateMatrixWorld(true); this.stare(heading(this.yaw)); this.root.updateMatrixWorld(true); const head = this.bone('head').getWorldPosition(new T.Vector3()); this.pos.add(f.eye.clone().addScaledVector(heading(this.yaw), -f.metres).add(new T.Vector3(0, -.06, 0)).sub(head)); this.root.updateMatrixWorld(true); }
+  private loom(dt: number) { const f = this.facing!; this.shown = true; this.gaze = 1; this.anim.update(dt); this.face(); this.root.updateMatrixWorld(true); this.stare(heading(this.yaw)); this.root.updateMatrixWorld(true); const head = this.bone('head').getWorldPosition(new T.Vector3()); this.pos.add(f.eye.clone().addScaledVector(heading(this.yaw), -f.metres).add(new T.Vector3(0, -.06, 0)).sub(head)); this.root.updateMatrixWorld(true); }
   /** Where the story sends him, and what he looks at once he is there. While it does he neither hears nor hunts. */
   private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null }; /** Boots, socks or bare feet. */ tread = 'boot';
   /** Under the story's orders until wake() or a shot. */
-  walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.root.rotation.z = 0; this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); const l = this.anim.play(this.K.walk, .3, true); this.len = l; }
-  /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.root.rotation.z = 0; this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
+  walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.seat = null; this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); const l = this.anim.play(this.K.walk, .3, true); this.len = l; }
+  /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.seat = null; this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
   /** One blow at whatever he stands in front of. */ blow() { this.anim.play('Attack_B', .15, false); return this.facts.Attack_B?.hit ?? .7; }
+  /** On a chair, hips over this point, facing that way. clip: Sit_A, Sit_Eat, Sit_Stop, Sit_Under. */
+  seat: { x: number; z: number; yaw: number; from: P2; t: number } | null = null;
+  sit(x: number, z: number, yaw: number) { if (!this.alive) return; this.stand(); this.seat = { x, z, yaw, from: { x: this.pos.x, z: this.pos.z }, t: 0 }; this.act('Sit_A', .9); }
+  /** Something to do while he is under orders. */ act(clip: string, fade = .35, loop = true) { this.len = this.anim.play(clip, fade, loop); return this.len; }
+  private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.bone('head').getWorldPosition(this.mouth); this.anim.update(dt); this.root.updateMatrixWorld(true); }
   get arrived() { return this.state === 'led' && !this.lead.going; }
   give(o: T.Object3D) { this.tool = o; this.level.root.add(o); this.root.updateMatrixWorld(true); this.carry(0, true); }
   /** Up off the floor from wherever he fell. */
