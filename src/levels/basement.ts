@@ -1,18 +1,20 @@
 /** Under the house. Find Kayla by her knocks, give her the power back, and hold on until the lift comes down. Everything in here is found by ear, and everything in here finds you the same way. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { scares } from './scares'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { scares } from './scares'; import { tell } from './house'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const HER = V(21.45, 1.35, 2.46), CAGE = V(21.6, 1.1, 3.37), BREAKER = V(1.2, 1.4, 5), BOILER = V(6.4, .9, 3.2), SINK = V(5.6, .6, 13.5), SWITCH = V(25.84, 1.3, 7), LIFT = V(25, 0, 4.4), CHUTE = V(24.6, 1.6, 8.8), STAIRS = V(1.65, 2.6, 13.4), /** Pa's kitchen, over the middle of the basement. */ ABOVE = V(8, 3.2, 9), INSIDE = [24.2, 3.45, 25.85, 5.35];
 /** Where the thing with her voice likes to stand. */
 const SPOTS = [[23.6, 14.6], [20.4, 12.4], [15.8, 12.6]];
 /** Checkpoints, in order. */
 const STEPS = ['', 'breaker', 'back', 'lift'];
-const HOLD = 50, HIGH = 6.6;
+const HOLD = 50, DEEP = 7;
 
 async function story(s: Stage) {
   const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), hint = async (text: string, seconds = 4) => { await s.until(() => s.time >= s.talk); s.talk = s.time + seconds; s.say(text, seconds); }; let went = Math.max(0, step), called0 = false, power = step >= 2;
   const put = (x: number, z: number, yaw: number) => { you.pos.set(x, 0, z); you.yaw = yaw; you.pitch = 0; };
   const there = (at: { x: number; z: number }, metres: number) => flat(you.pos, at) < metres, atCage = (metres: number) => there(CAGE, metres) || there(V(21.9, 0, 5), metres - .6);
-  const lift = s.level.named.get('Lift')!, rest = lift.position.y; const raise = (h: number) => { lift.position.y = rest + h; lift.updateMatrix(); lift.updateMatrixWorld(true); }; raise(HIGH + .6);
+  const lift = s.level.named.get('Lift')!, rest = lift.position.y; const raise = (h: number) => { lift.position.y = rest + h; lift.updateMatrix(); lift.updateMatrixWorld(true); }; if (step >= 3) raise(-DEEP - 1.6);
+  /** The gate in front of the lift is down until the story lifts it. */
+  const gate = s.level.named.get('LiftGate')!, shutter = s.level.phys.box(23.88, 0, 3.2, 24.02, 3, 5.6), up = () => { s.level.phys.world.removeCollider(shutter, false); const y = gate.position.y, t = s.time; void s.each(() => { gate.position.y = y + 2.2 * ease(clamp((s.time - t) / 1.6)); gate.updateMatrix(); gate.updateMatrixWorld(true); return s.time > t + 1.7; }); };
   const boiler = s.loop('boiler', BOILER, .8), hum = s.loop('breaker', BREAKER, step === 1 ? 1.15 : .7); s.loop('drip', SINK, .6); void boiler; chains(s);
   void scares(s, { get calm() { return went > 0 && !called0 && !s.game.enemies.some((e) => e.alive && !['idle', 'led'].includes(e.state) && !e.K.friend && flat(e.pos, you.pos) < 11) && s.time > s.talk + 3; }, heard: true, relight: () => {} }, (n, at, v, o) => sound.play(n, at, v, o), 'basement');
 
@@ -50,36 +52,36 @@ async function story(s: Stage) {
   if (step <= 2) {
     s.goal('Get back to Kayla. She knocks. Whoever does not knock is not Kayla.'); await s.wait(step === 2 ? .6 : 2.2); if (step < 2) await s.speak('noraPower', 'That’s it! The power’s on! Now come back to me.', HER, { knock: true, volume: 1.7 }); calls(7, () => open || atCage(2)); void compass(s, CAGE, 'The cage', () => open);
     void father(s, () => open); const copy = s.spawn(SPOTS[2][0], SPOTS[2][1], 90, 'mimic'); if (copy) void mimic(s, copy, hint, () => open);
-    void s.use(CAGE, 'Open the cage', 1.9, 'pull').then(() => cage.unlock()); await s.until(() => cage.broken); open = true; await taken(s, kayla); kayla = null; s.checkpoint('lift');
+    void s.use(CAGE, 'Open the cage', 1.9, 'pull').then(() => cage.unlock()); await s.until(() => cage.broken); open = true; await taken(s, kayla, raise); kayla = null; s.checkpoint('lift');
   } else { cage.unlock(); put(24.2, 7, 0); }
 
   // 4. Call the lift, and live until it is down.
-  s.goal('He took her up. Call the lift back down. The switch is on the east wall.'); let called = false; void compass(s, SWITCH, 'The switch', () => called); you.reserve = Math.max(you.reserve, 12);
-  await s.use(SWITCH, 'Call the lift', 1.6, 'lever'); called = called0 = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is down.'); const winch = s.loop('winch', V(LIFT.x, 4.2, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
+  s.goal('He took her down. Call the lift back up. The switch is on the east wall.'); let called = false; void compass(s, SWITCH, 'The switch', () => called); you.reserve = Math.max(you.reserve, 12);
+  await s.use(SWITCH, 'Call the lift', 1.6, 'lever'); called = called0 = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is here.'); const winch = s.loop('winch', V(LIFT.x, 3, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
   const wave = async (at: number, what: () => void) => { await s.until(() => s.time - from > at || down); if (!down && you.health > 0) what(); };
   // Randy makes the noise, and Ricky comes from behind. Then something heavy comes down the coal chute.
   void wave(3, () => { son(21.8, 13.6, 270, true, 'randy'); void s.speak('D39', 'Come on, then. Come on!', you.eye); }); void wave(13, () => son(14.5, 8.2, 0, true, 'ricky')); void wave(27, () => { sound.play('chute', CHUTE, 1.1); void s.wait(2.2).then(() => { if (!down) son(CHUTE.x, 8.2, 270); }); });
-  // It never comes down on your head: it waits above you until you step out.
-  let h = HIGH + .6, told = 0; await s.each((dt) => { const under = you.pos.x > 23.85 && you.pos.z > 3.2 && you.pos.z < 5.6; if (left() > 12) return false; const to = under ? Math.max(h - dt * .6, Math.min(h, 2.4)) : h - dt * .6; if (under && h <= 2.45 && s.time > told) { told = s.time + 6; s.say('The lift is right above me. I have to step out from under it.', 3.5); } h = Math.max(0, to); raise(h); winch.at!.y = 2.4 + h; return h <= 0; });
-  down = true; winch.stop(.4); sound.play('slam', V(LIFT.x, .3, LIFT.z), 1.1); s.goal('The lift is down. Get in.'); void compass(s, LIFT, 'The lift', () => s.gone || you.held);
+  let h = -DEEP - 1.6; await s.each((dt) => { if (left() > 14) return false; h = Math.min(0, h + dt * .62); raise(h); return h >= 0; });
+  down = true; winch.stop(.4); sound.play('slam', V(LIFT.x, .3, LIFT.z), 1.1); sound.play('grate', V(23.95, 1, 4.4), 1); up(); s.goal('The lift is here. Get in.'); void compass(s, LIFT, 'The lift', () => s.gone || you.held);
   await s.enter(INSIDE); await ride(s, raise);
 }
 
-/** Up the shaft with something. It is behind you whichever way you turn, until it is not. */
+/** Down the shaft with something. It is behind you whichever way you turn. Then the light goes, and you can shoot at it, or say who she is. */
 async function ride(s: Stage, raise: (h: number) => void) {
-  const you = s.you, sound = s.sound; s.goal(''); you.held = true; you.health = 100; for (const e of [...s.game.enemies]) s.game.remove(e); const near = (yaw: number, d: number, y: number) => you.pos.clone().add(heading(yaw).multiplyScalar(d)).setY(you.rise + y);
-  sound.play('gate', V(24.1, 1, 4.4), .9); await s.wait(1.2); let last = you.yaw, turned = 0, over = false; const winch = s.loop('winch', V(LIFT.x, 3.4, LIFT.z), .5), from = s.time;
-  void s.each((dt) => { const t = s.time - from; you.rise = Math.min(HIGH - .5, ease(clamp(t / 3)) * t * .31); raise(you.rise); winch.at!.y = you.rise + 3; you.pos.lerp(V(24.9, 0, 4.4), 1 - Math.exp(-dt)); turned += Math.abs(turnTo(last, you.yaw)); last = you.yaw; if (turned > 70 && t > 3 && !over) { turned = 0; sound.play('pstep', near(you.yaw + 180, .8, .05), .5); } return over; });
+  const you = s.you, sound = s.sound; s.goal(''); you.held = true; for (const e of [...s.game.enemies]) s.game.remove(e); const near = (yaw: number, d: number, y: number) => you.pos.clone().add(heading(yaw).multiplyScalar(d)).setY(you.rise + y), { think } = tell(s);
+  sound.play('gate', V(24.1, 1, 4.4), .9); await s.wait(1.2); let last = you.yaw, turned = 0, over = false, fall = -1; const winch = s.loop('winch', V(LIFT.x, 3.4, LIFT.z), .5), from = s.time;
+  void s.each((dt) => { const t = s.time - from; if (fall < 0) you.rise = -Math.min(DEEP - 1.5, ease(clamp(t / 3)) * t * .2); else { fall += dt * 9; you.rise -= fall * dt; } raise(you.rise); if (winch.at) winch.at.y = 3 ; you.pos.lerp(V(24.9, 0, 4.4), 1 - Math.exp(-dt)); turned += Math.abs(turnTo(last, you.yaw)); last = you.yaw; if (turned > 70 && t > 3 && !over) { turned = 0; sound.play('pstep', near(you.yaw + 180, .8, .05), .5); } return over; });
   // The floor takes a second weight, right behind you.
-  await s.wait(2.2); for (const d of [1.1, .8]) { sound.play('pstep', near(you.yaw + 180, d, .05), .8); await s.wait(.7); } s.say('Kayla?', 1.6);
-  const under = V(25, 9.5, 4.4); /* she is above, and it is right behind you */ await s.wait(3.2); sound.play('pipe', under, 2.2, { pitch: 0 }); await s.wait(2.3); sound.play('pipe', under, 2.4, { pitch: 0 }); await s.wait(1.6); sound.play('N17', under, 2.4, { pitch: 0 }); s.say('That’s not me! Dad, THAT’S NOT ME!', 5);
-  // Your lamp goes, and then there is only its mouth beside your ear.
-  await s.wait(5.1); const dim = [.2, 1, .1, .7, 0], t0 = s.time; void s.each(() => { const i = Math.floor((s.time - t0) / .09); s.game.light.dim = dim[Math.min(i, 4)]; return i >= 4; }); await s.wait(1.5);
-  const ear = near(you.yaw + 78, .2, 1.6); sound.play('J7', ear, 1, { pitch: 0 }); s.say('Dad.', 2.4); await s.wait(3.7); over = true;
-  // The gun is knocked away, the lamp comes back on, and there is the face.
-  you.pos.set(25, 0, 4.4).addScaledVector(heading(you.yaw), -.5); await s.wait(.05); // room for it between you and the wall, whichever wall that is
-  const yaw = you.yaw, it = s.spawn(you.pos.x, you.pos.z, yaw + 180, 'mimic'), hands = s.game.view.hands, face = near(yaw, .5, 1.6); sound.play('swing', face, .9); sound.play('clank', near(yaw + 60, .7, .1), .9, { delay: .12 }); hands.visible = false; if (it) { it.yaw = yaw + 180; it.facing = { eye: you.eye, metres: .55 }; } you.pitch = 0; s.game.light.dim = 1.5;
-  const t1 = s.time; await s.each(() => { const t = s.time - t1; if (it) it.facing!.metres = .55 - .22 * ease(clamp((t - .35) / .5)); you.yaw = yaw + Math.sin(s.time * 61) * .5; you.pitch = Math.cos(s.time * 53) * .4; return t > .9; }); s.game.view.feel.fade = 1; s.game.light.dim = 0; winch.stop(.03); void s.each(() => { s.game.view.feel.fade = 1; }); await s.wait(1.8); s.game.light.dim = 1; hands.visible = true; s.win({ title: 'He has her', text: `You found Kayla, and he took her away again. And something with her voice rode up with you.${you.shots ? ` You hit with ${you.hits} of ${you.shots} shots.` : ''} To be continued.` });
+  await s.wait(3); for (const d of [1.1, .8]) { sound.play('bareStep', near(you.yaw + 180, d, .05), .9); await s.wait(.8); } s.say('Kayla?', 1.6); await s.wait(3);
+  const below = V(25, -9.5, 4.4); /* she is under you, and it is right behind you */ for (let i = 0; i < 2; i++) { sound.play('pipe', below.clone().setY(you.rise - 3), 1.6, { pitch: 0 }); await s.wait(2); }
+  const dim = [.2, 1, .1, .7, 0], t0 = s.time; void s.each(() => { const i = Math.floor((s.time - t0) / .09); s.game.light.dim = dim[Math.min(i, 4)]; return i >= 4; }); await s.wait(1.8);
+  const side = you.yaw + 78, ear = near(side, .24, 1.6); sound.play('J7', ear, 1, { pitch: 0 }); s.say('Dad.', 2.4); await s.wait(1.6);
+  // She stands where the voice came from. A shot shows her. Her name stops her.
+  await s.game.meet('mimic'); const it = s.spawn(you.pos.x, you.pos.z, side + 180, 'mimic'), stand = heading(side).multiplyScalar(.62); if (it) { it.floor = you.rise; it.place(you.pos.x + stand.x, you.pos.z + stand.z); it.stand(you.pos); it.K = { ...it.K, friend: true }; it.spared = 1e9; void s.each(() => { it.floor = you.rise; it.pos.y = you.rise; return over; }); }
+  const shots = you.shots; let named = false; void s.use(you.pos, 'Say her name', 3).then(() => { named = true; }); s.goal('Shoot, or say her name.'); const wait = s.time + 14; await s.until(() => named || you.shots > shots || s.time > wait); s.goal(''); const shot = !named && you.shots > shots;
+  if (named) { await think('D40', 'Lindsey. You’re Lindsey Breeden. Somebody left the porch light on for you.'); await s.wait(1.6); } else if (shot) { sound.play('fleshHit', near(side, .6, 1.2), 1); await s.wait(1.1); sound.play('bareStep', near(side, .9, .05), 1); if (it) s.game.remove(it); await s.wait(.7); }
+  // Then the cable slips.
+  winch.stop(.03); sound.play('clank', near(you.yaw, .4, 2.4), 1.3); sound.play('slam', V(LIFT.x, 2, LIFT.z), 1.2); await s.wait(.55); fall = 0; sound.play('rush', near(0, 0, 2), 1.2); await s.wait(.62); s.game.view.feel.fade = 1; void s.each(() => { s.game.view.feel.fade = 1; }); sound.play('slam', near(0, 0, .1), 1.6); sound.play('bodyFall', near(0, 0, .1), 1.2); over = true; await s.wait(2.6); s.game.light.dim = 1; you.rise = 0; you.health = Math.max(45, you.health - 20); s.leave('mine', shot ? 'shot' : 'named');
 }
 
 /** Someone upstairs comes down to see who touched his lights. */
@@ -118,10 +120,10 @@ const BACK: [string, string][] = [['N16', 'This way! Just my voice, Dad! Follow 
 const NEAR: [string, string][] = [['J7', 'Dad.'], ['mimicStop', 'Why did you stop?'], ['mimicHear', 'I can hear you. Come here.']];
 
 /** The cage is open for two seconds. Then he is behind you, and when you can see again she is gone. */
-async function taken(s: Stage, kayla: Enemy | null) {
+async function taken(s: Stage, kayla: Enemy | null, raise: (h: number) => void) {
   const you = s.you, sound = s.sound; await s.wait(.7); you.held = true; kayla?.act('Give', false); void s.speak('N19', 'You did it! It’s open, it’s... BEHIND YOU! DAD!', HER, { volume: 1.2 }); await s.wait(Math.max(1.5, sound.length('N19') - .35));
   const back = you.eye.clone().addScaledVector(you.ahead, -.5); sound.play('swing', back, 1); await s.wait(.16); sound.play('woodHit', you.eye, 1); sound.play('bodyFall', you.pos.clone().setY(.1), 1); you.health = Math.max(20, you.health - 20); let out = true; void s.each(() => { if (out) s.game.view.feel.fade = 1; return !out; });
-  for (const e of [...s.game.enemies]) s.game.remove(e); you.rise = -1.42; you.pos.set(22.6, 0, 4.0); you.yaw = 25; you.pitch = 14; const winch = s.loop('winch', V(LIFT.x, 2.6, LIFT.z), .7), cry = V(23.4, 1.4, 4.4), t0 = s.time; void s.each((dt) => { cry.x = Math.min(25, cry.x + dt * .8); if (s.time - t0 > 3.5) cry.y += dt * .6; winch.at!.y = cry.y + 2; return !out && s.time - t0 > 14; });
+  for (const e of [...s.game.enemies]) s.game.remove(e); you.rise = -1.42; you.pos.set(22.6, 0, 4.0); you.yaw = 25; you.pitch = 14; const winch = s.loop('winch', V(LIFT.x, 2.6, LIFT.z), .7), cry = V(23.4, 1.4, 4.4), t0 = s.time; void s.each((dt) => { cry.x = Math.min(25, cry.x + dt * .8); if (s.time - t0 > 3.5) { cry.y -= dt * .6; raise(Math.max(-DEEP - 1.6, cry.y - 1.4)); } winch.at!.y = 3; return cry.y < -DEEP - .3; });
   await s.wait(1.3); s.talk = s.time; sound.play('N20', cry, 1.5, { pitch: 0, follow: true }); s.say('DAD! DAD, DON’T LET HIM! DAD!', sound.length('N20') + .4); await s.wait(sound.length('N20') + .3); sound.play('A23', cry, 1.4, { pitch: 0, follow: true }); s.say('No, no, no. She hasn’t had her supper.', sound.length('A23') + .4); await s.wait(sound.length('A23') - .6); out = false; s.talk = s.time;
   await s.wait(1.2); void s.speak('D38', 'KAYLA! Let her go! LET HER GO!', you.eye); await s.glide({ rise: 0, pitch: 0, yaw: 5 }, 2.4); you.held = false; winch.stop(1.5);
 }
@@ -129,5 +131,5 @@ async function taken(s: Stage, kayla: Enemy | null) {
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
   people: ['dustin', 'kayla', 'bragg'], carries: true, pockets: [['lighter', 1]],
-  sounds: ['rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
+  next: 'mine', sounds: ['bareStep', 'fleshHit', 'grate', 'D40', 'rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
 };

@@ -203,6 +203,7 @@
 "painted_wooden_cabinet_drawer_01":{"file":"painted_wooden_cabinet","pivot":[-0.2803,1.0465,0.2916],"min":[-0.5313,0.9129,-0.0883],"max":[-0.021,1.1318,0.3342]},
 "painted_wooden_cabinet_drawer_02":{"file":"painted_wooden_cabinet","pivot":[0.2746,1.0465,0.2351],"min":[0.0186,0.9129,-0.1447],"max":[0.529,1.1318,0.2778]},
 "painted_wooden_chair_01":{"file":"painted_wooden_chair_01","min":[-0.2174,-0.0007,-0.3006],"max":[0.2144,0.9557,0.2392]},
+"picke_dirty_01":{"file":"picke_dirty_01","min":[-0.2652,-0.3544,-0.0227],"max":[0.2846,0.7612,0.0464]},
 "pipe_100cm_metal":{"file":"modular_pipes","min":[-0.05,0,-0.05],"max":[0.05,1,0.05]},
 "pipe_10cm_metal":{"file":"modular_pipes","min":[-0.05,0,-0.05],"max":[0.05,0.1,0.05]},
 "pipe_140cm_metal":{"file":"modular_pipes","min":[-0.05,0,-0.05],"max":[0.05,1.4,0.05]},
