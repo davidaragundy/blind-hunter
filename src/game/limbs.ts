@@ -25,6 +25,7 @@ export class Limb {
     const mid = this.fingers[1][0].p.clone().sub(w), a = this.fingers[0][0].p.clone().sub(w), z = this.fingers[3][0].p.clone().sub(w), n = a.cross(z); if (n.dot(this.fingers[1][2].p.clone().sub(this.fingers[1][0].p)) < 0) n.negate(); this.face = this.wrist.q.clone().invert().multiply(basis(mid, mid.clone().cross(n))).invert();
   }
   private put(b: Bone, p: T.Vector3, q: T.Quaternion) { const P = b.o.parent!, m = P.matrixWorld.clone().invert().multiply(new T.Matrix4().compose(p, q, V(1, 1, 1))); m.decompose(b.o.position, b.o.quaternion, b.o.scale); b.o.updateMatrix(); b.o.matrixWorld.multiplyMatrices(P.matrixWorld, b.o.matrix); }
+  /** From shoulder to wrist, held straight. */ get long() { return (this.L1 + this.L2) * .985; }
   /** Where the hand is now. */ spot(): Spot { this.wrist.o.updateWorldMatrix(true, false); const p = V(), q = new T.Quaternion(); this.wrist.o.matrixWorld.decompose(p, q, V()); return { p, q: q.multiply(this.face.clone().invert()) }; }
   /** Puts the hand there. from: the shoulder, which gives a little when the arm is too short. pole: which way the elbow points. */
   reach(s: Spot, from: T.Vector3, pole: T.Vector3) { this.arm(s.p, s.q.clone().multiply(this.face), from, pole); }
