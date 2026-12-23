@@ -52,12 +52,18 @@ async function finds(s: Stage, think: Think) {
   void s.find('bandaid', 2, V(2.35, .3, 9), undefined, 30); void s.find('bandage', 1, V(9.36, .2, .3)); s.thing('kcup0').on.push(() => {}); void s.when('vest', 'press').then(() => { if (s.you.bag.add('shells', 3)) { s.sound.play('shellIn', null, .7); s.say('Three shells in the pocket.', 2.2); } s.thing('vest').off = true; }); void think;
 }
 
+/** He left his lamp burning by the rocker, on the last of the oil. It is the only light in the house you can see from the door, and it goes out the moment you have the lighter in your hand. */
+function lamp(s: Stage, play: Play) {
+  const o = s.level.items.get('parlourLamp'), light = s.game.light; if (!o) return; let glass: T.MeshStandardMaterial | null = null; const at = o.position.clone().add(V(0, .235, 0)), fire = new T.Mesh(new T.SphereGeometry(1, 12, 10), new T.MeshBasicMaterial({ color: new T.Color(9, 4.2, 1.2) })); fire.scale.set(.011, .026, .006); fire.position.copy(at); s.level.root.add(fire); o.traverse((k: any) => { k.castShadow = false; if (/glass/.test(k.material?.name)) { k.material = k.material.clone(); k.material.emissive = new T.Color(1, .42, .1); glass = k.material; } }); light.under(at, 4);
+  void s.each(() => { fire.scale.y = .026 * (1 + .1 * Math.sin(s.time * 9) + .06 * Math.sin(s.time * 23)); return s.thing('lighter').taken && light.kind !== 'none'; }).then(async () => { const t = s.time; await s.each(() => { const k = 1 - (s.time - t) / .9; fire.scale.multiplyScalar(.97); return k <= 0; }); fire.removeFromParent(); if (glass) (glass as T.MeshStandardMaterial).emissive.set(0); play('blow', at, .4); });
+}
+
 async function arrive(s: Stage, line: Line, think: Think, nudge: Nudge, play: Play) {
   const you = s.you, view = s.game.view; let black = 1; s.game.input.enabled = false; you.held = true; void s.each((dt) => { if (black < 1) black = Math.max(0, black - dt / 2.4); view.feel.fade = Math.max(view.feel.fade, black); return black <= 0; });
   await s.wait(.8);
   const window = s.way === 'window'; if (!s.way) await call(s, line);
-  if (window) { you.pos.set(12.5, 0, 7.6); you.yaw = 180; s.game.hands.gash = 1; } else you.yaw = 20; if (!s.way) { play('key', V(6.2, 1, 0), .8); await s.wait(.7); play('doorOpen', V(6.4, 1, 0), .7); await s.wait(1.1); } play(window ? 'curtain' : 'doorShut', window ? V(13.2, 1.5, 7.6) : V(6.4, 1, 0), .6); black = .99; await s.wait(.9); s.game.input.enabled = true; you.held = false;
-  s.goal('Find a light.'); void think('D16', 'Can’t see a thing. There’s something burning. Tobacco.'); const dark = () => !s.thing('lighter').taken; void nudge; const later = (seconds: number, text: string) => void s.wait(seconds).then(() => { if (dark()) s.goal(text); }); later(45, 'Find a light. The smoke comes from across the hall, past the clock.'); later(100, 'Find a light. The room on the left of the hall, next to the pipe.');
+  if (window) { you.pos.set(12.5, 0, 7.6); you.yaw = 180; s.game.hands.gash = 1; } else you.yaw = 108; if (!s.way) { play('key', V(6.2, 1, 0), .8); await s.wait(.7); play('doorOpen', V(6.4, 1, 0), .7); await s.wait(1.1); } play(window ? 'curtain' : 'doorShut', window ? V(13.2, 1.5, 7.6) : V(6.4, 1, 0), .6); black = .99; await s.wait(.9); s.game.input.enabled = true; you.held = false;
+  lamp(s, play); s.goal('Find a light.'); void think('D16', 'Can’t see a thing. There’s something burning. Tobacco.'); const dark = () => !s.thing('lighter').taken; void nudge; const later = (seconds: number, text: string) => void s.wait(seconds).then(() => { if (dark()) s.goal(text); }); later(8, 'There’s a lamp burning across the hall.'); later(45, 'There’s a lamp burning in the front room, on the left of the hall. Something to light with will be next to it.');
   void rocking(s, play); await s.until(() => !dark()); s.goal('Look for Kayla.'); void s.enter(DIN).then(() => think('D17', 'Names. He put their names in the chairs.'));
   const t = s.time; await s.until(() => (inside(DIN, s.you.pos) && s.time > t + 6) || s.time > t + (window ? 12 : 45)); /* he heard the glass */ await s.wait(window ? 1 : 5);
 }
