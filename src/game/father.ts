@@ -74,7 +74,11 @@ export class Father implements Hands {
   private async over(seconds: number, f: (k: number) => void = () => {}) { let t = 0, on = true; const n = this.n; await this.each((dt) => { t += dt; if (n !== this.n || !this.treating()) { on = false; return true; } f(clamp(t / seconds)); return t >= seconds; }); return on; }
   async treat(id: string) {
     const n = ++this.n, H = this.hunter; this.drop(); this.doing = true; H.put = 1; const lit = this.light?.kind; if (lit) { await this.show(null); if (n !== this.n - 1) return; this.n = n; this.doing = true; H.put = 1; } H.tending = true; const before = [worn.Wrap.value, worn.Strip.value]; this.undo = () => { [worn.Wrap.value, worn.Strip.value] = before; }; const way = { bandage: () => this.gauze(), bandaid: () => this.plaster(), pills: () => this.pills(), spray: () => this.mist() }[id]; if (H.armed) await this.over(.2);
-    const done = way ? await way() : false; if (n !== this.n) return; H.tending = false; await Promise.all([this.left, this.right].map((h) => h.idle ? null : h.home(.38))); if (n !== this.n) return; if (!done) this.undo?.(); this.undo = null; this.clear(); H.put = 0; this.doing = false; if (lit) await this.show(lit);
+    const done = way ? await way() : false; if (n !== this.n) return; H.tending = false; if (!done) this.undo?.(); this.undo = null; void this.away(n, lit);
+  }
+  /** Both hands down, and back to what he held before. */
+  private async away(n: number, lit?: Flame['kind']) {
+    const H = this.hunter; await Promise.all([this.left, this.right].map((h) => h.idle ? null : h.home(.38))); if (n !== this.n) return; this.clear(); H.put = 0; this.doing = false; if (lit) await this.show(lit);
   }
   /** Round and round the left palm, then the end tucked in and the hand closed on it. */
   private async gauze() {
@@ -83,8 +87,8 @@ export class Father implements Hands {
     /** Where the roll is as it goes round: a turn is a loop about the hand, further out under it than over it. */
     const at = (): Spot => { const s = L.now, c = Math.cos(a), k = Math.sin(a), y = .02 + .05 * worn.Wrap.value, p = V(c * .085, y, k * .075).applyQuaternion(s.q).add(s.p), q = R.seen(0, 0, 0, 26, 30, 50)().q, m = R.limb.mark('wrap'); return { p: p.sub(m.applyQuaternion(q)), q }; };
     void L.go(palm, 'open', .42); void R.go(at, 'grab', .46); if (!await this.over(.5)) return false; R.keep(at); cloth.visible = true; this.hear('bandage', L);
-    if (!await this.over(2.5, (k) => { const t = k + .02 * Math.sin(k * 8 * Math.PI); a = t * 4 * 2 * Math.PI; worn.Wrap.value = clamp(k); this.ribbon(cloth, a, roll); })) return false; cloth.visible = false; roll.visible = false;
-    void R.go(() => { const s = L.now, q = R.seen(0, 0, 0, 6, 14, 52)().q; return { p: V(0, .05, -.02).applyQuaternion(s.q).add(s.p).sub(R.limb.mark('pinch').applyQuaternion(q)), q }; }, 'pinch', .22); if (!await this.over(.36)) return false; void R.home(.36); L.shape('fist', .3); if (!await this.over(.34)) return false; L.shape('loose', .25); return this.over(.2);
+    if (!await this.over(2.4, (k) => { const t = k + .02 * Math.sin(k * 8 * Math.PI); a = t * 4 * 2 * Math.PI; worn.Wrap.value = clamp(k); this.ribbon(cloth, a, roll); })) return false; cloth.visible = false; roll.visible = false;
+    void R.go(() => { const s = L.now, q = R.seen(0, 0, 0, 6, 14, 52)().q; return { p: V(0, .05, -.02).applyQuaternion(s.q).add(s.p).sub(R.limb.mark('pinch').applyQuaternion(q)), q }; }, 'pinch', .22); if (!await this.over(.36)) return false; void R.home(.36); L.shape('fist', .3); if (!await this.over(.34)) return false; L.shape('loose', .25); return this.over(.12);
   }
   /** The loose stretch of gauze between the hand and the roll. */
   private ribbon(m: T.Mesh, a: number, roll: T.Object3D) { const s = this.left.now, w = .03, y = .02 + .05 * worn.Wrap.value, from = V(Math.cos(a - .9) * .042, y, Math.sin(a - .9) * .02).applyQuaternion(s.q).add(s.p), to = roll.getWorldPosition(V()), u = V(0, w, 0).applyQuaternion(s.q), r = V(0, w, 0).applyQuaternion(roll.getWorldQuaternion(new T.Quaternion())); if (r.dot(u) < 0) r.negate(); const p = m.geometry.getAttribute('position'); [from.clone().add(u), to.clone().add(r), from.clone().sub(u), to.clone().sub(r)].forEach((v, i) => p.setXYZ(i, v.x, v.y, v.z)); p.needsUpdate = true; m.geometry.computeVertexNormals(); }
