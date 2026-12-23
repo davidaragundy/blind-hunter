@@ -87,4 +87,4 @@ function chains(s: Stage) {
 }
 
 
-export const dawn: Place = { file: 'dawn.json', space: .35, carries: true, unarmed: true, people: ['kayla'], props: ['rusted_spade_01'], next: 'morning', story, sounds: ['dawnBirds', 'spoons', 'shovel', 'quiltTear', 'sheetSlide', 'bolt', 'chains', 'takeMetal', 'doorOpen', 'doorShut', 'doorCreak', 'boot', 'sockStep', 'floorCreak', ...'N24 D49 N25 A35 N26 A36 N27 N28 A37'.split(' ')] };
+export const dawn: Place = { file: 'dawn.json', carries: true, unarmed: true, people: ['kayla'], props: ['rusted_spade_01'], next: 'morning', story, sounds: ['dawnBirds', 'spoons', 'shovel', 'quiltTear', 'sheetSlide', 'bolt', 'chains', 'takeMetal', 'doorOpen', 'doorShut', 'doorCreak', 'boot', 'sockStep', 'floorCreak', ...'N24 D49 N25 A35 N26 A36 N27 N28 A37'.split(' ')] };
