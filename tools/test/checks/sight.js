@@ -1,6 +1,7 @@
 // The mark must tell the truth: every pellet lands inside the ring, standing and aiming, wherever you look. Also in the way: nothing may show in menus or when the gun is away.
 const g = game, h = g.hunter, v = g.view, V = h.eye.constructor; window.blind = true; const el = document.querySelector('.sight'), on = () => el.classList.contains('on'), ui = () => window.ui.tick(1 / 60);
 if (on()) throw new Error('shown over the title'); await begin(); await step(3); ui(); if (!on()) throw new Error('not shown while playing');
+for (const e of [...g.enemies]) g.remove(e); g.spawn = () => null; // somebody close would pull the shots towards them, and kill you halfway
 const marks = [], hit = g.fx.hit.bind(g.fx); g.fx.hit = (p, n, m) => { marks.push(p.clone()); hit(p, n, m); };
 const radius = () => Number(/A(\S+)/.exec(el.querySelector('.edge').getAttribute('d'))[1]);
 for (const [aim, yaw, pitch] of [[false, 0, 0], [false, 60, -20], [false, 180, 14], [true, 0, 0], [true, 200, -12]]) {
