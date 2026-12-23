@@ -10,6 +10,7 @@ export class Stage {
   /** Puts something he can carry on whatever is under this point. Comes back once he has it, and never if he already did. */
   find(id: string, count: number, at: Vector3, label?: string, turn = 0) { const t = this.game.things.add({ id: `${id} ${at.x.toFixed(2)} ${at.z.toFixed(2)}`, kind: 'take', parts: [], at: at.toArray(), item: { id, count }, label, turn }); this.mind(t); return new Promise<void>((done) => { if (!t.taken) t.on.push((w) => { if (w === 'take') done(); }); }); }
   /** Where in the story this try starts: the name of a checkpoint, or nothing for the start. */ get from() { return this.kept.from; } /** How he got in, from the last place. */ get way() { return this.kept.way ?? ''; }
+  /** Everything he took here, saved or not yet. */ get picked() { return [...this.taken]; }
   get you() { return this.game.hunter; } get level() { return this.game.level; } get sound() { return this.game.sound; } door(leaf: string) { const d = this.game.doors.find((d) => d.name === leaf); if (!d) throw new Error('no door ' + leaf); return d; }
   /** Something that opens, breaks or can be taken, by its id. */ thing(id: string) { return this.game.things.get(id); }
   /** Until this happens to it: opened, broken, taken, tried while locked. */ when(id: string, what: 'open' | 'shut' | 'break' | 'take' | 'locked' | 'press') { let hit = false; this.thing(id).on.push((w) => { hit ||= w === what; }); return this.until(() => hit); }
@@ -45,7 +46,7 @@ export class Stage {
   /** What to do now. It comes back by itself when you have been at it for a while. */
   goal(text: string) { this.game.goal = text; this.game.onGoal(text); this.goalAt = this.time; }
   /** Dying from here on starts from here. You are given a few shells if you have almost none. */
-  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; const armed = h.weapon !== 'none'; this.kept.weapon = h.weapon; this.kept.tube = armed ? Math.max(h.tube, 3) : 0; this.kept.reserve = armed ? Math.max(h.reserve, 6) : h.reserve; this.kept.light = this.game.light.kind; this.kept.taken = [...this.taken]; this.kept.bag = h.bag.list(); this.game.save(this.kept); }
+  checkpoint(name: string) { const h = this.you; if (h.health <= 0) return; this.kept.from = name; const armed = h.weapon === 'shotgun'; this.kept.weapon = h.weapon; this.kept.rounds = h.rounds; this.kept.tube = armed ? Math.max(h.tube, 3) : 0; this.kept.reserve = armed ? Math.max(h.reserve, 6) : h.reserve; this.kept.light = this.game.light.kind; this.kept.taken = [...this.taken]; this.kept.bag = h.bag.list(); this.game.save(this.kept); }
   /** On to the next place, with the shells and wounds you have. */
   leave(place: string, way?: string) { if (!this.gone) { this.gone = true; this.game.leave(place, way); } }
   win(how?: Ending) { if (!this.gone && this.you.health > 0) { this.gone = true; this.game.win(how); } }

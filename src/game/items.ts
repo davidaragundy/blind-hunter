@@ -112,10 +112,11 @@ function flashlight() {
 
 const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, housekeys, cagekey, truckkeys, phone: () => phone(false), coatphone: () => phone(true), wallet, fuse, glasses, flashlight };
 const kept = new Map<string, T.Object3D>();
+/** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { MADE[id] ??= f; }
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;
 /** One of them, to put down or to hold. They share their surfaces, so many cost little. */
 export function model(id: string, count = 1): T.Object3D { const k = id === 'shells' ? id + Math.min(5, count) : id; let o = kept.get(k); if (!o) { const f = MADE[id]; if (!f) throw new Error('no model of ' + id); seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0; o = id === 'shells' ? shells(Math.min(5, count)) : f(); litAll(o); kept.set(k, o); } const c = o.clone(); c.name = id; return c; }
-const flatOn = new Set(['phone', 'coatphone', 'wallet', 'gunkey', 'housekeys', 'cagekey', 'truckkeys', 'lockpick', 'bandaid']), onSide = new Set(['lastshell', 'fuse']);
+const flatOn = new Set(['revolver', 'phone', 'coatphone', 'wallet', 'gunkey', 'housekeys', 'cagekey', 'truckkeys', 'lockpick', 'bandaid']), onSide = new Set(['lastshell', 'fuse']);
 function paper(id: string) { const P = PAPERS[id], g = new T.PlaneGeometry(...P.size, 12, 16), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, .0025 + .002 * Math.sin(p.getX(i) * 40 + 1) * Math.sin(p.getY(i) * 31)); g.computeVertexNormals(); const m = mat({ color: 0xffffff, roughness: .9, side: T.DoubleSide, transparent: true, alphaTest: .4 }); void pages(id).then(([c]) => { m.map = tex(c); m.needsUpdate = true; }); return mesh(g, m); }
 /** The same thing lying where somebody left it: its underside is at 0, and +z is towards whoever reads it. */
 export function lay(id: string, count = 1): T.Group { const o = id in PAPERS ? paper(id) : model(id, count), g = group(o); if (flatOn.has(id) || id in PAPERS) o.rotation.x = -PI / 2; if (onSide.has(id)) o.rotation.z = PI / 2; if (id === 'bandaid') o.rotation.z = .2; g.updateMatrixWorld(true); o.position.y -= new T.Box3().setFromObject(g, true).min.y; g.name = id; return g; }

@@ -15,3 +15,8 @@ export function shield(bone: (n: string) => T.Object3D, light: T.Vector3, w: num
   const E2 = at(e), i = at(bone('index_01_l')).sub(E2), p = at(bone('pinky_01_l')).sub(E2), f = at(bone('middle_01_l')).sub(E2).normalize(), palm = i.cross(p).normalize(), want = left.clone().multiplyScalar(-.9).addScaledVector(UP, .42).normalize(), out = to.clone().addScaledVector(want, -to.dot(want)).normalize();
   swing(e, part(frame(want, out).multiply(frame(f, palm.addScaledVector(f, -palm.dot(f)).normalize()).invert()), w));
 }
+/** The right hand up to a point in the world, elbow low, with whatever hangs from it. */
+export function lift(bone: (n: string) => T.Object3D, goal: T.Vector3, w: number) {
+  const a = bone('upperarm_r'), m = bone('lowerarm_r'), e = bone('hand_r'); a.updateWorldMatrix(true, true); const A = at(a), M = at(m), E = at(e), k = E.clone().lerp(goal, w), la = A.distanceTo(M), lb = M.distanceTo(E), d = k.sub(A), L = Math.min(d.length(), (la + lb) * .985); d.normalize(); const c = (la * la + L * L - lb * lb) / (2 * L), h = Math.sqrt(Math.max(0, la * la - c * c)), pole = M.clone().sub(A); pole.addScaledVector(d, -pole.dot(d)).normalize().lerp(new T.Vector3(0, -1, 0), w); pole.addScaledVector(d, -pole.dot(d)).normalize();
+  const elbow = A.clone().addScaledVector(d, c).addScaledVector(pole, h), hand = A.clone().addScaledVector(d, L); swing(a, new T.Quaternion().setFromUnitVectors(M.clone().sub(A).normalize(), elbow.sub(A).normalize())); const M2 = at(m); swing(m, new T.Quaternion().setFromUnitVectors(at(e).sub(M2).normalize(), hand.sub(M2).normalize()));
+}
