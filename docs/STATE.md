@@ -3,6 +3,7 @@
 Handoff notes, 22 December 2026. The README explains the files, controls and how to add a place.
 
 ## Working and checked
+- **Upstairs** (`src/levels/upstairs.ts`, `tools/levels/upstairs.mjs`, check `upstairs.js`): the voice from room to room, Lindsey and her lantern, the bed, the housekeys, the revolver, him standing there, and running down. On the ground floor it goes in after the raincoat (`calling`) and comes back at `hunted`: he searches with a lantern, you hide in the slatted closet in the hall, then the clock and the lost gun. `game.go` carries his gun and light between places; `game.past` remembers what was taken in each. Check `ground.js` with `window.FROM='down'` starts at the foot of the stairs, `HIDE='late'` shows him opening the closet on you.
 - The room: chained door, one dead man, shotgun, menus, touch layout, settings, stories, moving between places.
 - Sound (`src/engine/ears.ts`, `audio.ts`): four measured heads as fixed filters, a delay for each ear, near-ear boost, ten echoes from the real walls, sound bending round doorways, shut doors muffling. Nothing swaps while it plays, so it has no grain. Measured the same in Chrome and iPhone Safari (simulator). Nobody has judged it by ear yet: the Sound check page exists for that. AudioWorklet was avoided because phones open the game over plain http on the local network, where it is not available.
 - Every effect is a free recording (CC0) cut by `tools/cuts.py` (`python3 tools/sounds.py [names]` rebuilds). Sources with links: `tools/freesound.json`. No grunts, stings or music.
