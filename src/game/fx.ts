@@ -1,5 +1,6 @@
 /** Fire, smoke, holes, blood and empty shells. */
-import * as T from 'three'; import type { Assets } from '../engine/assets'; import type { Level } from './level'; import { GROUP } from '../engine/physics'; import { Puffs } from './puffs'; import { clamp, pick, rand } from '../engine/maths';
+import * as T from 'three'; import type { Assets } from '../engine/assets'; import type { Level } from './level'; import { GROUP, R } from '../engine/physics'; import { Puffs } from './puffs'; import { clamp, pick, rand } from '../engine/maths';
+/** A shell is modelled along z, a cylinder stands along y. */ const LYING = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(0, 0, 1));
 const rnd = () => new T.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
 export class Fx {
   private marks: T.Mesh[] = []; private quad = new T.PlaneGeometry(1, 1); /** air is out in the world; breath and fire belong to the gun and are drawn with it. */ private air: Puffs; private breath: Puffs; private fire: Puffs; near = new T.Group(); private hole: T.MeshStandardMaterial; private wound: T.MeshStandardMaterial; private blood: T.MeshStandardMaterial[]; private hulls: any[] = []; level!: Level; root = new T.Group();
@@ -44,7 +45,7 @@ export class Fx {
   pool2(at: T.Vector3) { const h = this.level.shoot(at.clone().setY(at.y + .3), new T.Vector3(0, -1, 0), 1.5); if (h) this.mark(this.blood[1], h.point, h.normal, rand(.9, 1.2), h.mesh, true); }
   /** The empty shell, once it has left the gun: from here on it falls, rolls and rings like anything else. */
   eject(from: T.Object3D, at: T.Vector3, q: T.Quaternion, v: T.Vector3, spin: T.Vector3) {
-    const g = from.clone(), ms: T.Mesh[] = []; g.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; ms.push(o); } }); g.position.copy(at); g.quaternion.copy(q); this.level.root.add(g); const l = this.level.phys.add(ms.slice(0, 1), g, 'shell', .03, 'metal', GROUP.chain); l.body.wakeUp(); l.live = true; l.quiet = .05; l.body.setLinvel(v, true); l.body.setAngvel(spin, true); this.hulls.push(l); if (this.hulls.length > 14) this.level.phys.drop(this.hulls.shift());
+    const g = from.clone(), ms: T.Mesh[] = []; g.traverse((o: any) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; ms.push(o); } }); g.position.copy(at); g.quaternion.copy(q); this.level.root.add(g); const l = this.level.phys.add(ms.slice(0, 1), g, 'shell', .012, 'metal', GROUP.chain, [R.ColliderDesc.cylinder(.0318, .0109).setRotation(LYING)]); l.body.wakeUp(); l.live = true; l.body.setLinvel(v, true); l.body.setAngvel(spin, true); this.hulls.push(l); if (this.hulls.length > 14) this.level.phys.drop(this.hulls.shift());
   }
   tick(dt: number, eye: T.Vector3, aim: T.Vector3, lamp: number, px: number) {
     const d = (this.dust.material as T.ShaderMaterial).uniforms; d.eye.value.copy(eye); d.aim.value.copy(aim); d.t.value += dt; d.k.value = .16 * lamp + this.glow * .6; d.px.value = px;

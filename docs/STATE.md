@@ -56,6 +56,22 @@ The ground floor and the yard again, in morning light. `DAWN=1 node tools/levels
 
 The fight uses `wrestle` (pressing fire heaves the gun towards him) and `spill`; at dawn he takes the gun out of Kayla's hand with `heft`. `shell` is not used yet.
 
+## Physics
+
+Rapier, in `src/engine/physics.ts`. Two sets of shapes stand side by side, told apart by `GROUP`:
+
+- **What you see** (`real`, `leaf`): the surfaces themselves, turned into shapes a cubic metre at a time by `near()`, only where something falls, and ahead of the player by `ahead()`. Loose things land on these. Doors and drawers get theirs the first time something loose comes close.
+- **Simple shapes** (`place`, `thing`, `post`, `floor`, `shut`, `bars`): what people bump into, standing or fallen, so nobody catches on a nail and a body stays cheap.
+
+Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. Bowls, cups, buckets and tyres are hollow. What trembles on the spot is put to sleep.
+
+- `phys.onHit({ a, b, at, n, into, along })` is called once per new contact with the speed straight into and along the surface; `phys.onRub(contact, rolls)` every step that something slides or rolls. `level.under(contact)` names the material it touched.
+- `things.onMove` tells of doors, lids and drawers: 'latch', 'swing', 'stop', 'frame', 'held', with speed and place.
+- Doors push you out of the way or wait for you. In the level data, `rides: '<id>'` makes one thing move with another, such as a bolt with its door.
+- `src/game/ragdoll.ts`: fourteen pieces. Elbows and knees are hinges, the rest turns only as far as a body does from the way it was made. Once at rest it is fixed and costs nothing until it is shot again. What he held falls by itself (Arlie keeps his, he gets up).
+- `tools/lib/house.mjs door()` hangs a leaf flush with the side it opens to, with the pin just outside the frame. That is what keeps an open door out of the wall.
+
+
 ## The whole game in one sitting, and memory
 - `node tools/test/whole.mjs <out dir>` plays from the yard to the end through the real doors (`--phone`, `--window`, `--shot`, `--goals` for a picture at every new goal). It logs health, bag, memory and load times after each part.
 - When the place changes, `assets.sweep()` and `sound.sweep()` drop everything the new place did not ask for, and a picture gives up its own data once the graphics card has it. So a `Place` lists all the `people` and `sounds` it can need, scares included, and nothing may keep a prop from another place. If the graphics card loses everything, the page reloads at the last checkpoint.
