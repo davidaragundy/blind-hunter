@@ -1,5 +1,5 @@
 /** Under the house. Find Kayla by her knocks, give her the power back, and hold on until the lift comes down. Everything in here is found by ear, and everything in here finds you the same way. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { scares } from './scares'; import { touch } from '../settings'; import { clamp, ease, flat, heading, turnTo, yawOf } from '../engine/maths';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
 const HER = V(21.45, 1.35, 2.46), CAGE = V(21.6, 1.1, 3.37), BREAKER = V(1.2, 1.4, 5), BOILER = V(6.4, .9, 3.2), SINK = V(5.6, .6, 13.5), SWITCH = V(25.84, 1.3, 7), LIFT = V(25, 0, 4.4), CHUTE = V(24.6, 1.6, 8.8), STAIRS = V(1.65, 2.6, 13.4), /** Pa's kitchen, over the middle of the basement. */ ABOVE = V(8, 3.2, 9), INSIDE = [24.2, 3.45, 25.85, 5.35];
 /** Where the thing with her voice likes to stand. */
@@ -9,11 +9,12 @@ const STEPS = ['', 'breaker', 'back', 'lift'];
 const HOLD = 50, HIGH = 6.6;
 
 async function story(s: Stage) {
-  const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), hint = async (text: string, seconds = 4) => { await s.until(() => s.time >= s.talk); s.talk = s.time + seconds; s.say(text, seconds); }; let went = Math.max(0, step), power = step >= 2;
+  const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), hint = async (text: string, seconds = 4) => { await s.until(() => s.time >= s.talk); s.talk = s.time + seconds; s.say(text, seconds); }; let went = Math.max(0, step), called0 = false, power = step >= 2;
   const put = (x: number, z: number, yaw: number) => { you.pos.set(x, 0, z); you.yaw = yaw; you.pitch = 0; };
   const there = (at: { x: number; z: number }, metres: number) => flat(you.pos, at) < metres, atCage = (metres: number) => there(CAGE, metres) || there(V(21.9, 0, 5), metres - .6);
   const lift = s.level.named.get('Lift')!, rest = lift.position.y; const raise = (h: number) => { lift.position.y = rest + h; lift.updateMatrix(); lift.updateMatrixWorld(true); }; raise(HIGH + .6);
   const boiler = s.loop('boiler', BOILER, .8), hum = s.loop('breaker', BREAKER, step === 1 ? 1.15 : .7); s.loop('drip', SINK, .6); void boiler; chains(s);
+  void scares(s, { get calm() { return went > 0 && !called0 && !s.game.enemies.some((e) => e.alive && !['idle', 'led'].includes(e.state) && !e.K.friend && flat(e.pos, you.pos) < 11) && s.time > s.talk + 3; }, heard: true, relight: () => {} }, (n, at, v, o) => sound.play(n, at, v, o), 'basement');
 
   /** One of his "sons", already coming, or facing the wall until something wakes him. dustin: Dustin, or young Jeremy. */
   const son = (x: number, z: number, yaw = 180, awake = true, who: 'dustin' | 'randy' | 'ricky' = 'dustin') => { const c = s.spawn(x, z, yaw, who); if (c) { if (awake) c.wake(you.pos); else c.asleep = true; } return c; };
@@ -22,10 +23,12 @@ async function story(s: Stage) {
   const calls = (every: number, stop: () => boolean, first: [string, string][] = []) => { let n0 = 0; void (async () => { await s.wait(1.5); while (!stop()) { const [n, t0] = first.shift() ?? (step >= 1 || went > 0 ? BACK : CALLS)[n0++ % 3]; if (kayla) { kayla.act('Knock', false); const k = kayla; void s.wait(2.2).then(() => { if (kayla === k) k.act('Bars_A'); }); } await s.speak(n, t0, HER, { knock: true, volume: 1.35 }); const t = s.time + every; await s.until(() => s.time > t || stop()); } })(); };
 
   void s.find('spray', 1, V(5.5, .8035, 13.6), undefined, -90);
+  // Deputy Bragg came to ask about a licence plate. What was on his belt is yours now.
+  s.spawn(5.66, 14.5, 180, 'bragg')?.place(5.66, 14.5);
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
-    if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = s.find('flashlight', 1, V(4.5, .03, 16.0), 'Take the flashlight', 40); void torch.then(async () => { await s.wait(.6); s.game.light.take('flashlight'); });
-    await s.wait(1.2); sound.play('steelShut', STAIRS, 1.3); await s.wait(1.7); s.goal('There is something on the floor, right in front of you.'); await s.speak('A17', 'Where’d you go? The soup’s getting cold. Where’d everybody go?', STAIRS, { volume: 1.5 }); await torch; await s.wait(1.6); s.goal('Find Kayla. Two knocks, then her voice.');
+    if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = s.find('flashlight', 1, V(5.12, .03, 14.86), 'Take the flashlight', 40); void torch.then(async () => { await s.wait(.6); s.game.light.take('flashlight'); });
+    await s.wait(1.2); sound.play('steelShut', STAIRS, 1.3); await s.wait(1.7); s.goal('Somebody is sitting there. He has a flashlight on his belt.'); await s.speak('A17', 'Where’d you go? The soup’s getting cold. Where’d everybody go?', STAIRS, { volume: 1.5 }); await torch; await s.wait(1.2); await s.speak('D32', 'Bragg. They sent you already.', you.eye); await s.wait(.4); s.goal('Find Kayla. Two knocks, then her voice.');
     const first = son(15.2, 16.4, 90, false); calls(5, () => went > 0 || atCage(2.6), [['N9', 'Hello? Is... is somebody there?'], ['N10', 'Please. Please, I’m not Connie. I’m not her.'], ['N11', 'Dad? DAD! Over here! I’m over HERE!']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 11.4 || !first.asleep || !first.alive); if (!first.alive || !first.asleep) return; first.wake(you.pos); })();
     await s.until(() => atCage(2.4)); went = 1;
@@ -52,7 +55,7 @@ async function story(s: Stage) {
 
   // 4. Call the lift, and live until it is down.
   s.goal('He took her up. Call the lift back down. The switch is on the east wall.'); let called = false; void compass(s, SWITCH, 'The switch', () => called); you.reserve = Math.max(you.reserve, 12);
-  await s.use(SWITCH, 'Call the lift', 1.6, 'lever'); called = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is down.'); const winch = s.loop('winch', V(LIFT.x, 4.2, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
+  await s.use(SWITCH, 'Call the lift', 1.6, 'lever'); called = called0 = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is down.'); const winch = s.loop('winch', V(LIFT.x, 4.2, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
   const wave = async (at: number, what: () => void) => { await s.until(() => s.time - from > at || down); if (!down && you.health > 0) what(); };
   // Randy makes the noise, and Ricky comes from behind. Then something heavy comes down the coal chute.
   void wave(3, () => { son(21.8, 13.6, 270, true, 'randy'); void s.speak('D39', 'Come on, then. Come on!', you.eye); }); void wave(13, () => son(14.5, 8.2, 0, true, 'ricky')); void wave(27, () => { sound.play('chute', CHUTE, 1.1); void s.wait(2.2).then(() => { if (!down) son(CHUTE.x, 8.2, 270); }); });
@@ -125,6 +128,6 @@ async function taken(s: Stage, kayla: Enemy | null) {
 
 export const basement: Place = {
   file: 'basement.json', space: .95, props: ['rusted_spade_01'], story,
-  people: ['dustin', 'kayla'], carries: true, pockets: [['lighter', 1]],
-  sounds: ['splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
+  people: ['dustin', 'kayla', 'bragg'], carries: true, pockets: [['lighter', 1]],
+  sounds: ['rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
 };

@@ -4,7 +4,7 @@ export type Place = { /** In public/assets. */ file: string; /** Sounds this pla
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
   time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; /** The thing under your eyes that your hands could act on. */ touch: { label: string; at: Vector3 } | null = null; gone = false; private goalAt = 0; /** Until when somebody is talking. */ talk = 0;
-  private taken: string[]; /** Small frights that already happened: they never come twice. */ used: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; this.used = kept.used ??= []; for (const t of game.things.all.values()) this.mind(t); }
+  private taken: string[]; /** The small frights this place has, by name, so that a check can start one. */ frights: Record<string, () => boolean> = {}; /** Small frights that already happened: they never come twice. */ used: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; this.used = kept.used ??= []; for (const t of game.things.all.values()) this.mind(t); }
   /** Something taken stays taken, once a checkpoint has passed. */
   private mind(t: Thing) { if (t.d.kind !== 'take') return; if (this.taken.includes(t.d.id)) t.gone(); else t.on.push((w) => { if (w === 'take') this.taken.push(t.d.id); }); }
   /** Puts something he can carry on whatever is under this point. Comes back once he has it, and never if he already did. */
