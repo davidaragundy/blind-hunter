@@ -15,6 +15,8 @@ export class Game {
   /** Is there a body to put in here? Some builds have none. */ get peopled() { return this.bodies.size > 0; }
   get home() { return this.first; }
   get here() { const p = this.places[this.place]; if (!p) throw new Error('no place called ' + this.place); return p; }
+  /** Fetches a body the game does not start with (kayla, dustin). Call it before the scene that needs it, then spawn. */
+  async meet(kind: Kind) { if (!this.bodies.has(kind)) this.bodies.set(kind, await this.assets.model(`people/${kind}.glb`)); }
   spawn(p: number[], yaw: number, kind: Kind = 'dead') {
     const l = this.level, spot = l.nav.path({ x: p[0], z: p[1] }, { x: p[0], z: p[1] })?.[0], e = new Enemy(this.bodies.get(kind)!, l, this.sound, spot ? [spot.x, spot.z] : p, yaw, kind, this.facts[kind]); e.onSpeak = (t, s) => this.onSay(t, s); const spade = kind === 'pa' && this.tools.get('rusted_spade_01'); if (spade) { const g = new Group(); for (const m of spade) { const k = new Mesh(m.geometry, m.material); k.castShadow = k.receiveShadow = true; k.position.y = -1.12 - m.geometry.boundingBox.min.y; /* held near the end, so the blade reaches the floor */ g.add(k); } e.give(g); }
     e.onFall = (at) => { if (this.level === l) this.fx.pool2(at); }; this.enemies.push(e); return e; }
@@ -49,6 +51,6 @@ export class Game {
   tick(dt: number) {
     const v = this.view, l = this.level; if (this.busy) return; if (!this.playing) { /* a menu is up: the last picture stays, and a phone stays cool */ if (v.stale && this.time > 0) v.render(); return; } this.time += dt; this.input.read(); this.hunter.tick(dt, this); this.hands.tick(dt); this.light.tick(dt, l, this.hands.light ?? null); if (this.light.used) this.hunter.lit = this.light.beam; this.flames?.tick(dt); this.things.tick(this.hunter.eye, this.hunter.ahead, this.hunter.pos, dt); for (const d of this.doors) d.tick(dt, this.enemies.filter((e) => e.alive).map((e) => e.pos)); l.look(this.hunter.pos); for (const e of this.enemies) { e.tick(dt, this); e.root.visible = l.seen(e.pos); if (e.tool) e.tool.visible = e.root.visible; } this.level.phys.tick(dt); this.stage.tick(dt, this.input.use); this.input.use = false;
     const h = this.hunter; this.fx.tick(dt, h.eye, h.ahead, h.lamp.intensity / 13, v.gl.domElement.height); this.sound.listen(v.cam, dt); if (h.health <= 0) { this.dead += dt; v.feel.fade = Math.min(1, Math.max(0, this.dead - 1.1) / 1.6); if (this.dead > 3) { this.playing = false; this.onEnd(false); } } else if (this.going) { v.feel.fade = Math.min(1, v.feel.fade + dt / .9); if (v.feel.fade >= 1) { void this.go(); return; } } else v.feel.fade = Math.max(0, v.feel.fade - dt / 1.8);
-    if (this.here.arena && this.enemies.length && this.enemies.every((e) => !e.alive) && h.health > 0) { this.over += dt; if (this.over > 5 && this.over - dt <= 5) this.onEnd(true); } v.render(); v.pace(dt);
+    if (this.here.arena && this.enemies.some((e) => !e.friend) && this.enemies.every((e) => !e.alive || e.friend) && h.health > 0) { this.over += dt; if (this.over > 5 && this.over - dt <= 5) this.onEnd(true); } v.render(); v.pace(dt);
   }
 }

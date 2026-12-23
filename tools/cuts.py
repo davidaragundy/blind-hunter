@@ -33,5 +33,6 @@ CUTS = {
     # the revolver
     'revolverOpen': dict(db=-22, takes=['881371@1.06+.25', '567611@25.34+.2']), 'revolverShut': dict(db=-14, takes=['881371@15.72+.6']), 'revolverLoad': dict(db=-24, takes=['881371@1.45+.9', '881371@4.46+.9', '881371@5.71+.9']), 'revolverSpin': dict(db=-24, takes=['501560@.66+1.4']), 'revolverEmpty': dict(db=-18, takes=['693125@0+1.8']),
     'revolverCock': dict(db=-20, takes=['240698@.29+.36', '240698@1.33+.6']), 'revolverClick': dict(db=-24, snap=.3, takes=['567611@32.6+.16', '567611@48.35+.16']), 'revolverFire': dict(db=-8, drive=6, out=.3, takes=['346905@.48+1', '346905@2.36+.95', '148833@1.13+1.1', '835200@.18+1']),
+    'candleOut': dict(db=-22, hp=90, out=.15, takes=['242867@.18+.6', '656818@.55+1.5']), # blow, by the hands
 }
 LOOPS = {'stove': dict(db=-24, hp=130, takes=['770108@2+23']), 'wind': dict(db=-20, hp=70, takes=['573194@28+31'])}
