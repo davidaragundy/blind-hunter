@@ -1,5 +1,5 @@
 /** The small things he can carry, at real size in metres, built here so they cost no download. The origin is where fingers hold them, and the long way is up. The inventory shows pictures of these same models: tools/items.js takes them. */
-import * as T from 'three'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as T from 'three'; import { litAll } from '../engine/baked'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PAPERS, pages } from './papers';
 type Pen = CanvasRenderingContext2D; let seed = 1; const r = (a = 0, b = 1) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return a + seed / 4294967296 * (b - a); }; const PI = Math.PI;
 const sheet = (w: number, h: number, draw: (g: Pen) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return c; };
@@ -114,7 +114,7 @@ const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastsh
 const kept = new Map<string, T.Object3D>();
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;
 /** One of them, to put down or to hold. They share their surfaces, so many cost little. */
-export function model(id: string, count = 1): T.Object3D { const k = id === 'shells' ? id + Math.min(5, count) : id; let o = kept.get(k); if (!o) { const f = MADE[id]; if (!f) throw new Error('no model of ' + id); seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0; o = id === 'shells' ? shells(Math.min(5, count)) : f(); kept.set(k, o); } const c = o.clone(); c.name = id; return c; }
+export function model(id: string, count = 1): T.Object3D { const k = id === 'shells' ? id + Math.min(5, count) : id; let o = kept.get(k); if (!o) { const f = MADE[id]; if (!f) throw new Error('no model of ' + id); seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0; o = id === 'shells' ? shells(Math.min(5, count)) : f(); litAll(o); kept.set(k, o); } const c = o.clone(); c.name = id; return c; }
 const flatOn = new Set(['phone', 'coatphone', 'wallet', 'gunkey', 'housekeys', 'cagekey', 'truckkeys', 'lockpick', 'bandaid']), onSide = new Set(['lastshell', 'fuse']);
 function paper(id: string) { const P = PAPERS[id], g = new T.PlaneGeometry(...P.size, 12, 16), p = g.getAttribute('position'); for (let i = 0; i < p.count; i++) p.setZ(i, .0025 + .002 * Math.sin(p.getX(i) * 40 + 1) * Math.sin(p.getY(i) * 31)); g.computeVertexNormals(); const m = mat({ color: 0xffffff, roughness: .9, side: T.DoubleSide, transparent: true, alphaTest: .4 }); void pages(id).then(([c]) => { m.map = tex(c); m.needsUpdate = true; }); return mesh(g, m); }
 /** The same thing lying where somebody left it: its underside is at 0, and +z is towards whoever reads it. */

@@ -14,7 +14,7 @@ async function story(s: Stage) {
   play('gate', V(6.6, 1.2, 21.5), .8); await s.wait(1.3); black = .99; await s.wait(1); play('gateShut', V(6.6, 1.2, 21.5), 1); await s.wait(1.5); s.game.input.enabled = true; you.held = false; s.goal('She’s in there. Find a way in.');
   void think('D7', 'Okay. Okay. I’m coming, Bug.'); void lantern(s); void chair(s, play, sees); void crow(s, play); void rat(s, play); void looks(s, think, sees);
   const got = (id: string) => you.bag.has(id), began = s.time, stuck = (seconds: number, still: () => boolean, f: () => void) => void s.wait(seconds).then(() => { if (still() && !inside) f(); });
-  stuck(75, () => !got('lockpick'), () => { s.goal('Search the barn, or find something heavy.'); void think('D13', 'That wiper’s got steel in it. I’ve opened every locker in that school with less.'); }); stuck(135, () => !got('stone') && !got('lockpick'), () => { s.goal('A stone for the lit window, or steel for the back door lock.'); void think('D14', 'Or I put a rock through that window and to hell with it.'); }); void began;
+  stuck(75, () => !got('lockpick'), () => { s.goal('Search the barn, or find something heavy.'); void think('D13', 'That wiper’s got steel in it. I’ve opened every locker in that school with less.'); }); stuck(135, () => !got('stone') && !got('lockpick'), () => { s.goal('A stone for the window with the curtain, or steel for the back door lock.'); void think('D14', 'Or I put a rock through that window and to hell with it.'); }); void began;
 
   // The front door is chained. He hears you, and the one warm window goes dark.
   void s.use(FRONT, 'Knock', 1.7).then(async () => {
@@ -32,7 +32,11 @@ async function story(s: Stage) {
   })();
 
   // Or loudly.
-  void s.when('whitestone', 'take').then(() => { if (!s.thing('dinpane').broken) s.goal('Throw it through the lit window.'); void (async () => { while (got('stone') && !inside && !s.thing('dinpane').broken) { await s.use(WINDOW, 'Get ready to throw', 4.5); if (!got('stone') || inside) return; s.goal(touch ? 'Aim at the glass and press the shoot button.' : 'Aim at the glass and click.'); await s.game.hands.ready?.('stone'); await s.wait(.5); } })(); });
+  const stone = s.thing('whitestone'), pane = s.thing('dinpane'); void (async () => { while (!pane.broken && !inside) {
+    await s.until(() => got('stone')); if (inside) return; s.goal('Throw it through the window with the curtain.');
+    while (got('stone') && !pane.broken) { await s.use(WINDOW, 'Get ready to throw', 4.5); if (inside) return; if (!got('stone')) break; s.goal(touch ? 'Aim at the glass and press the shoot button.' : 'Aim at the glass and click.'); await s.game.hands.ready?.('stone'); await s.wait(.5); }
+    /* missed: there is a whole row of them */ await s.wait(1.6); if (!pane.broken && !inside) { stone.taken = false; stone.pivot.visible = true; s.goal('Take another stone. Aim at the glass.'); }
+  } })();
   void s.when('dinpane', 'break').then(async () => {
     s.game.flames!.set(0); s.goal('Climb in, quick.'); await s.wait(.5); play('boards', V(8.2, 3.2, 7), 1); await s.use(V(13.5, 1.1, 7.6), 'Climb in', 1.7, 'edge'); if (inside) return; inside = true; s.goal(''); s.game.input.enabled = false; await s.glide({ x: 14.0, z: 7.6, yaw: 180, pitch: -25, rise: .05 }, .7); 
     await s.glide({ x: 13.6, rise: .62, pitch: -45 }, 1); play('glass', V(13.4, 1, 7.6), .35); you.held = false; you.struck(15, V(13.4, 1, 7.6), 'glass'); you.held = true; let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / 1.1); view.feel.fade = Math.max(view.feel.fade, dark); }); await s.glide({ x: 13.2, rise: .3, pitch: -10 }, 1.2); play('bodyFall', V(12.8, 0, 7.6), .6); await s.wait(.7); s.game.input.enabled = true; s.leave('ground', 'window');
@@ -49,7 +53,7 @@ async function looks(s: Stage, think: Think, sees: (p: T.Vector3, w?: number) =>
 /** Somebody carries a lantern from window to window upstairs, and then doesn't want to be seen. */
 async function lantern(s: Stage) {
   const M = [2.1, 6.6, 11.2].map((x) => { const m = new T.Mesh(new T.PlaneGeometry(1, 1.4), new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { at: { value: 0 }, k: { value: 0 } }, vertexShader: 'varying vec2 p; void main() { p = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 p; uniform float at, k; void main() { vec2 d = p - vec2(at, -.28); float r = dot(d, d), room = .20 * exp(-r * .8), core = 1.5 * exp(-r * 60.), curtain = .82 + .18 * sin(p.x * 34. + sin(p.y * 5.)); gl_FragColor = vec4(vec3(1., .50, .16) * (room * curtain + core) * k, min(1., (room * 3.5 + core) * k)); }` })); m.position.set(x, 4.2, 10.383); s.level.root.add(m); m.updateMatrixWorld(true); m.visible = false; return m; });
-  await s.wait(4); let x = -1, t = 0, stop = 0; await s.each((dt) => { t += dt; const wait = Math.abs(x - 6.4) < .06 && stop < 2.6; if (wait) stop += dt; else x += dt * .95; const k = .9 + .1 * Math.sin(t * 9) * Math.sin(t * 5.3); for (const m of M) { const u = (m.material as T.ShaderMaterial).uniforms, d = x + .06 * Math.sin(t * 3.4) - m.position.x; u.at.value = d; u.k.value = k * clamp((11.6 - x) / .25); m.visible = Math.abs(d) < 2.6 && x < 11.6; } return x > 12.4; }); for (const m of M) m.removeFromParent();
+  await s.wait(3); let x = .9, t = 0, stop = 0; await s.each((dt) => { t += dt; const wait = Math.abs(x - 6.4) < .06 && stop < 2.6; if (wait) stop += dt; else x += dt * .95; const k = .9 + .1 * Math.sin(t * 9) * Math.sin(t * 5.3); for (const m of M) { const u = (m.material as T.ShaderMaterial).uniforms, d = x + .06 * Math.sin(t * 3.4) - m.position.x; u.at.value = d; u.k.value = k * clamp((11.6 - x) / .25); m.visible = Math.abs(d) < 2.6 && x < 11.6; } return x > 12.4; }); for (const m of M) m.removeFromParent();
 }
 
 /** The rocking chair is still until you have your back to it. */

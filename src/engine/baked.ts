@@ -6,19 +6,23 @@ export const flame = { value: 1 }; /** How much of the light that never flickers
 const none = new T.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; /** Light in the air, for things without their own: four blocks on top of each other. */ const air = { value: none as T.Data3DTexture }, airAt = { value: new T.Vector4() }, airSize = { value: new T.Vector4(1, 1, 1, 1) }, airOn = { value: 0 };
 const HEAD = `attribute vec3 light0; attribute vec4 way0; attribute vec3 light1; attribute vec4 way1; varying vec3 vL0; varying vec3 vL1; varying vec3 vW0; varying vec3 vW1; varying vec4 vAir;`;
 /** Teaches a material to use it. Things without baked light get none, or what is in the air around them when `air` is set. */
+/** Not a mark on the material itself: a copy would carry the mark but not the lesson. */ const taught = new WeakSet<T.Material>();
+/** The same for everything in a body, a hand or a thing you carry. */
+export function litAll(o: T.Object3D) { o.traverse((k: any) => { if (k.isMesh) for (const m of [k.material].flat()) if (m.isMeshStandardMaterial) lit(m); }); }
 export function lit(m: T.MeshStandardMaterial) {
-  if (m.userData.lit) return m; m.userData.lit = true; const before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m)();
+  if (taught.has(m)) return m; taught.add(m); const before = m.onBeforeCompile, key = m.customProgramCacheKey.bind(m)();
   m.onBeforeCompile = (s, r) => {
     before?.call(m, s, r); Object.assign(s.uniforms, { flame, steady, air, airAt, airSize, airOn });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\nvL0 = light0; vL1 = light1; vW0 = way0.xyz; vW1 = way1.xyz; vAir = vec4(0.);').replace('#include <project_vertex>', `#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.); \n#ifdef USE_INSTANCING\n q = instanceMatrix * q; \n#endif\n vAir = vec4((modelMatrix * q).xyz, way0.w); }`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float flame, steady, airOn; uniform highp sampler3D air; uniform vec4 airAt, airSize; varying vec3 vL0; varying vec3 vL1; varying vec3 vW0; varying vec3 vW1; varying vec4 vAir;`).replace('#include <lights_physical_pars_fragment>', `#include <lights_physical_pars_fragment>
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float flame, steady, airOn; uniform highp sampler3D air; uniform vec4 airAt, airSize; varying vec3 vL0; varying vec3 vL1; varying vec3 vW0; varying vec3 vW1; varying vec4 vAir;`).replace('void main() {', `
       void baked(vec3 root, vec3 way, float k, vec3 n, vec3 flatN, vec3 view, PhysicalMaterial mat, inout vec3 E, inout vec3 S) {
         vec3 e = root * root * 16. * k; float a = length(way); if (e.r + e.g + e.b < 1e-6) return; vec3 d = (viewMatrix * vec4(way, 0.)).xyz;
         e *= clamp((1. + 2. * dot(d, n)) / max(1. + 2. * dot(d, flatN), .35), .12, 2.4); E += e; if (a < .02) return; vec3 l = d / a; PhysicalMaterial q = mat; q.roughness = clamp(mat.roughness + (1. - a) * .45, .16, 1.); S += e * a * saturate(dot(n, l)) * BRDF_GGX(l, view, n, q); }
       vec3 block(vec3 g, float k) { return texture(air, vec3((g.x + .5) / airSize.x, (clamp(g.y, 0., airSize.y - 1.) + .5 + k * airSize.y) / (airSize.y * 4.), (g.z + .5) / airSize.z)).rgb; }
       void floating(float k, float on, vec3 n, vec3 view, PhysicalMaterial mat, inout vec3 E, inout vec3 S) {
         vec3 g = vec3((vAir.x - airAt.x) / airAt.z, (vAir.y - airAt.w) / airSize.w, (vAir.z - airAt.y) / airAt.z), e = block(g, k) * on; if (e.r + e.g + e.b < 1e-6) return; vec3 w = block(g, k + 1.); float a = min(length(w), 1.); vec3 d = (viewMatrix * vec4(w, 0.)).xyz;
-        E += e * max(1. + 2. * dot(d, n), .08); if (a < .05) return; vec3 l = d / a; PhysicalMaterial q = mat; q.roughness = clamp(mat.roughness + (1. - a) * .45, .2, 1.); S += e * 4. * a * saturate(dot(n, l)) * BRDF_GGX(l, view, n, q); }`)
+        E += e * max(1. + 2. * dot(d, n), .08); if (a < .05) return; vec3 l = d / a; PhysicalMaterial q = mat; q.roughness = clamp(mat.roughness + (1. - a) * .45, .2, 1.); S += e * 4. * a * saturate(dot(n, l)) * BRDF_GGX(l, view, n, q); }
+void main() {`)
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nif (vAir.w > .5) { if (airOn > .5) { floating(0., steady, normal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); floating(2., flame, normal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); } } else { baked(vL0, vW0, steady, normal, nonPerturbedNormal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); baked(vL1, vW1, flame, normal, nonPerturbedNormal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); }');
   }; m.customProgramCacheKey = () => key + '+lit'; m.needsUpdate = true; return m;
 }
