@@ -9,6 +9,7 @@ export type Act = {
   /** Holds on after that for as long as this is false: a pendulum kept still, a bolt held shut. */ until?: () => boolean;
   /** Called every frame while the hand holds on, 0 to 1. The thing moves itself, so the hand only has to stay on `at`. */ move: (k: number) => void;
   /** Once, when it takes hold: sounds, and taken things leave the world here. */ held?: () => void;
+  /** Where his eyes stay meanwhile, instead of on his hand. */ look?: Vector3; /** Fine work: his eyes come right up to it. */ close?: boolean;
   /** Taken things: what to show in the hand on the way back, or nothing. */ carry?: Object3D;
 };
 /** A light he carries. at: where the flame is, in the world. strength: 0 to 1, as it catches, flutters and dies. */ export type Flame = { kind: 'lighter' | 'candle'; at: Vector3; strength: number };
@@ -21,6 +22,7 @@ export interface Hands { /** Something held up, ready to throw. */ readonly hold
   /** Stands the candle he carries down here, still burning. held: the moment it stands. Does nothing without a candle. */ lay?(at: Vector3, held: () => void): Promise<void>;
   /** Takes a burning candle that stands here back into his hand. held: the moment he has it. */ lift?(at: Vector3, held: () => void): Promise<void>;
   /** Takes a long gun with both hands and brings it down in front of him. gun: what to carry, muzzle up +y and trigger towards +z. right, left: heights up the gun where the hands close. held: the moment they have. */ heft?(gun: Object3D, right: number, left: number, held: () => void): Promise<void>;
+  /** Two fingers on something to see if it is hot. It is. at: where they touch, -z into it, +y up. hot: the moment they do. */ feel?(at: Object3D, hot: () => void): Promise<void>;
   /** Pulls a flat steel off its blade, bends it until it breaks, and puts the halves away. at: its middle, x along it, +y up. held: the moment it comes off. */ wrest?(at: Object3D, held: () => void): Promise<void>;
   /** Lays his coat over a sill. sill: the middle of its top, -z the way in. The coat stays there. */ cover?(sill: Object3D): Promise<void>;
   /** Leans his weight on both palms, on a flat top: -z the way in. They stay until `until` is true. cut: when that is, his left hand slips on glass. */ brace?(top: Object3D, until: () => boolean, cut?: () => boolean): Promise<void>;
