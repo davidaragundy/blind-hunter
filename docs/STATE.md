@@ -54,3 +54,19 @@ Between the table and his armchair is a pocket nobody can walk out of: move him 
 The ground floor and the yard again, in morning light. `DAWN=1 node tools/levels/ground.mjs` writes `dawn.json`, `DAWN=1 node tools/levels/yard.mjs` writes `morning.json`; both use the shapes of `ground.glb` and `yard.glb`, so delete the `dawn.glb` and `morning.glb` they leave, then `node tools/bake.mjs dawn 64` and `morning 64`. **After any change to the ground floor or the yard, do both again**, or the light no longer fits. In dawn the second set of light is the sun through the dining window (`flames.sun`, .2 through the quilt, 1 when it is down). You wake on the kitchen floor; he sits at the table; Kayla hands you the gun with one shell; he walks at you until the quilt is pulled down (by you, or by her if you shoot first); then the shell, or he goes down by himself. In the morning Lindsey says "Dad?" from the yard, or nobody does if you came with `way: 'shot'`. The game ends with the call and eleven names. Check: `dawn.js --place=dawn` plays both to the end (`EARLY`, `SPARE`, `IDLE`, `WAY='shot'`, `FROM='chair'`, `SHOTS`).
 
 The fight uses `wrestle` (pressing fire heaves the gun towards him) and `spill`; at dawn he takes the gun out of Kayla's hand with `heft`. `shell` is not used yet.
+
+## Physics
+
+Rapier, in `src/engine/physics.ts`. Two sets of shapes stand side by side, told apart by `GROUP`:
+
+- **What you see** (`real`, `leaf`): the surfaces themselves, turned into shapes a cubic metre at a time by `near()`, only where something falls, and ahead of the player by `ahead()`. Loose things land on these. Doors and drawers get theirs the first time something loose comes close.
+- **Simple shapes** (`place`, `thing`, `post`, `floor`, `shut`, `bars`): what people bump into, standing or fallen, so nobody catches on a nail and a body stays cheap.
+
+Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. Bowls, cups, buckets and tyres are hollow. What trembles on the spot is put to sleep.
+
+- `phys.onHit({ a, b, at, n, into, along })` is called once per new contact with the speed straight into and along the surface; `phys.onRub(contact, rolls)` every step that something slides or rolls. `level.under(contact)` names the material it touched.
+- `things.onMove` tells of doors, lids and drawers: 'latch', 'swing', 'stop', 'frame', 'held', with speed and place.
+- Doors push you out of the way or wait for you. In the level data, `rides: '<id>'` makes one thing move with another, such as a bolt with its door.
+- `src/game/ragdoll.ts`: fourteen pieces. Elbows and knees are hinges, the rest turns only as far as a body does from the way it was made. Once at rest it is fixed and costs nothing until it is shot again. What he held falls by itself (Arlie keeps his, he gets up).
+- `tools/lib/house.mjs door()` hangs a leaf flush with the side it opens to, with the pin just outside the frame. That is what keeps an open door out of the wall.
+
