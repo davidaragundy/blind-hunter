@@ -14,7 +14,7 @@ export class Hunter {
     this.reflect();
     const q = view.q, warm = kelvin(4300), spot = (c: T.Color, angle: number, pen: number, far: number, size: number) => { const l = new T.SpotLight(c, 0, far, angle, pen, 2); l.castShadow = true; l.shadow.mapSize.set(size, size); l.shadow.camera.near = .05; l.shadow.bias = -.0006; l.shadow.normalBias = .012; l.shadow.radius = 4; return l; };
     this.lamp = spot(warm, 40 * DEG, .75, 6.5, q.shadow); this.flash = spot(kelvin(4000), 78 * DEG, .5, 18, q.flash); this.flash.shadow.autoUpdate = false; this.bounce = new T.PointLight(kelvin(3300), 0, 14, 2); this.lamp2 = spot(warm, 40 * DEG, .75, 6.5, tier() === 'high' ? 1024 : 512); this.lamp2.shadow.camera.near = .05; this.lamp2.shadow.bias = -.001; this.lamp2.shadow.normalBias = .002; const blast = new T.PointLight(kelvin(2900), 0, 6, 2), fill = new T.PointLight(kelvin(5600), 0, 2.4, 2);
-    view.world.add(this.lamp, this.lamp.target, this.flash, this.flash.target, this.bounce); this.lamp2.position.set(-.3, .34, .1); this.lamp2.target.position.set(.06, -.16, -.75); fill.position.set(-.5, -.1, -.5); blast.position.set(.14, .12, -1.7); this.arms = new Arms(g, view, fx, this.lamp2, blast, fill, fx.grain);
+    view.world.add(this.lamp, this.lamp.target, this.flash, this.flash.target, this.bounce); this.lamp2.position.set(-.3, .34, .1); this.lamp2.target.position.set(.06, -.16, -.75); fill.position.set(-.5, -.1, -.5); blast.position.set(.14, .12, -1.7); this.arms = new Arms(g, view, fx, this.lamp2, blast, fill);
   }
   /** Metal and leather need something to reflect, even in the dark: a long pale strip overhead, a warm one behind you, and black everywhere else. */
   private reflect() {
