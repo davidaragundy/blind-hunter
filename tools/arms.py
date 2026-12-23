@@ -213,6 +213,28 @@ def watch(limb):
     w, l, z = .0146, .0161, .0062; q = sq(w, l, 7)[:-1]; face = np.concatenate([[C + X * z], C + q[:, :1] * Y + q[:, 1:] * D + X * z]); fuv = np.concatenate([[[.5, .5]], .5 + q / [2 * w, 2 * l]]); ft = np.array([[0, 1 + j, 1 + (j + 1) % k] for j in range(k)]); return S, case, (face, ft, fuv)
 
 
+def tube(d, ys, n, r=.006):
+    """Something wound tightly round points d (y along it): a smooth line from its middle and a radius all round, bridging the hollows as cloth does."""
+    from scipy.ndimage import gaussian_filter1d as g, maximum_filter1d as most; ang = np.arange(n) / n * 2 * np.pi; C, R = np.zeros((len(ys), 2)), np.zeros((len(ys), n))
+    for i, y in enumerate(ys):
+        q = d[np.abs(d[:, 1] - y) < r][:, [0, 2]]; C[i] = d[:, [0, 2]][(d[:, 1] > .01) & (d[:, 1] < .07)].mean(0) * .5 + (q.min(0) + q.max(0)) / 4; q = q - C[i]; far = (q @ np.stack([np.cos(ang), np.sin(ang)])).max(0) # how far it reaches each way; the tight line round it follows from that
+        den = np.cos(ang[None] - ang[:, None]); R[i] = np.where(den > .2, far[None] / np.maximum(den, .2), 9).min(1)
+    return C, g(g(most(R, 5, axis=0, mode='nearest'), 2.2, axis=0, mode='nearest'), 1.2, axis=1, mode='wrap')
+
+
+def wrap(co, W, B, turns=4):
+    """Gauze round the left palm, from the wrist to just short of the knuckles. v runs along the hand and u round it, so the game can wind it on turn by turn."""
+    p, q, M = B['hand']; d = (co - p) @ M; thumb = W['thumb', 0] + W['thumb', 1] + W['thumb', 2]; long = np.linalg.norm(q - p); fingers = sum(W[f, k] for f in FINGERS if f != 'thumb' for k in range(3)); d = d[(thumb < .55) & (fingers < .6) & (d[:, 1] > -.03) & (d[:, 1] < long * 1.05)]; n, m = 56, 81; ys = np.linspace(-.012, long * .80, n); C, R = tube(d, ys, m - 1); R = np.concatenate([R, R[:, :1]], 1); u = np.linspace(0, 1, m); v = np.linspace(0, 1, n); U, V = np.meshgrid(u, v); a = U * 2 * np.pi
+    k = (V * turns - U) % 1; out = .0012 + .0006 * np.minimum(k / .8, (1 - k) / .2) + .0004 * np.sin(V * 41 + 3 * np.sin(a)) * np.sin(a * 2 + V * 9); out[0] = out[-1] = -.0012; r = R + out; P = np.stack([C[:, :1] + r * np.cos(a), np.repeat(ys[:, None], m, 1), C[:, 1:] + r * np.sin(a)], -1); P[:, -1] = P[:, 0]; c = P.reshape(-1, 3) @ M.T + p; tr = grid(n, m); f = np.cross(c[tr[:, 1]] - c[tr[:, 0]], c[tr[:, 2]] - c[tr[:, 0]]); mid = (np.stack([C[:, 0], ys, C[:, 1]], 1) @ M.T + p)[tr[:, 0] // m]
+    return c, tr if ((c[tr[:, 0]] - mid) * f).sum() > 0 else tr[:, ::-1], np.stack([U, V], -1).reshape(-1, 2)
+
+
+def strip(limb, B):
+    """A band-aid on the thumb side of the left forearm, lying the way the arm does not bend."""
+    n, m = 9, 33; U, V = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, n)); lip = np.minimum(np.minimum(U, 1 - U) * 26, np.minimum(V, 1 - V) * 7).clip(0, 1); side = np.sign(limb.Y[int(.085 / limb.long * 399)] @ (B['index', 0][0] - B['pinky', 0][0])); c = limb.at(.085 + (V - .5) * .019 + (U - .5) * .012, .27 * side % 1 + (U - .5) * .37, -.0002 + .0011 * lip).reshape(-1, 3); tr = grid(n, m); f = np.cross(c[tr[:, 1]] - c[tr[:, 0]], c[tr[:, 2]] - c[tr[:, 0]]); mid = limb.C[int(.085 / limb.long * 399)]
+    return c, tr if ((c[tr[:, 0]] - mid) * f).sum() > 0 else tr[:, ::-1], np.stack([U, V], -1).reshape(-1, 2)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True); h, JM, W = human(); J = rig(); B = frames(J); co = fit(h.co, W, frames(JM), B, lambda k: 1.13); d = J['wrist'] - J['elbow']; t = (co - J['elbow']) @ d / (d @ d); mine = (sum(W.values()) > .5)[h.fv].all(1) & (h.group == 0); limb = Limb(co[np.unique(h.fv[mine])], J, B)
     f = mine & (t[h.fv] > .30).all(1); fv, fu = h.fv[f], h.fu[f]; uv = h.uv * [1, -1] + [0, 1]; lay = layout(uv, fu, uv[fu][:, :, 1].mean(1) > .5); tri, tu = triangles(fv, fu); keys = list(W)
@@ -231,6 +253,7 @@ def main():
     put('Skin', cc, T, cuv, T2, cw); c, tr, u, long, roll, rows = sleeve(limb); picture('shirt', *cloth(c, tr, u, long)); put('Shirt', c, tr, u / [1, long], None, follow(c), seam(c, tr))
     only = lambda c, k: (lambda w: (w.__setitem__((slice(None), keys.index(k)), 1), w)[1])(np.zeros((len(c), len(keys)))); c, tr = ring(cc, dict(zip(keys, cw.T)), B); put('Ring', c, tr, None, None, only(c, ('ring', 0)), seam(c, tr)); strap, case, face = watch(limb)
     c = np.concatenate([strap[0], case[0]]); tr = np.concatenate([strap[1], case[1] + len(strap[0])]); put('Watch', c, tr, None, None, only(c, 'fore'), seam(c, tr)); put('WatchFace', face[0], face[1], face[2], None, only(face[0], 'fore'))
+    c, tr, u = wrap(co, W, B); put('Wrap', c, tr, u, None, only(c, 'hand')); c, tr, u = strip(limb, B); put('Strip', c, tr, u, None, only(c, 'fore'))
     json.dump(parts, open(f'{OUT}/arms.json', 'w')); print({k: len(v['i']) // 3 for k, v in parts.items()})
 
 

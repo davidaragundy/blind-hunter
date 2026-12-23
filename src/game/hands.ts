@@ -1,5 +1,5 @@
 /** The one agreement between things and hands. A thing says where a hand belongs and moves itself; the hand goes there, holds on while it moves, and lets go. */
-import type { Object3D } from 'three';
+import type { Object3D, Vector3 } from 'three';
 /** knob: palm round it, turns. lever: fingers over it, presses down. pull: fingers hooked behind a handle. edge: flat fingers on the edge of a door, window or board. lid: fingertips under a rim. key: thumb and finger, something small that turns. grab: a whole hand round a thing you take. pinch: finger and thumb on a small thing you take. push: open palm. strike: a flat stone wheel under the thumb, for a lighter. */
 export type Grip = 'knob' | 'lever' | 'pull' | 'edge' | 'lid' | 'key' | 'grab' | 'pinch' | 'push' | 'strike';
 export type Act = {
@@ -10,7 +10,8 @@ export type Act = {
   /** Once, when it takes hold: sounds, and taken things leave the world here. */ held?: () => void;
   /** Taken things: what to show in the hand on the way back, or nothing. */ carry?: Object3D;
 };
-export interface Hands { /** Treats a wound with an item from the bag, for as long as ITEMS says. Resolves when he is done. */ treat?(id: string): Promise<void>; /** Comes back when the hand has let go. */ act(a: Act): Promise<void>; readonly busy: boolean; tick(dt: number): void; /** A new try: forget everything. */ reset(): void }
+/** A light he carries. at: where the flame is, in the world. strength: 0 to 1, as it catches, flutters and dies. */ export type Flame = { kind: 'lighter' | 'candle'; at: Vector3; strength: number };
+export interface Hands { /** What burns in his hand, if anything. */ readonly light?: Flame | null; /** Takes out a light and lights it, or puts it away. The candle is lit with the lighter. Comes back when it burns, or is gone. */ show?(kind: Flame['kind'] | null): Promise<void>; /** Treats a wound with an item from the bag, for as long as ITEMS says. Resolves when he is done. */ treat?(id: string): Promise<void>; /** Comes back when the hand has let go. */ act(a: Act): Promise<void>; readonly busy: boolean; tick(dt: number): void; /** A new try: forget everything. */ reset(): void }
 /** No hands drawn, right timing: what the game uses until real ones take over, and in tests. */
 export class PlainHands implements Hands {
   private now: { a: Act; t: number; on: boolean; done: () => void } | null = null; constructor(private reach = .38, private back = .25) {}

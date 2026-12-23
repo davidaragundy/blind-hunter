@@ -114,4 +114,5 @@
 "revolverClick":[{"f":"revolverClick_01","len":0.1302,"first":0.0038},{"f":"revolverClick_02","len":0.1223,"first":0.0039}],
 "revolverFire":[{"f":"revolverFire_01","len":0.9806,"first":0.0031},{"f":"revolverFire_02","len":0.9265,"first":0.0024},{"f":"revolverFire_03","len":1.0723,"first":0.0019},{"f":"revolverFire_04","len":0.9719,"first":0.0028}],
 "stairsRun":[{"f":"stairsRun_01","len":5.4402,"first":0.0083},{"f":"stairsRun_02","len":5.4221,"first":0.0219},{"f":"stairsRun_03","len":5.2015,"first":0.0069},{"f":"stairsRun_04","len":4.9034,"first":0.0044}],
-"doorHinge":[{"f":"doorHinge_01","len":1.6,"first":0.0008},{"f":"doorHinge_02","len":1.75,"first":0.012},{"f":"doorHinge_03","len":1.7,"first":0.0019},{"f":"doorHinge_04","len":0.7268,"first":0.004}]}
+"doorHinge":[{"f":"doorHinge_01","len":1.6,"first":0.0008},{"f":"doorHinge_02","len":1.75,"first":0.012},{"f":"doorHinge_03","len":1.7,"first":0.0019},{"f":"doorHinge_04","len":0.7268,"first":0.004}],
+"candleOut":[{"f":"candleOut_01","len":0.5115,"first":0.004},{"f":"candleOut_02","len":0.7182,"first":0.004}]}

@@ -12,9 +12,9 @@ await Promise.all(root.listMaterials().map(async (m) => {
   const [a, b, e] = await Promise.all([tex('_c', T + c, { kind: 'color', size: s, q: 255 }), tex('_n', await normal(n, s, dx), { kind: 'normal', size: s, fine: true, q: 255 }), tex('_a', await arm(s / 2, ao, r, me), { kind: 'data', size: s / 2, q: 200 })]);
   m.setBaseColorTexture(a).setNormalTexture(b).setMetallicRoughnessTexture(e).setRoughnessFactor(1).setMetallicFactor(1).setBaseColorFactor([1, 1, 1, 1]); if (ao) m.setOcclusionTexture(e);
 }));
-// His arms: the left as it was made, the right its mirror image, without the ring and the watch.
+// His arms: the left as it was made, the right its mirror image, without the ring, the watch and what he puts on wounds.
 const A = JSON.parse(fs.readFileSync('raw/arms/arms.json')), buf = root.listBuffers()[0], acc = (t, a) => d.createAccessor().setType(t).setArray(a).setBuffer(buf), old = node.getMesh(), home = node.getParentNode(); node.setMesh(null).setSkin(null); old.dispose();
-const look = { Skin: [2048, .5], Shirt: [1024, 1], Ring: [0, .28, [.83, .6, .3], 1], Watch: [0, .5, [.018, .018, .02], 0], WatchFace: [0, .25, [1, 1, 1], 0] }, mats = {};
+const look = { Skin: [2048, .5], Shirt: [1024, 1], Ring: [0, .28, [.83, .6, .3], 1], Watch: [0, .5, [.018, .018, .02], 0], WatchFace: [0, .25, [1, 1, 1], 0], Wrap: [0, .95, [.72, .68, .58], 0], Strip: [0, .7, [.56, .32, .19], 0] }, mats = {};
 await Promise.all(Object.entries(look).map(async ([k, [s, r, c, me]]) => { const m = mats[k] = d.createMaterial(k); if (!s) { m.setBaseColorFactor([...c, 1]).setRoughnessFactor(r).setMetallicFactor(me); return; } const tex = async (e, o) => d.createTexture(k + '_' + e).setImage(await ktx(`raw/arms/${k.toLowerCase()}_${e}.png`, { size: s, ...o })).setMimeType('image/ktx2'), [a, b, e] = await Promise.all([tex('c', { kind: 'color', q: 255 }), tex('n', { kind: 'normal', fine: true, q: 255 }), tex('o', { kind: 'data', q: 200, size: s / 2 })]); m.setBaseColorTexture(a).setNormalTexture(b).setMetallicRoughnessTexture(e).setOcclusionTexture(e).setRoughnessFactor(1).setMetallicFactor(1); }));
 for (const S of ['L', 'R']) for (const [k, p] of Object.entries(A)) {
   if (S === 'R' && k !== 'Skin' && k !== 'Shirt') continue; const f = S === 'R' ? -1 : 1, flip = (a) => new Float32Array(a.map((x, i) => i % 3 ? x : x * f)), at = p.bones.map((b) => bones.findIndex((j) => j.getName() === (f < 0 ? b.replace(/_L\b|_L(?=\.)/, '_R').replace(/\.L$/, '.R') : b))); if (at.includes(-1)) throw new Error('no bone for ' + p.bones); const I = f < 0 ? p.i.map((_, i) => p.i[i % 3 === 1 ? i + 1 : i % 3 === 2 ? i - 1 : i]) : p.i;
@@ -22,5 +22,5 @@ for (const S of ['L', 'R']) for (const [k, p] of Object.entries(A)) {
   home.addChild(d.createNode(`${k}_${S}`).setMesh(d.createMesh(`${k}_${S}`).addPrimitive(pr)).setSkin(bind));
 }
 for (const a of root.listAnimations()) a.setName(a.getName().match(/SG_FPS_(\w+?)(_|$)/)[1]);
-await d.transform(prune(), dedup(), resample(), ...squeeze()); await io().write('public/assets/gun.glb', d);
+await d.transform(prune({ keepAttributes: true }), dedup(), resample(), ...squeeze()); await io().write('public/assets/gun.glb', d);
 console.log('gun', (fs.statSync('public/assets/gun.glb').size / 1024) | 0, 'KB', root.listAnimations().map((a) => a.getName()).join(' '));
