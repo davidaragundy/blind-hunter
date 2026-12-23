@@ -36,7 +36,7 @@ async function story(s: Stage) {
   if (step <= 1) {
     s.goal('Find the breaker. Follow the hum, by the boiler.'); hum.volume = 1.15; crawler(3.6, 7.6, 0, true); void s.wait(1.5).then(() => hint(touch ? 'Push the stick halfway to walk quietly.' : 'Hold the right button to walk quietly.', 4.5)); void compass(s, BREAKER, 'The hum', () => power);
     void (async () => { await s.until(() => power || you.pos.x < 14); await s.wait(1); if (!power) await s.speak('paSupper', 'You hungry, son? Please say you’re hungry. Your sister wouldn’t eat.', ABOVE, { volume: 1.5 }); })();
-    await s.use(BREAKER, 'Throw the breaker', 1.7); power = true; sound.play('lever', BREAKER, 1.3); s.level.noise(you.pos, 30); hum.volume = .5; s.checkpoint('back');
+    await s.use(BREAKER, 'Throw the breaker', 1.7, 'lever'); power = true; sound.play('lever', BREAKER, 1.3); s.level.noise(you.pos, 30); hum.volume = .5; s.checkpoint('back');
   } else if (step === 2) put(2.1, 5, 0);
 
   // 3. The lights upstairs go on, and somebody notices. On the way back there are two voices, and only one of them knocks.
@@ -45,13 +45,13 @@ async function story(s: Stage) {
     s.goal('Get back to Nora. She knocks. Whoever does not knock is not Nora.'); await s.wait(step === 2 ? .6 : 2.2); if (step < 2) await s.speak('noraPower', 'That’s it! The power’s on! Now come back to me.', NORA, { knock: true, volume: 1.7 }); calls(7, () => open || atCage(2)); void compass(s, CAGE, 'The cage', () => open);
     void father(s, () => open); const copy = s.spawn(SPOTS[2][0], SPOTS[2][1], 90, 'mimic'); if (copy) void mimic(s, copy, hint, () => open);
     void s.wait(22).then(() => { if (!open) crawler(15.8, 8.2, 180); });
-    void s.use(CAGE, 'Open the cage', 1.9).then(() => cage.unlock()); await s.until(() => cage.broken); open = true; s.level.noise(you.pos, 12); await s.wait(1.6); await s.speak('noraLift', 'It’s open. The lift is slow. And it’s loud. They’ll all come. Keep them off us.', NORA, { volume: 1.2 }); s.checkpoint('lift');
+    void s.use(CAGE, 'Open the cage', 1.9, 'pull').then(() => cage.unlock()); await s.until(() => cage.broken); open = true; s.level.noise(you.pos, 12); await s.wait(1.6); await s.speak('noraLift', 'It’s open. The lift is slow. And it’s loud. They’ll all come. Keep them off us.', NORA, { volume: 1.2 }); s.checkpoint('lift');
   } else { cage.unlock(); put(24.2, 7, 0); }
   void (async () => { await s.until(() => there(NORA, 1.75)); await hint('There is nobody behind the shelf. Only a pipe, coming out of the wall.', 4.5); })();
 
   // 4. Call the lift, and live until it is down.
   s.goal('Call the lift. The switch is on the east wall.'); let called = false; void compass(s, SWITCH, 'The switch', () => called); you.reserve = Math.max(you.reserve, 10);
-  await s.use(SWITCH, 'Call the lift', 1.6); called = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is down.'); const winch = s.loop('winch', V(LIFT.x, 4.2, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
+  await s.use(SWITCH, 'Call the lift', 1.6, 'lever'); called = true; sound.play('lever', SWITCH, 1); s.level.noise(you.pos, 30); s.goal('Stay alive until the lift is down.'); const winch = s.loop('winch', V(LIFT.x, 4.2, LIFT.z), .6), from = s.time, left = () => HOLD - (s.time - from); let down = false;
   const wave = async (at: number, what: () => void) => { await s.until(() => s.time - from > at || down); if (!down && you.health > 0) what(); }, chute = () => { sound.play('chute', CHUTE, 1.1); void s.wait(2.2).then(() => { if (!down) crawler(CHUTE.x, 8.2, 270); }); };
   void wave(4, () => crawler(21.8, 13.6)); void wave(15, chute); void wave(24, () => { const pa = s.game.enemies.find((e) => e.kind === 'pa'); if (!pa) bring(s, 14.8, 8.2); else if (pa.alive) pa.wake(you.pos); else { pa.downFor = 0; void s.until(() => pa.alive).then(() => { pa.downFor = 24; }); } }); // up once for this, then he stays down as long as ever void wave(36, () => crawler(14.5, 8.2)); void wave(45, chute); void wave(54, () => crawler(21.8, 13.6));
   // It never comes down on your head: it waits above you until you step out.

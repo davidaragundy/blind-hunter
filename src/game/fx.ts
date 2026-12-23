@@ -2,9 +2,9 @@
 import * as T from 'three'; import type { Assets } from '../engine/assets'; import type { Level } from './level'; import { GROUP } from '../engine/physics'; import { Puffs } from './puffs'; import { clamp, pick, rand } from '../engine/maths';
 const rnd = () => new T.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
 export class Fx {
-  private marks: T.Mesh[] = []; private quad = new T.PlaneGeometry(1, 1); /** air is out in the world; breath and fire belong to the gun and are drawn with it. */ private air: Puffs; private breath: Puffs; private fire: Puffs; near = new T.Group(); grain!: T.Texture; private hole: T.MeshStandardMaterial; private wound: T.MeshStandardMaterial; private blood: T.MeshStandardMaterial[]; private hulls: any[] = []; level!: Level; root = new T.Group();
+  private marks: T.Mesh[] = []; private quad = new T.PlaneGeometry(1, 1); /** air is out in the world; breath and fire belong to the gun and are drawn with it. */ private air: Puffs; private breath: Puffs; private fire: Puffs; near = new T.Group(); private hole: T.MeshStandardMaterial; private wound: T.MeshStandardMaterial; private blood: T.MeshStandardMaterial[]; private hulls: any[] = []; level!: Level; root = new T.Group();
   /** How bright the air is right now: smoke is only seen by the light it catches. */ glow = 0; private dust: T.Points;
-  static async make(a: Assets) { const [f, s, h, b1, b2, g] = await Promise.all(['flame', 'smoke', 'hole', 'blood1', 'blood2', 'grain'].map((n) => a.tex(`fx/${n}.webp`, n === 'flame'))); const x = new Fx(f, s, h, [b1, b2]); x.grain = g; return x; }
+  static async make(a: Assets) { const [f, s, h, b1, b2] = await Promise.all(['flame', 'smoke', 'hole', 'blood1', 'blood2'].map((n) => a.tex(`fx/${n}.webp`, n === 'flame'))); const x = new Fx(f, s, h, [b1, b2]); return x; }
   private constructor(f: T.Texture, s: T.Texture, h: T.Texture, b: T.Texture[]) {
     this.air = new Puffs(s, false, 90); this.breath = new Puffs(s, false, 60); this.fire = new Puffs(f, true, 40); this.root.add(this.air.mesh); this.near.add(this.breath.mesh, this.fire.mesh);
     const mark = (t: T.Texture, o: T.MeshStandardMaterialParameters) => new T.MeshStandardMaterial({ alphaMap: t, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8, ...o });
