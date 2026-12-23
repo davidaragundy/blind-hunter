@@ -57,7 +57,7 @@ A story must also work when `s.spawn` returns null: the tests play places empty.
 
 ```bash
 export MAKEHUMAN=<...>/usr/share/makehuman/data MOTION=<folder with both libraries>
-python3 tools/enemy/build.py /tmp/people        # or add names: randy ricky cody lindsey arlie dustin kayla arm
+python3 tools/enemy/build.py /tmp/people        # or add names: randy ricky cody lindsey arlie dustin kayla jeremy bragg drema arm
 node tools/enemy/pack.mjs /tmp/people
 ```
 

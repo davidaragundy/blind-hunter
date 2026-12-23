@@ -275,6 +275,7 @@ def add(g, h, R, par, who, look):
     def idle(T):
         c = get(two, 'Zombie_Idle_Loop', T); t = c.t; j = jerk(t, T, T * .62) - .7 * jerk(t, T, T * .67)
         c.bend('spine_03', Z, 4 * wobble(t, T, 1, 1, 2)); c.bend('neck_01', Z, 16 + 7 * wobble(t, T, 2, 1, 3) + 20 * j); c.bend('head', X, -26 + 5 * wobble(t, T, 3, 1, 3) - 12 * j); c.bend('head', Y, 9 * wobble(t, T, 4, 1, 3) + 16 * j); c.bend('upperarm_r', X, 9 * j); return ground(jaw(alive(c, 60), 9 + 5 * wobble(t, T, 5, 1, 3) + 6 * j))
+    if look.get('still'): quiet(b, get, out, jaw, look['still']); return finish(info, who)
     if look.get('crawls'): return crawl(b, out, info, look, who)
     if look.get('well'): daughter(b, get, out, walk, jaw, one, two); return finish(info, who)
     stand = idle(4.)
@@ -306,6 +307,7 @@ def add(g, h, R, par, who, look):
             for names, src, T, n, fast in ((('Walk_B', 'Walk_C'), 'Walk_Loop', 4., 3, 0), (('Run_A',), 'Walk_Loop', 3., 4, 1), (('Run_B',), 'Jog_Fwd_Loop', 2.8, 3, 1)): # Run_A is a walk far too quick; Run_B really runs
                 c = get(one, src, T, n); t = c.t; c.bend('spine_03', X, 6 + 3 * fast); c.bend('head', X, -7); c.bend('head', Z, 8 * wobble(t, T, 9, 1, 2)); lamp(c, T); jaw(c, 3 + 2 * wobble(t, T, 5, 1, 2)); ground(alive(c, 65, 'l', .7), not fast)
                 for q in names: walk(q, c)
+        elif look.get('giant'): stand = giant(b, get, out, walk, jaw)
         else: # Arlie: a tall man's slow stride, stooped, one arm hung behind him with the weight of the shovel
             c = get(one, 'Walk_Loop', 4., 2); t = c.t; c.bend('spine_01', X, 3); c.bend('spine_03', X, 6); c.bend('spine_03', Z, -5 + 3 * np.sin(2 * np.pi * t / 2)); c.bend('neck_01', X, 6); c.bend('head', X, -9 + 3 * wobble(t, 4., 8, 1, 3)); c.bend('head', Z, 9 + 4 * wobble(t, 4., 9, 1, 2)); p = c.joints(); c.limb('upperarm_r', p['upperarm_r'] + np.stack([-.10 + 0 * t, -.47 + .012 * np.sin(2 * np.pi * t), -.19 + .02 * np.sin(np.pi * t)], 1), [-.8, .1, -.8], ([-.05, -1., -.15], [1., 0, -.2])); c.bend('upperarm_l', X, 8); jaw(c, 5 + 2 * wobble(t, 4., 5, 1, 3)); ground(alive(c, 63, 'l'), True); walk('Walk_C', c); walk('Walk_B', c)
             if not look.get('brothers'): walk('Run_A', c)
@@ -320,7 +322,7 @@ def add(g, h, R, par, who, look):
             both = p['upperarm_l'] + path(t, [(0, [.1, -.45, .05]), (up, [.02, .12, .36]), (dn, [-.06, -.18, .46]), (dn + .5, [-.02, -.34, .34]), (length, [.1, -.45, .05])]); free = p['hand_l']; r.limb('upperarm_l', free * (1 - away[:, None]) + both * away[:, None], [.9, -.5, 0], None); old = r.w['hand_l']; r.w['hand_l'] = r.w['lowerarm_l'] @ (stand.w['lowerarm_l'][0].T @ stand.w['hand_l'][0]); r.carry('hand_l', old)
             for s, m in (('l', 1), ('r', -1)): r.limb(f'thigh_{s}', np.repeat(feet[f'foot_{s}'][:1], len(t), 0), [m * .15, 0, 1.], None)
             r.w.update({q: np.repeat(stand.w[q][:1], len(t), 0) for q in stand.w if q.startswith(('foot', 'ball'))}); soften(r, ('upperarm_l', 'upperarm_r')); jaw(r, path(t, [(0, 0.), (up, 10.), (dn, 20.), (length, 0.)])); r.travel = path(t, [(0, [0, 0, 0.]), (up, [0, 0, 0.]), (dn, [0, 0, .34]), (length, [0, 0, .36])]); return r
-        out('Attack_B', swing(3., .95, 1), hit=.95); out('Attack_D', swing(2.3, .75, -1), hit=.75)
+        if not look.get('giant'): out('Attack_B', swing(3., .95, 1), hit=.95); out('Attack_D', swing(2.3, .75, -1), hit=.75)
     if look.get('human'): supper(b, get, out, jaw, look)
     if look.get('braces'): takes(b, get, out, jaw)
     for name, src, sec, k in (('Taking_Damage_A', 'Hit_Head', .7, 1), ('Taking_Damage_D', 'Hit_Chest', 1.0, 1), ('Taking_Damage_E', 'Hit_Head', 1.1, -1)):
@@ -360,6 +362,38 @@ def supper(b, get, out, jaw, look):
 
 GUN = (.06, 1.30, .37)  # where his hand closes round yours, from the floor between his feet: x to his left, y up, z ahead of him
 HOLE, BOLT = (-.17, 1.38, .30), (-.36, 1.23, .345)  # the broken panel and the bolt on your side of the door
+
+
+def quiet(b, get, out, jaw, where):
+    """The two who never move. One pose each."""
+    c = get(LIBS[0], 'Idle_Loop', 1.); n = len(c.t); c.w = {q: np.repeat(b.R[q][None], n, 0) for q in c.w}; one = lambda *v: np.repeat([v], n, 0).astype(float)
+    if where == 'wall': # his back against it, legs out, chin down on one side, supper in his lap
+        c.hips = one(0, .105, .14); c.bend('pelvis', X, -20); c.bend('spine_01', X, 6); c.bend('spine_02', X, 9); c.bend('spine_03', X, 9); c.bend('spine_03', Z, -4); c.bend('spine_04', X, 6); c.bend('neck_01', X, 5); c.bend('neck_01', Z, -13); c.bend('head', X, 0); c.bend('head', Z, -19); c.bend('head', Y, -7)
+        for s, m, x, z, out_ in (('l', 1, .19, .96, 34.), ('r', -1, .13, .90, 22.)): c.limb(f'thigh_{s}', one(m * x, .075, z), [m * .5, 1., 0], None); [c.w.__setitem__(q, np.repeat((turn(Y, m * out_) @ turn(X, -62.) @ b.R[q])[None], n, 0)) for q in (f'foot_{s}', f'ball_{s}')]
+        c.limb('upperarm_l', one(.36, .035, .20), [.8, .1, -.7], ([.35, -.10, 1.], [0, -1., 0])); c.curl('l', (24, 34, 20)); c.limb('upperarm_r', one(-.135, .315, .31), [-1., -.25, -.35], ([.62, -.16, .76], [.05, 1., -.1])); c.curl('r', (30, 34, 18)); jaw(c, 4.5); out('Sit_Wall', c)
+    else: # on her back, hands together, tucked in
+        c.bend('pelvis', X, -90); c.hips = one(0, .085, 0); c.bend('neck_01', X, 7); c.bend('head', X, 7); c.bend('head', Z, 4)
+        for s, m in (('l', 1), ('r', -1)): c.limb(f'upperarm_{s}', one(m * .105, .205 + (.030 if s == 'l' else 0), -.02 + (.0 if s == 'l' else .035)), [m * .95, -.1, .2], ([m * -.80, -.10, .58], [m * .05, -1., -.08])); c.open(s).curl(s, (26, 38, 22) if s == 'r' else (10, 16, 9))
+        jaw(c, 2); out('Lie', c)
+
+
+def giant(b, get, out, walk, jaw):
+    """Jeremy: two metres, cannot see. One hand reads the wall beside him, the other the dark ahead."""
+    one, k = LIBS[0], np.linalg.norm(b.at['hand_l'] - b.at['upperarm_l']) / .56
+    def feel(c, T, fast=0.):
+        t = c.t; p = c.joints(); w = lambda s, lo=1, hi=3: wobble(t, T, s, lo, hi); pat = np.clip(w(31, 2, 5), 0, 1)
+        c.limb('upperarm_l', p['upperarm_l'] + k * np.stack([.40 - .05 * pat, -.05 + .05 * w(32), .20 + .06 * w(33)], 1), [.4, -.85, -.35], ([.35, .30, .90], [.95, .05, -.25])); c.open('l').curl('l', (4, 9, 6))
+        c.limb('upperarm_r', p['upperarm_r'] + k * np.stack([-.02 + .10 * w(34), -.17 + .06 * w(35) + .08 * fast, .40 + .05 * w(36) + .05 * fast], 1), [-.8, -.6, -.2], ([.12, .22, 1.], [.15, -.85, .5])); c.open('r').curl('r', (8, 16, 10)); return c
+    T = 6.; c = get(one, 'Idle_Loop', T); t = c.t; c.bend('spine_01', X, 5); c.bend('spine_03', X, 10); c.bend('neck_01', X, 9); sniff = path(t, [(0, 0.), (2.2, 0.), (2.8, 1.), (3.9, 1.), (4.6, 0.), (6, 0.)]) if T == 6. else 0; c.bend('head', X, -6 - 13 * sniff + 2 * sniff * np.sin(2 * np.pi * t * 2.5)); c.bend('head', Y, 16 * wobble(t, T, 3, 1, 2)); c.bend('head', Z, 8 + 6 * wobble(t, T, 4, 1, 2)); feel(c, T); jaw(c, 5 + 3 * wobble(t, T, 5, 1, 3)); ground(c); stand = c; out('Idle_A', c)
+    for names, src, S, loops, fast in ((('Walk_B', 'Walk_C'), 'Walk_Loop', 4.8, 2, 0), (('Run_A',), 'Walk_Loop', 3.3, 3, 1)):
+        c = get(one, src, S, loops); t = c.t; beat = np.sin(2 * np.pi * loops * t / S); c.bend('spine_01', X, 5 + 6 * fast); c.bend('spine_03', X, 9 + 6 * fast); c.bend('spine_03', Z, 5 * beat); c.bend('neck_01', X, 7); c.bend('head', X, -10 - 6 * fast); c.bend('head', Y, 13 * wobble(t, S, 3, 1, 2)); c.bend('head', Z, 8 - 3 * beat); feel(c, S, fast); jaw(c, 6 + 9 * fast + 3 * wobble(t, S, 5, 1, 3)); ground(c, True); [walk(q, c) for q in names]
+    def seize(L, hit, wide): # both arms round the dark in front of him, shut, and squeeze
+        n = int(L * FPS); t = np.arange(n + 1) / FPS; r = Clip(b, {q: np.repeat(m[:1], n + 1, 0) for q, m in stand.w.items()}, np.repeat(stand.hips[:1], n + 1, 0), t); feet = stand.joints(); u = path(t, [(0, 0.), (hit * .55, -.55), (hit, 1.), (hit + .8, 1.), (L, 0.)]); r.hips = r.hips + np.stack([0 * u, -.05 * np.abs(u), .17 * u], 1); r.bend('spine_01', X, 11 * u); r.bend('spine_03', X, 13 * u); r.bend('head', X, -12 * u); shake = .012 * wobble(t, L, 9, 8, 16) * path(t, [(0, 0.), (hit, 0.), (hit + .15, 1.), (hit + .7, 1.), (hit + .9, 0.), (L, 0.)]); p = r.joints(); went = path(t, [(0, 0.), (hit * .4, 1.), (L - .7, 1.), (L, 0.)])[:, None]
+        for s, m in (('l', 1), ('r', -1)):
+            a = p[f'upperarm_{s}']; free = p[f'hand_{s}']; g_ = a + k * path(t, [(0, [m * .25, -.1, .2]), (hit * .55, [m * .40 * wide, .10, .22]), (hit, [m * -.09, .02, .47]), (hit + .8, [m * -.12, -.05, .38]), (L, [m * .1, -.2, .3])]) + shake[:, None] * [1, .4, .3]; r.limb(f'upperarm_{s}', free * (1 - went) + g_ * went, [m * .95, -.35, -.1], ([m * -.45, .08, 1.], [m * -.95, -.1, -.25])); r.open(s).curl(s, [path(t, [(0, a_ * .3), (hit * .6, 2.), (hit, a_), (hit + .8, a_), (L, a_ * .3)]) for a_ in (30., 40., 26.)])
+            r.limb(f'thigh_{s}', np.repeat(feet[f'foot_{s}'][:1], len(t), 0), [m * .15, 0, 1.], None)
+        r.w.update({q: np.repeat(stand.w[q][:1], len(t), 0) for q in stand.w if q.startswith(('foot', 'ball'))}); soften(r, ('upperarm_l', 'upperarm_r')); jaw(r, path(t, [(0, 0.), (hit * .6, 20.), (hit, 28.), (hit + .8, 14.), (L, 0.)])); r.travel = path(t, [(0, [0, 0, 0.]), (hit * .55, [0, 0, 0.]), (hit, [0, 0, .42]), (L, [0, 0, .45])]); return r
+    out('Attack_B', seize(3., 1.05, 1.), hit=1.05); out('Attack_D', seize(2.4, .8, .6), hit=.8); return stand
 
 
 def takes(b, get, out, jaw):
