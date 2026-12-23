@@ -122,7 +122,7 @@ export class Father implements Hands {
     for (let i = Math.random() < .35 ? 0 : 1; i < 2; i++) { h.shape('strike', .1); if (!await turn(.11)) return false; this.hear('lighterStrike', h, .6); h.shape('stick', .07); if (i === 0 && !await turn(.26)) return false; } l.want = 1; return turn(.18);
   }
   async show(kind: Flame['kind'] | null) {
-    const was = this.lit; if ((was?.kind ?? null) === kind) return; const n = ++this.n, H = this.hunter; this.spare = null; this.clear(); this.drop(); this.doing = true; H.put = 1; const still = () => n === this.n;
+    const was = this.lit; if ((was?.kind ?? null) === kind) return; const n = ++this.n, H = this.hunter; this.spare = null; this.clear(); this.drop(); this.doing = true; H.put = 1; H.guide = null; const still = () => n === this.n;
     if (was) { was.want = 0; if (was.kind === 'lighter') { this.hear('lighterShut', was.hand, .6); let t = 0; await this.each((dt) => { t += dt; flip(was.o, 1 - ease(clamp(t / .09))); return t > .14; }); } else { this.hear('candleOut', was.hand, .5); let t = 0; await this.each((dt) => (t += dt) > .18); } if (!still()) return; await was.hand.home(.4); if (!still()) return; if (this.lit === was) this.douse(); }
     if (!kind) { H.put = 0; this.doing = false; return; } if (H.armed) await this.each(() => H.away > .55 || !still()); if (!still()) return;
     const R = this.right, L = this.left, up = R.seen(.13, -.17, -.40, 26, 72, 30); if (kind === 'lighter') { const l = this.lit = this.take('lighter', R); await R.go(up, 'stick', .46); if (!still() || !await this.flick(l, n)) return; }
