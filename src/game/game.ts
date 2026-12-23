@@ -20,7 +20,7 @@ export class Game {
     e.onFall = (at) => { if (this.level === l) this.fx.pool2(at); }; this.enemies.push(e); return e; }
   /** Takes one out of the world. */ remove(e: Enemy) { const i = this.enemies.indexOf(e); if (i >= 0) { this.enemies.splice(i, 1); e.gone(); } }
   /** You fired and hit nobody. He enjoys that. */
-  missed() { const pa = this.enemies.find((e) => e.kind === 'pa' && e.alive && e.state === 'hunt' && flat(e.pos, this.hunter.pos) < 12); if (!pa || this.time < this.jeer) return; this.jeer = this.time + 16; void this.stage.wait(1.1).then(() => { if (!pa.alive) return; if (this.hunter.tube + this.hunter.reserve) pa.speak('voiceMissed', 'You missed.'); else pa.speak('voiceNoBullets', 'You’re out of bullets.'); }); }
+  missed() { const pa = this.enemies.find((e) => e.kind === 'pa' && e.alive && e.state === 'hunt' && flat(e.pos, this.hunter.pos) < 12); if (!pa || this.time < this.jeer) return; this.jeer = this.time + 16; void this.stage.wait(1.1).then(() => { if (!pa.alive) return; pa.speak('voiceMissed', 'Please.'); }); }
   leave(place: string) { this.going = place; }
   win(how?: Ending) { this.playing = false; this.save(null); this.onEnd(true, how); }
   /** What was kept from an earlier visit, if it still makes sense. */
