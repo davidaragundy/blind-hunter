@@ -1,0 +1,61 @@
+/** Everything in a place that opens, slides, breaks or can be taken. They are listed in the place's JSON under `things`; this moves them. */
+import * as T from 'three'; import { GROUP, R } from '../engine/physics'; import type { Level } from './level'; import type { Sound } from '../engine/audio'; import type { Grip, Hands } from './hands'; import type { Bag } from './bag'; import { shatter } from './glass'; import { clamp, DEG, ease } from '../engine/maths';
+export type ThingAt = {
+  id: string; /** turn: doors, lids, casement windows. slide: drawers, sash windows, bolts. take: goes into the bag. glass: breaks. press: a switch, a bell. */ kind: 'turn' | 'slide' | 'take' | 'glass' | 'press';
+  /** Pieces of the shell by name, or props by id, that move together. */ parts: string[]; /** The hinge, or anywhere on the line it slides along. */ at?: number[]; axis?: number[]; /** Degrees for turn, metres for slide. */ open?: number; /** Already open this much when you arrive, 0 to 1. */ ajar?: number;
+  /** p: where the hand goes, dir: the way it reaches, up: the back of the hand. */ grip?: { kind: Grip; p: number[]; dir: number[]; up?: number[] }; /** Turns first, by itself: a knob or lever. */ knob?: { part: string; at: number[]; axis: number[]; turn: number };
+  /** What the button says. Doors say Open and Close by themselves. */ label?: string; seconds?: number; /** Cannot be shut again. */ once?: boolean; /** key: an item that opens it. pick: can be picked. says: what he thinks when it will not open. */ lock?: { key?: string; pick?: boolean; says?: string };
+  sound?: { open?: string; shut?: string; locked?: string; loud?: number }; /** Things that ride inside it and can only be taken once it is open. */ inside?: string[]; /** For take. */ item?: { id: string; count?: number }; /** Bodies and sound stop here while it is shut. */ blocks?: boolean;
+};
+export type Offer = { label: string; at: T.Vector3 };
+const V = (a: number[]) => new T.Vector3().fromArray(a);
+export class Thing {
+  k = 0; locked: boolean; broken = false; taken = false; /** Only when the story says so. */ off = false; tried = 0; pivot = new T.Group(); hand = new T.Object3D(); in: Thing | null = null; private knob: T.Group | null = null; private guard: R.Collider | null = null; private body: R.RigidBody | null = null; private axis: T.Vector3; private meshes: T.Mesh[] = []; box = new T.Box3(); private moving = false;
+  /** Told when it opens, shuts, breaks, is taken or refuses. */ on: ((what: 'open' | 'shut' | 'break' | 'take' | 'locked' | 'press') => void)[] = [];
+  constructor(public d: ThingAt, private level: Level, private sound: Sound, private bag: Bag) {
+    this.locked = !!d.lock; this.axis = V(d.axis ?? [0, 1, 0]).normalize(); const at = V(d.at ?? d.grip?.p ?? [0, 0, 0]); this.pivot.position.copy(at); this.pivot.name = d.id; level.root.add(this.pivot); this.pivot.updateMatrixWorld(true);
+    const adopt = (n: string, to: T.Group) => { const o = level.named.get(n) ?? level.items.get(n); if (!o) throw new Error(`thing ${d.id}: no part ${n}`); o.traverse((k) => { k.matrixAutoUpdate = true; if ((k as T.Mesh).isMesh) { this.meshes.push(k as T.Mesh); k.castShadow = d.kind !== 'glass'; k.userData.thing = this; } }); o.updateMatrixWorld(true); to.attach(o); };
+    for (const n of d.parts) adopt(n, this.pivot); if (d.knob) { this.knob = new T.Group(); this.knob.position.copy(V(d.knob.at).sub(at)); this.pivot.add(this.knob); this.knob.updateMatrixWorld(true); adopt(d.knob.part, this.knob); }
+    if (d.grip) { this.hand.position.copy(V(d.grip.p)); this.hand.up.copy(V(d.grip.up ?? [0, 1, 0])); const m = new T.Matrix4().lookAt(new T.Vector3(), V(d.grip.dir), this.hand.up); this.hand.quaternion.setFromRotationMatrix(m); level.root.add(this.hand); this.hand.updateMatrixWorld(true); (this.knob ?? this.pivot).attach(this.hand); }
+    this.pivot.updateMatrixWorld(true); for (const m of this.meshes) this.box.expandByObject(m); if (d.blocks) { const c = this.box.getCenter(new T.Vector3()), s = this.box.getSize(new T.Vector3()).multiplyScalar(.5), W = level.phys.world; this.body = W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(at.x, at.y, at.z)); this.guard = W.createCollider(R.ColliderDesc.cuboid(Math.max(s.x, .02), s.y, Math.max(s.z, .02)).setTranslation(c.x - at.x, c.y - at.y, c.z - at.z).setCollisionGroups(GROUP.shut).setFriction(.6), this.body); }
+    if (d.ajar) this.set(d.ajar);
+  }
+  get open() { return this.k > .5; } get at() { return this.hand.getWorldPosition(new T.Vector3()); }
+  /** What you could do with it right now. */
+  offer(): string | null {
+    const d = this.d; if (this.off || this.taken || this.moving || !d.grip || (this.in && !this.in.open)) return null; if (d.kind === 'glass') return this.broken ? null : d.label ?? null; if (d.kind === 'take') return d.label ?? 'Take'; if (d.kind === 'press') return d.label ?? 'Press';
+    if (this.locked && d.lock?.key && this.bag.count(d.lock.key)) return 'Unlock'; return this.open ? (d.once ? null : 'Close') : d.label ?? 'Open';
+  }
+  private tell(w: Parameters<Thing['on'][0]>[0]) { for (const f of [...this.on]) f(w); } private noise(n: string | undefined, v = .8, far = 4) { if (n) { this.sound.play(n, this.at, v); this.level.noise(this.at, far); } }
+  /** How far open, 0 to 1. */
+  set(k: number) { this.k = k; const d = this.d, a = (d.open ?? 90) * k; if (d.kind === 'turn') this.pivot.quaternion.setFromAxisAngle(this.axis, a * DEG); else if (d.kind === 'slide') this.pivot.position.copy(V(d.at ?? d.grip!.p)).addScaledVector(this.axis, a); this.pivot.updateMatrixWorld(true); if (this.body) { this.body.setNextKinematicTranslation(this.pivot.position); this.body.setNextKinematicRotation(this.pivot.quaternion); } }
+  /** With your hands. */
+  async use(hands: Hands) {
+    const d = this.d, S = d.sound ?? {}, twist = (k: number) => { if (this.knob && d.knob) this.knob.quaternion.setFromAxisAngle(V(d.knob.axis).normalize(), d.knob.turn * DEG * k); }, base = { grip: d.grip!.kind, at: this.hand }; this.moving = true;
+    try {
+      if (d.kind === 'take') { const got = this.bag.add(d.item!.id, d.item!.count ?? 1); if (!got) return; const show = this.meshes[0]?.parent ?? undefined; await hands.act({ ...base, seconds: .12, move: () => {}, carry: show ?? undefined, held: () => { this.taken = true; this.pivot.visible = false; this.noise(S.open ?? 'palm', .4, 1.5); this.tell('take'); } }); return; }
+      if (d.kind === 'glass' || d.kind === 'press') { await hands.act({ ...base, seconds: .15, move: () => {}, held: () => { this.noise(S.open, .8); this.tell('press'); } }); return; }
+      if (this.locked && !(d.lock?.key && this.bag.count(d.lock.key))) { this.tried++; await hands.act({ ...base, seconds: .55, held: () => this.noise(S.locked ?? 'lock', .5, 5), move: (k) => { twist(Math.sin(k * Math.PI * 3) * .3); this.set(Math.abs(Math.sin(k * Math.PI * 4)) * .006 * (1 - k)); } }); this.set(0); twist(0); this.tell('locked'); return; }
+      if (this.locked) { this.locked = false; this.noise('lock', .7, 3); } const from = this.k, to = this.open ? 0 : 1, part = this.knob && to ? .22 : 0; if (this.guard) this.guard.setCollisionGroups(GROUP.door & 0xffff0000);
+      await hands.act({ ...base, seconds: d.seconds ?? (d.kind === 'turn' ? 1.5 : .8), held: () => { if (to) this.noise(S.open, .8, S.loud ?? 5); }, move: (k) => { twist(clamp(k / .16) * (1 - ease(clamp((k - .5) / .3)))); this.set(from + (to - from) * ease(clamp((k - part) / (1 - part)))); } }); twist(0); if (!to) this.noise(S.shut, .7, 4); this.tell(to ? 'open' : 'shut');
+    } finally { this.moving = false; }
+  }
+  /** Opened by somebody else, or by the story: at once, or over some seconds. */
+  async swing(to: number, seconds: number, wait: (f: (dt: number) => boolean) => Promise<void>) { const from = this.k; let t = 0; this.moving = true; if (this.guard) this.guard.setCollisionGroups(0); await wait((dt) => { t += dt; this.set(from + (to - from) * ease(clamp(t / Math.max(seconds, .01)))); return t >= seconds; }); this.moving = false; this.tell(to > .5 ? 'open' : 'shut'); }
+  /** from: where it was hit, dir: which way the blow went. */
+  smash(point: T.Vector3, dir: T.Vector3) { if (this.d.kind !== 'glass' || this.broken) return; this.broken = true; for (const m of this.meshes) { m.visible = false; const i = this.level.targets.indexOf(m); if (i >= 0) this.level.targets.splice(i, 1); } if (this.guard) this.guard.setCollisionGroups(0); shatter(this.level, this.box, (this.meshes[0].material as T.Material), point, dir); this.sound.play(this.d.sound?.open ?? 'glass', point, 1); this.level.noise(point, 14); this.tell('break'); }
+  tick(you: T.Vector3) {
+    if (!this.guard || this.broken || this.moving) return; // a leaf in the way of your body waits until you have stepped aside
+    const shut = this.k < .02, want = shut ? GROUP.shut : GROUP.bars; if (this.guard.collisionGroups() === want) return; const b = new T.Box3(); for (const m of this.meshes) b.expandByObject(m); if (b.distanceToPoint(you.clone().setY(1)) > .34) this.guard.setCollisionGroups(want);
+  }
+}
+/** All of them, and which one you are looking at. */
+export class Things {
+  all = new Map<string, Thing>(); /** What E would act on. */ best: { thing: Thing; offer: Offer } | null = null;
+  constructor(list: ThingAt[], private level: Level, sound: Sound, bag: Bag) { for (const d of list) this.all.set(d.id, new Thing(d, level, sound, bag)); for (const t of this.all.values()) for (const id of t.d.inside ?? []) { const c = this.get(id); c.in = t; t.pivot.attach(c.pivot); } }
+  get(id: string) { const t = this.all.get(id); if (!t) throw new Error('no thing called ' + id); return t; }
+  /** The nearest to the middle of your view, within an arm's length and a step. */
+  tick(eye: T.Vector3, ahead: T.Vector3, you: T.Vector3) {
+    let score = .62; this.best = null; for (const t of this.all.values()) { t.tick(you); const label = t.offer(); if (!label) continue; const at = t.at, to = at.clone().sub(eye), d = to.length(); if (d > 1.75) continue; const off = Math.acos(clamp(to.dot(ahead) / Math.max(d, .01), -1, 1)), s = off + d * .08; if (s < score) { score = s; this.best = { thing: t, offer: { label, at } }; } }
+  }
+}
