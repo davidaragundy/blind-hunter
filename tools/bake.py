@@ -98,8 +98,8 @@ if __name__ == '__main__':
     with open(out, 'wb') as f:
         f.write(b'BHL1' + struct.pack('<I', len(counts)) + np.array(counts, '<u4').tobytes())
         for E, W in res:
-            l = np.zeros((n, 4), '<u2'); l[:, :3] = np.clip(np.sqrt(np.clip(E / 16, 0, 1)) * 65535, 0, 65535); f.write(l.tobytes()); tot = np.maximum(E @ lum, 1e-5)[:, None]
+            l = np.zeros((n, 4), '<u2'); E = np.where(E < 2e-5, 0, E); l[:, :3] = np.round(np.clip(np.sqrt(np.clip(E / 16, 0, 1)) * 65535, 0, 65535) / 48) * 48; W = np.where(E.any(1)[:, None], W, 0); f.write(l.tobytes()); tot = np.maximum(E @ lum, 1e-5)[:, None]
             # W is light times direction without the cosine; next to all light from everywhere it gives how one-sided the light is
-            d = W / np.maximum(np.linalg.norm(W, axis=1, keepdims=True), 1e-9); a = np.clip(np.linalg.norm(W, axis=1, keepdims=True) / (tot / np.maximum(np.einsum('ij,ij->i', d, N), .2)[:, None]), 0, 1); w = np.zeros((n, 4), 'i1'); w[:, :3] = np.round(d * a * 127); f.write(w.tobytes())
+            d = W / np.maximum(np.linalg.norm(W, axis=1, keepdims=True), 1e-9); a = np.clip(np.linalg.norm(W, axis=1, keepdims=True) / (tot / np.maximum(np.einsum('ij,ij->i', d, N), .2)[:, None]), 0, 1); w = np.zeros((n, 4), 'i1'); w[:, :3] = np.round(d * a * 21) * 6; f.write(w.tobytes())
         f.write(struct.pack('<3I5f', nx, ny, nz, x0, z0, step, ys[0], ys[1] - ys[0])); f.write(G3.astype('<f2').tobytes())
     print('done', out)
