@@ -90,7 +90,7 @@ export class Enemy {
     const f = this.flinch; for (const k of ['x', 'y', 'z'] as const) { const s = ('v' + k) as 'vx'; f[s] += (-f[k] * 210 - f[s] * 17) * dt; f[k] += f[s] * dt; } if (Math.abs(f.x) + Math.abs(f.y) + Math.abs(f.z) > .002) for (const [n, w] of [['spine_02', .35], ['spine_04', .4], ['neck_01', .5]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), q = new T.Quaternion().setFromEuler(new T.Euler(f.x * w, f.y * w, f.z * w)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
     this.carry(dt);
   }
-  /** How far the arm is up, 0 to 1. */ private dazzled = 0; private glare = 9; private spared = 0;
+  /** How far the arm is up, 0 to 1. */ private dazzled = 0; private glare = 9; spared = 0;
   /** Your light finds its eyes after the dark: about a second behind the hand, then it is used to it for a while. */
   private dazzle(you: Hunter, d: number, dt: number) {
     this.glare += dt; this.spared -= dt; const calm = this.state === 'idle' || this.state === 'search' || this.state === 'hunt', to = you.eye.clone().sub(this.mouth), far = to.length(); to.normalize();
