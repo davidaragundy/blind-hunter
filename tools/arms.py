@@ -210,7 +210,7 @@ def watch(limb):
     at = .032; m = 65; prof = [(-.0088, .0004), (-.0090, .0026), (-.0078, .0033), (0, .0035), (.0078, .0033), (.0090, .0026), (.0088, .0004)]; T, A = np.meshgrid(np.linspace(0, 1, m), [at + a for a, _ in prof]); O = np.array([o for _, o in prof])[:, None] * np.ones_like(T); strap = limb.at(A, T, O); strap[:, -1] = strap[:, 0]; S = (strap.reshape(-1, 3), grid(len(prof), m))
     i = int(at / limb.long * 399); C = limb.at(np.array(at), np.array(0.), np.array(.0)); X, Y, D = limb.X[i], limb.Y[i], limb.D[i]; k = 48; a = np.arange(k + 1) / k * 2 * np.pi; sq = lambda w, l, n: np.stack([np.sign(np.cos(a)) * np.abs(np.cos(a)) ** (2 / n) * w, np.sign(np.sin(a)) * np.abs(np.sin(a)) ** (2 / n) * l], 1)
     rows = [(.0150, .0165, -.0035), (.0165, .0182, .0008), (.0165, .0182, .0046), (.0158, .0174, .0060), (.0148, .0163, .0064), (.0146, .0161, .0062)]; pts = np.stack([C + sq(w, l, 7)[:, :1] * Y + sq(w, l, 7)[:, 1:] * D + X * z for w, l, z in rows]); pts[:, -1] = pts[:, 0]; case = (pts.reshape(-1, 3), grid(len(rows), k + 1))
-    w, l, z = .0146, .0161, .0062; q = sq(w, l, 7)[:-1]; face = np.concatenate([[C + X * z], C + q[:, :1] * Y + q[:, 1:] * D + X * z]); fuv = np.concatenate([[[.5, .5]], .5 + q / [2 * w, 2 * l]]); ft = np.array([[0, 1 + (j + 1) % k, 1 + j] for j in range(k)]); return S, case, (face, ft, fuv)
+    w, l, z = .0146, .0161, .0062; q = sq(w, l, 7)[:-1]; face = np.concatenate([[C + X * z], C + q[:, :1] * Y + q[:, 1:] * D + X * z]); fuv = np.concatenate([[[.5, .5]], .5 + q / [2 * w, 2 * l]]); ft = np.array([[0, 1 + j, 1 + (j + 1) % k] for j in range(k)]); return S, case, (face, ft, fuv)
 
 
 def main():

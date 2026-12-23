@@ -10,7 +10,7 @@ export type Act = {
   /** Once, when it takes hold: sounds, and taken things leave the world here. */ held?: () => void;
   /** Taken things: what to show in the hand on the way back, or nothing. */ carry?: Object3D;
 };
-export interface Hands { /** Comes back when the hand has let go. */ act(a: Act): Promise<void>; readonly busy: boolean; tick(dt: number): void; /** A new try: forget everything. */ reset(): void }
+export interface Hands { /** Treats a wound with an item from the bag, for as long as ITEMS says. Resolves when he is done. */ treat?(id: string): Promise<void>; /** Comes back when the hand has let go. */ act(a: Act): Promise<void>; readonly busy: boolean; tick(dt: number): void; /** A new try: forget everything. */ reset(): void }
 /** No hands drawn, right timing: what the game uses until real ones take over, and in tests. */
 export class PlainHands implements Hands {
   private now: { a: Act; t: number; on: boolean; done: () => void } | null = null; constructor(private reach = .38, private back = .25) {}

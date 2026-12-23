@@ -19,7 +19,7 @@ async function story(s: Stage) {
   // Rain on the tin roof, the gutter dripping into its bucket, the chimes by the door. The two rains start apart, or they would ring against each other.
   swell('rain', V(1.9, 2.7, 4), .62); swell('rain', V(7.3, 2.7, 4), .58, 2.7); swell('drip', BUCKET, .75); const chimes = swell('chime', CHIMES, 1.5, 0, 0), rang = sound.ctx.currentTime;
   const gate = gates(s), nora = () => step('pipe', VENT, 1, { pitch: 0 });
-  void rocking(s, each, say); void shells(s, say); void boots(s, say); void lost(s, say);
+  void s.find('pills', 1, V(7.12, 1.095, 2.6)); void rocking(s, each, say); void shells(s, say); void boots(s, say); void lost(s, say);
   void (async () => { await s.wait(1); await say('They took my eyes in this house. They still have my sister.', 4); await say('Rain on the tin roof. Chimes by the front door. Straight ahead.', 3.8, () => you.pos.z > EDGE); })();
 
   // The gate swings shut behind you, and that wakes something.
@@ -93,7 +93,7 @@ async function rocking(s: Stage, each: Each, say: Say) {
   await each((dt) => { t += dt; near ||= flat(s.you.pos, at) < 1.7; if (s.you.pos.z < EDGE + 1) swing = chase(swing, near ? 0 : .3, near ? 3 : .06, dt); const a = Math.sin(t * 2.7) * swing; c.quaternion.copy(rest).multiply(tip.setFromAxisAngle(axis, a * 9 * DEG)); c.position.y = y + (1 - Math.cos(a * 9 * DEG)) * .4; c.updateMatrix(); c.updateMatrixWorld(true); if (Math.sign(Math.cos(t * 2.7)) !== side) { side = -side; if (swing > .08) s.sound.play('pwood', at, .42 * swing, { pitch: .04 }); } return near && swing < .03; });
   c.quaternion.copy(rest); c.position.y = y; c.updateMatrix(); await say('The seat is still warm.', 3, () => flat(s.you.pos, at) < 2.2);
 }
-async function shells(s: Stage, say: Say) { await s.use(V(1.35, .4, 2.6), 'Take shells', 1.4); s.you.reserve += 5; for (const d of [0, .18, .36]) s.sound.play('shellIn', V(1.35, .4, 2.6), .7, { delay: d }); const b = s.level.root.getObjectByName('ammo_box'); if (b) b.visible = false; void say('Five shells.', 2); }
+async function shells(s: Stage, say: Say) { await s.use(V(1.35, .4, 2.6), 'Take shells', 1.4); s.you.bag.add('shells', 5); for (const d of [0, .18, .36]) s.sound.play('shellIn', V(1.35, .4, 2.6), .7, { delay: d }); const b = s.level.root.getObjectByName('ammo_box'); if (b) b.visible = false; void say('Five shells.', 2); }
 async function boots(s: Stage, say: Say) { await s.use(V(5.55, .2, 2.4), 'Feel', 1.2); s.sound.play('palm', V(5.55, .2, 2.4), .3); await say('Rubber boots. Small. They are Nora’s, and they are wet inside.', 4.5); }
 /** Says where the door is whenever you have been getting nowhere. */
 async function lost(s: Stage, say: Say) {
