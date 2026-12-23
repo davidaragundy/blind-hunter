@@ -9,7 +9,7 @@ async function story(s: Stage) {
   const think = (id: string, text: string) => line(id, text, null, { still: () => !inside }), sees = (p: T.Vector3, wide = 32) => Math.abs(turnTo(you.yaw, yawOf({ x: p.x - you.pos.x, z: p.z - you.pos.z }))) < wide && s.level.phys.clear(you.eye, p.clone().lerp(you.eye, .15));
   let black = 1; s.game.input.enabled = false; you.held = true; void s.each((dt) => { if (black < 1) black = Math.max(0, black - dt / 3); view.feel.fade = Math.max(view.feel.fade, black); return black <= 0; }); s.game.flames!.set(1, true);
   const back = s.thing('Back'); back.locked = true; back.d.lock = {};
-  await s.wait(.5); for (let i = 0; i < 5; i++) { /* the last of the drive, still in the dark */ play('gravel', you.pos.clone(), .5 + i * .06); await s.wait(.5); }
+  /* the last of the drive is still under his boots, see road.ts */ await s.wait(1.6);
   for (const [n, p, v] of [['wind', V(-6.4, 5.5, 17.2), .5], ['wind', V(16.2, 6, 15.8), .5], ['chime', V(8, 2.1, 12.2), .55]] as const) if (sound.length(n)) s.loop(n, p, v);
   play('gate', V(6.6, 1.2, 21.5), .8); await s.wait(1.3); black = .99; await s.wait(1); play('gateShut', V(6.6, 1.2, 21.5), 1); await s.wait(1.5); s.game.input.enabled = true; you.held = false; s.goal('She’s in there. Find a way in.');
   void think('D7', 'Okay. Okay. I’m coming, Bug.'); void lantern(s, play); void chair(s, play, sees); void crow(s, play); void rat(s, play); void looks(s, think, sees);

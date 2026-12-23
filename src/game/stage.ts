@@ -53,7 +53,7 @@ export class Stage {
   /** On to the next place, with the shells and wounds you have. */
   leave(place: string, way?: string) { if (!this.gone) { this.gone = true; this.game.leave(place, way); } }
   win(how?: Ending) { if (!this.gone && this.you.health > 0) { this.gone = true; this.game.win(how); } }
-  tick(dt: number, use: boolean) {
+  tick(dt: number, use: boolean) { if (!this.time) this.sound.arrive();
     this.time += dt; for (const w of [...this.waits]) if (w.test()) { this.waits.splice(this.waits.indexOf(w), 1); w.done(); }
     if (this.game.goal && this.time > this.goalAt + 50) { this.goalAt = this.time; this.game.onGoal(this.game.goal); }
     const h = this.you; let best = 1e9, next = 1e9; this.offer = this.hint = null; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (a < 60 || d < .5) && d < best) { best = d; this.offer = o; } else if (d < o.reach + 1.6 && a < 50 && d < next && h.eye.distanceTo(o.at) < 5 && this.level.phys.clear(h.eye, o.at.clone().lerp(h.eye, .2))) { next = d; this.hint = o; } }

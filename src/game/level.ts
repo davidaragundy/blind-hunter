@@ -71,6 +71,7 @@ export class Level {
   /** How a sound gets to you. Nothing in the way: one way. A wall, or another floor: straight through it from where it really is, faint and dull, and round by the doorways too when there is a way. */
   private hear(from: T.Vector3): Heard[] {
     const e = new T.Vector3(this.ear.x, this.ear.y, this.ear.z), to = from.clone().sub(e), d = to.length(); if (d < .3) return []; to.divideScalar(d); const V = (p: P2, y: number) => new T.Vector3(p.x, y, p.z), shut = (a: T.Vector3, b: T.Vector3) => { const v = b.clone().sub(a), n = v.length(); return n > .1 && this.phys.ray(a, v.multiplyScalar(1 / n), n, GROUP.door) < n - .05; };
+    /* under the sky, high up is not upstairs */ if (this.made === 'open' && from.y > this.data.height && this.phys.ray(e, to, d, GROUP.wall) > d - .35) return [{ at: from, dist: d, lost: 0, dull: clamp(d / 40, 0, .5) }];
     const storey = from.y > this.data.height + .02 ? 1 : from.y < -.3 ? -1 : 0; if (storey) { // through the boards, and round by the stairs
       const all: Heard[] = [{ at: from, dist: d, lost: 5, wall: true }]; for (const [x, z, way] of this.data.wells ?? []) if (way === storey) { const w = { x, z }, p = this.waft(w); if (!p) continue; const len = Nav.length(this.ear, p) + Math.hypot(from.x - x, from.z - z) + Math.abs(from.y - e.y) * .5, one = p.length < 2, c = one ? V(w, e.y + storey * 1.1) : V(p[0], e.y); all.push({ at: c, dist: Math.max(len, d), lost: 3, dull: clamp((one ? .4 : .65) + (this.barred(p, e, shut) ? .35 : 0)) }); } return all;
     }

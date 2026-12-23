@@ -42,7 +42,7 @@ export class Sound {
     const takes = this.list[name]?.filter((t) => this.bufs.has(t.f)); if (!takes?.length) { console.warn(this.list[name] ? 'sound not loaded here:' : 'no sound', name); return { stop() {}, at: null, done: true, volume: 0 }; }
     let i = (Math.random() * takes.length) | 0; if (takes.length > 1 && i === this.last.get(name)) i = (i + 1) % takes.length; this.last.set(name, i); // never the same take twice running
     const c = this.ctx, b = this.bufs.get(takes[i].f)!, s = c.createBufferSource(), g = c.createGain(), send = c.createGain(), now = c.currentTime + delay; s.buffer = b; s.playbackRate.value = 1 + rand(-pitch, pitch); s.connect(g); const skip = (b as any).skip as number; if ((b as any).lift) volume = Math.min(volume, Math.sqrt(volume)) * (b as any).lift; // nobody talks half as loud again because a scene asked for it
-    const v: any = { at: at ? (follow ? at : at.clone()) : null, volume, g, send, loop, said: !!(b as any).lift, done: false, s, stop(fade = .08) { if (v.done) return; v.volume = 0; /* or the next place() would turn it back up */ g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, fade / 3); try { s.stop(c.currentTime + fade * 2); } catch { /* already over */ } } };
+    const v: any = { at: at ? (follow ? at : at.clone()) : null, volume, had: volume, due: now, g, send, loop, said: !!(b as any).lift, done: false, s, stop(fade = .08) { if (v.done) return; v.over = true; v.volume = 0; /* or the next place() would turn it back up */ g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, fade / 3); try { s.stop(c.currentTime + fade * 2); } catch { /* already over */ } } };
     if (phone && at) { const w = this.line(at); v.at = null; v.wired = true; g.gain.value = volume; g.connect(phone === 'tone' ? w.tone : w.mic); }
     else if (at) { // three fixed colours, clear, dull and through a wall, that only ever change in loudness, so nothing is modulated while it plays
       const tone = (hz: number, q = .4) => { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = hz; f.Q.value = q; return f; }; v.air = c.createGain(); v.clear = c.createGain(); v.dull = c.createGain(); v.dim = tone(1300); g.connect(v.clear).connect(v.air); g.connect(v.dim).connect(v.dull).connect(v.air); v.spot = new Spot(this.ears, v.air); v.echo = c.createGain(); v.air.connect(v.echo).connect(this.walls!.in); v.air.connect(send);
@@ -72,11 +72,12 @@ export class Sound {
   private tock = 0;
   /** Every frame: where the head is and which way it faces. */
   listen(cam: T.Camera, dt: number) {
-    cam.getWorldPosition(this.ear); if (this.wire) { this.held(); for (const v of this.live) if (v.wired) v.g.gain.setTargetAtTime(v.volume, this.ctx.currentTime, .03); } cam.getWorldDirection(this.fwd); cam.getWorldQuaternion(this.ears.turn).invert();
+    cam.getWorldPosition(this.ear); if (this.wire) { this.held(); for (const v of this.live) if (v.wired && !v.over) v.g.gain.setTargetAtTime(v.volume, this.ctx.currentTime, .03); } for (const v of this.live) if (!v.at && !v.wired && !v.over && v.volume !== v.had) v.g.gain.setTargetAtTime(v.had = v.volume, this.ctx.currentTime, .03); cam.getWorldDirection(this.fwd); cam.getWorldQuaternion(this.ears.turn).invert();
     if ((this.tock += dt) > .06) { this.tock = 0; for (const v of this.live) if (v.at && !v.left) { this.aim(v, false, dt); this.place(v); } this.walls?.tick((d) => this.far(d)); this.echo?.aim(); } else { for (const v of this.live) if (v.at && !v.left) this.aim(v, false, dt); this.walls?.aim(); this.echo?.aim(); this.air?.aim(); }
     if (this.around && this.echo) { const r = this.inside(); if (r >= 0) this.echo.tick(r, this.around); }
   }
   /** He leaves this place: what goes on by itself fades behind him, whoever talks is cut short gently, and everything else rings out where it was, over the dark and into the next place. */
   part(fade = 1.6) { for (const v of [...this.live] as any[]) { v.left = true; if (v.loop) v.stop(fade); else if (v.said) v.stop(.5); } }
+  /** The next place is there: of the steps still to come over the dark, only the nearest are taken. */ arrive(keep = 1.2) { const t = this.ctx.currentTime; for (const v of [...this.live] as any[]) if (v.left && v.due > t + keep) v.stop(0); }
   quiet(fade = .2) { for (const v of [...this.live]) v.stop(fade); }
 }
