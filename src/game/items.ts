@@ -1,6 +1,6 @@
 /** The small things he can carry, at real size in metres, built here so they cost no download. The origin is where fingers hold them, and the long way is up. The inventory shows pictures of these same models: tools/items.js takes them. */
 import * as T from 'three'; import { litAll } from '../engine/baked'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAPERS, pages } from './papers';
+import { backpack } from './backpack'; import { PAPERS, pages } from './papers';
 type Pen = CanvasRenderingContext2D; let seed = 1; const r = (a = 0, b = 1) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return a + seed / 4294967296 * (b - a); }; const PI = Math.PI;
 const sheet = (w: number, h: number, draw: (g: Pen) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return c; };
 const tex = (c: HTMLCanvasElement, color = true, again: [number, number] = [1, 1]) => { const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...again); return t; };
@@ -120,7 +120,7 @@ function flashlight() {
   t.add(new T.Mesh(P([[.011, .0155], [.05, .0155], [.054, .0165], [.082, .0262], [.086, .0275], [.112, .0275], [.115, .0265], [.115, .0232]]), body), new T.Mesh(P([[.1145, .0232], [.1145, .0244], [.1135, .0232]]), rim)); const cup = new T.Mesh(P([[.09, .003], [.097, .0115], [.105, .018], [.1125, .0232]]), mat({ color: 0xffffff, roughness: .12, metalness: 1, emissive: 0xffd9a0, emissiveIntensity: .7, side: T.DoubleSide })); const bulb = new T.Mesh(new T.SphereGeometry(.0034, 16, 12), mat({ color: 0xffffff, emissive: 0xffe2b0, emissiveIntensity: 9 })); bulb.position.y = .096; const knob = mesh(new T.CylinderGeometry(.0058, .0058, .004, 20), mat({ color: 0x1b1b1b, roughness: .9 }), 0, .031, .0165); knob.rotation.x = PI / 2; t.add(cup, bulb, knob); t.rotation.z = -PI / 2; g.add(t); return g;
 }
 
-const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight };
+const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, backpack: () => backpack(), openpack: () => backpack(true) };
 const kept = new Map<string, T.Object3D>();
 /** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { MADE[id] ??= f; }
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;

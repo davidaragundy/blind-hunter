@@ -1,5 +1,5 @@
 /** Everything in a place that opens, slides, breaks or can be taken. They are listed in the place's JSON under `things`; this moves them. */
-import * as T from 'three'; import { GROUP, R } from '../engine/physics'; import type { Level } from './level'; import type { Sound } from '../engine/audio'; import type { Grip, Hands } from './hands'; import type { Bag } from './bag'; import { ITEMS } from './bag'; import { lay } from './items'; import { shatter } from './glass'; import { Hinge } from './knocks'; import { clamp, DEG, ease } from '../engine/maths';
+import * as T from 'three'; import { GROUP, R } from '../engine/physics'; import type { Level } from './level'; import type { Sound } from '../engine/audio'; import type { Grip, Hands } from './hands'; import type { Bag } from './bag'; import { ITEMS, called } from './bag'; import { lay } from './items'; import { shatter } from './glass'; import { Hinge } from './knocks'; import { clamp, DEG, ease } from '../engine/maths';
 export type ThingAt = {
   id: string; /** turn: doors, lids, casement windows. slide: drawers, sash windows, bolts. take: goes into the bag. glass: breaks. press: a switch, a bell. */ kind: 'turn' | 'slide' | 'take' | 'glass' | 'press';
   /** Pieces of the shell by name, or props by id, that move together. */ parts: string[]; /** The hinge, or anywhere on the line it slides along. */ at?: number[]; axis?: number[]; /** Degrees for turn, metres for slide. */ open?: number; /** Already open this much when you arrive, 0 to 1. */ ajar?: number;
@@ -27,7 +27,7 @@ export class Thing {
   /** What you could do with it right now. */
   offer(): string | null {
     const d = this.d; if (this.off || this.taken || this.moving || !d.grip || (this.in && !this.in.open) || (this.back && !this.back.open)) return null; if (d.kind === 'glass') return this.broken ? null : d.label ?? null; if (d.kind === 'take') return d.label ?? 'Take'; if (d.kind === 'press') return d.label ?? 'Press';
-    if (this.locked && d.lock?.key && this.bag.count(d.lock.key)) return 'Unlock'; return this.open ? (d.once ? null : 'Close') : d.label ?? 'Open';
+    if (this.locked && d.lock?.key && this.bag.count(d.lock.key)) return 'Use ' + called(d.lock.key); return this.open ? (d.once ? null : 'Close') : d.label ?? 'Open';
   }
   private tell(w: Parameters<Thing['on'][0]>[0]) { for (const f of [...this.on]) f(w); } private noise(n: string | undefined, v = .8, far = 4) { if (n) { this.sound.play(n, HINGED.has(n) ? this.hinge : this.at, v); this.level.noise(this.at, far); } }
   /** Where it turns, as high as the hand. */ private get hinge() { const h = this.pivot.getWorldPosition(new T.Vector3()); return this.d.kind === 'turn' && Math.abs(this.axis.y) > .7 ? h.setY(this.at.y) : h; }
