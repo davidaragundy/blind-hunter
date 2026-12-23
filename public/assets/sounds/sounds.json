@@ -153,4 +153,6 @@
 "quiltTear":[{"f":"quiltTear_01","len":0.6116,"first":0.004},{"f":"quiltTear_02","len":0.5,"first":0.0013}],
 "appleStairs":[{"f":"appleStairs_01","len":2.4203,"first":0.004}],
 "bathTap":[{"f":"bathTap_01","len":15.0,"first":0.0001}],
-"dawnBirds":[{"f":"dawnBirds_01","len":28.0,"first":0.0}]}
+"dawnBirds":[{"f":"dawnBirds_01","len":28.0,"first":0.0}],
+"blast":[{"f":"blast_01","len":9.05,"first":0.004}],
+"fireRoar":[{"f":"fireRoar_01","len":9.0,"first":0.001}]}

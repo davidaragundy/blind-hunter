@@ -1,13 +1,13 @@
 /** The old mine under the house. Somebody bandaged your hand, his whole family hangs on a board as brass tags, and the biggest of them feels his way along the wall. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { worn } from '../game/skin'; import { lay } from '../game/items'; import { scares } from './scares'; import { tell } from './house'; import { clamp, ease, flat, turnTo, yawOf } from '../engine/maths';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { worn } from '../game/skin'; import { lay } from '../game/items'; import { scares } from './scares'; import { tell } from './house'; import { begs, lights, walkTo, winch } from './mill'; import { clamp, ease, flat, turnTo, yawOf } from '../engine/maths';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), inside = (r: number[], p: { x: number; z: number }) => p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3];
 const FOOT = [2, 18, 7, 23], TALLY = [2, 12, 6, 16], RYE = [24, 9.5, 31, 14.5], MILL = [20, -6, 34, 5], SIDE = [[9.2, 8, 10.6, 19.1], [10.6, 8, 18.2, 9.4], [18.2, 8, 19.6, 10.9]], TORCH = V(5.35, .03, 21.75), BOARD = V(2.2, 1.4, 14), PIPE = V(30.6, 1.45, 9.9);
-/** Checkpoints, in order. */ const STEPS = ['', 'key', 'store'];
+/** Checkpoints, in order. */ const STEPS = ['', 'key', 'store', 'mill', 'flour'];
 /** What is on the back of each tag. */
 const BACKS: Record<string, string> = { Tag0: 'DREMA. 1963. That’s the woman in the bed.', Tag1: 'DUSTIN. Worn smooth.', Tag2: 'CODY. Somebody scratched it out, and cut it again.', Tag3: 'RANDY.', Tag4: 'RICKY.', Tag5: 'JEREMY. It hangs lower than the rest.', Tag6: 'LINDSEY. 2015.', Tag7: 'CONNIE. 1991. It’s gone black.', Tag8: 'CONNIE. 2003. There’s dust on it.', Tag9: 'CONNIE. 2015. No. Not this one.', Tag11: 'ERIC. The ink’s still wet. He already made mine.' };
 
 async function story(s: Stage) {
-  const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), { play, line, think } = tell(s), put = (x: number, z: number, yaw: number) => { you.pos.set(x, 0, z); you.yaw = yaw; you.pitch = 0; }; let deep = step >= 2, told = false;
+  s.you.lamp.distance = 6.5; const you = s.you, sound = s.sound, step = STEPS.indexOf(s.from), { play, line, think } = tell(s), put = (x: number, z: number, yaw: number) => { you.pos.set(x, 0, z); you.yaw = yaw; you.pitch = 0; }; let deep = step >= 2, told = false;
   s.loop('drip', V(3, 1.6, 22), .7); s.loop('drip', V(15.2, 1.8, 15), .5); s.loop('wind', V(4.5, 9, 20.1), .35);
   /** Things in the first aid box wait for its door. */ for (const [id, x] of [['bandage', 3.78], ['spray', 4.02]] as const) { void s.find(id, 1, V(x, 1.042, 12.2)); const t = s.thing(`${id} ${x.toFixed(2)} 12.20`), box = s.thing('AidBox'); if (box.k < .5) { t.off = true; void s.when('AidBox', 'open').then(() => { t.off = false; }); } }
   void s.find('shells', 6, V(7.4, s.game.level.phys.ray(V(7.4, 1.6, 10.15), V(0, -1, 0), 1.6) < 1.55 ? 1.6 - s.game.level.phys.ray(V(7.4, 1.6, 10.15), V(0, -1, 0), 1.6) : .02, 10.15), 'Take the shells', 30); void s.find('ledger', 1, V(5.18, 1.7 - s.game.level.phys.ray(V(5.18, 1.7, 14.55), V(0, -1, 0), 1.7), 14.55), 'Take the ledger', 80);
@@ -23,7 +23,7 @@ async function story(s: Stage) {
     await think('D41', 'Three in the morning. Kayla. Get up. Get up.'); await s.glide({ rise: -.5, pitch: -20 }, 1.6); await s.glide({ rise: 0, pitch: -8, yaw: 350 }, 1.5); up = 1; void up; you.held = false; t.off = false; s.goal('Your flashlight is on the floor.'); await s.when('torch', 'press'); t.off = true; await s.until(() => works > 1); light.under(TORCH, 0); g.removeFromParent(); await s.wait(1.6);
     if (hurt) await think('D42', 'Somebody bandaged my hand.'); else s.say('There’s blood here. It isn’t mine. It goes away into the dark.', 4);
     s.goal('He took her somewhere down here. Look around.'); void (async () => { await s.wait(16); if (!inside(TALLY, you.pos)) { play('pebble', V(4, .1, 17.4), .9); } await s.wait(26); if (!told && !inside(TALLY, you.pos)) s.goal('There’s a small room beside the shaft. Look in there.'); })();
-  } else if (step === 1) { put(4, 15.2, 90); worn.Wrap.value = 1; } else { put(24.9, 12.3, 0); worn.Wrap.value = 1; }
+  } else if (step === 1) { put(4, 15.2, 90); worn.Wrap.value = 1; } else { put(...(step === 2 ? [24.9, 12.3, 0] : [27.7, .9, 290]) as [number, number, number]); worn.Wrap.value = 1; }
 
   // 2. The board. Every tag is somebody. Four of them are her.
   if (step <= 0) {
@@ -43,16 +43,26 @@ async function story(s: Stage) {
   }
 
   // 4. The store. Black grain, white dust, and a pipe that goes to where she is.
-  deep = true; if (step <= 1) s.checkpoint('store'); if (giant?.alive && giant.state !== 'led') { /* he comes in after you */ } else if (giant) { const g = giant; giant = null; s.game.remove(g); }
+  deep = true; if (step <= 2) { if (step <= 1) s.checkpoint('store'); if (giant?.alive && giant.state !== 'led') { /* he comes in after you */ } else if (giant) { const g = giant; giant = null; s.game.remove(g); }
   s.goal('Somebody’s talking. It comes out of the pipe on the wall.'); void (async () => { await s.until(() => flat(you.pos, V(29.75, 0, 9.8)) < 3.6 || flat(you.pos, V(26.4, 0, 9.8)) < 2.6); await think('D45', 'Flour dust. One spark and this whole place goes up.'); })();
   const voice = async (id: string, text: string, v: number) => { await s.until(() => s.time >= s.talk); const long = sound.length(id); s.talk = s.time + long + .3; sound.play(id, PIPE, v, { pitch: 0 }); s.say(text, long + .6); await s.wait(long + .45); };
   void (async () => { await s.wait(1.2); await voice('A24', 'She had a suitcase, my Connie. Under the bed. I only wanted her to stay till morning.', 1.5); await voice('A25', 'So I put her down there, and I shut the door. Just the one night. It was cold, so I lit the boiler. I lit it for her. I lit it so she’d be warm.', 1.5); await voice('A26', 'She looked like she was sleeping. I called her for breakfast. I called her and I called her!', 1.5); await voice('N21', 'I’m sorry about Connie. I am. But I’m not her. Please let me go home.', 1.5); await voice('A27', 'You are home.', 1.5); s.goal('She’s right through there.'); })();
   await s.until(() => inside(MILL, you.pos) && you.pos.z < 3.9 || inside([27.4, 4, 29.2, 5.4], you.pos));
+  }
 
   // 5. The table is laid.
-  s.goal(''); you.held = true; await s.until(() => s.time >= s.talk - 4); s.talk = Math.max(s.time, Math.min(s.talk, s.time + .2)); const pa = s.spawn(29.2, -3.3, 180, 'pa'); if (pa) { pa.place(29.2, -3.3); pa.tool?.removeFromParent(); pa.tool = null; pa.K = { ...pa.K, friend: true }; pa.sit(29.05, -3.3, 180); } await s.game.meet('kayla'); const kid = s.spawn(32.2, -4.4, 180, 'kayla'); if (kid) { kid.place(32.25, -4.5); kid.act('Bars_A'); kid.yaw = 180; }
-  await s.glide({ x: 27.7, z: .9, yaw: yawOf({ x: 1.5, z: -4.2 }), pitch: -7 }, 4.2); await line('A28', 'Thank you for this food. Thank you for bringing them all home. Sit down, Eric.', V(29.05, 1.2, -3.3), { volume: 1.5 }); await line('D46', 'Mr. Toler. That’s my daughter. You know what that is. You know.', you.eye); void line('A29', 'She was mine first! I found her! I FOUND HER!', V(29.05, 1.3, -3.3), { volume: 1.7 }); await s.wait(3.6);
-  const t1 = s.time; for (let i = 0; i < 6; i++) void s.wait(i * .22).then(() => { const b = s.level.named.get('Bulb' + i); if (b) b.visible = false; s.game.flames?.set(1 - (i + 1) / 6, true); play('glass', b ? V(28, 2.6, -1) : null, .7); }); await s.until(() => s.time - t1 > 1.5); void s.each(() => { s.game.view.feel.fade = 1; }); await s.wait(2.4); s.win({ title: 'Sit down, Eric', text: 'You found his table under the house, and she is on the other side of it. To be continued.' });
+  s.goal(''); you.held = true; if (step <= 2) { await s.until(() => s.time >= s.talk - 4); s.talk = Math.max(s.time, Math.min(s.talk, s.time + .2)); } const pa = s.spawn(29.2, -3.3, 180, 'pa'); await s.game.meet('kayla'); const kid = s.spawn(32.2, -4.4, 180, 'kayla'); if (!pa) { s.win(); return; } const spade = pa.tool; pa.place(29.2, -3.3); pa.K = { ...pa.K, friend: true }; if (kid) { kid.place(32.25, -4.5); kid.act('Bars_A'); kid.yaw = 180; }
+  you.lamp.distance = 13; void s.each(() => { s.game.light.dim = 1.7; return false; }); s.thing('MillCage').off = true; void s.find('shells', 5, V(30.4, .02, 3.3), 'Take the shells', 200);
+  if (step <= 2) {
+    pa.tool = null; if (spade) { spade.position.set(29.95, 1.13, -2.72); spade.rotation.set(-.12, .4, -.16); } pa.sit(29.05, -3.3, 180);
+    await s.glide({ x: 27.7, z: .9, yaw: yawOf({ x: 1.5, z: -4.2 }), pitch: -7 }, 4.2); await line('A28', 'Thank you for this food. Thank you for bringing them all home. Sit down, Eric.', V(29.05, 1.2, -3.3), { volume: 1.5 }); await line('D46', 'Mr. Toler. That’s my daughter. You know what that is. You know.', you.eye); void line('A29', 'She was mine first! I found her! I FOUND HER!', V(29.05, 1.3, -3.3), { volume: 1.7 }); await s.wait(1.6);
+    pa.seat = null; await walkTo(s, pa, [[29.0, -2.55], [30.0, -2.15]], .8, () => 0, 'Walk_C', 'Idle_A'); if (spade) { play('shovel', spade.position.clone().setY(.1), 1); pa.give(spade); } pa.stand(you.pos); await s.until(() => s.time >= s.talk - .4); s.checkpoint('mill');
+  } else { pa.place(30.3, -1.9); await s.wait(.6); }
+  you.held = false; const say = { play, line, think }; if (step <= 3) { await lights(s, pa, kid, say); if (you.health <= 0) return; await begs(s, pa, say); }
+  else { pa.tool?.removeFromParent(); pa.tool = null; } await winch(s, pa, kid, say, step > 3);
+
+  // 6. Nobody can hear anything for a while.
+  await line('N24', 'Dad? Dad, say something. Say something.', V(you.eye.x - .5, you.eye.y, you.eye.z)); await line('D49', 'You hung up on my solo.', null); await line('N25', 'That was my solo. Oh my God. That was my solo.', V(you.eye.x - .5, you.eye.y, you.eye.z)); await s.wait(1); s.win({ title: 'You have her', text: 'The mine is burning under his house, and she is holding on to you. It isn’t morning yet. To be continued.' });
 }
 
 /** He takes the tag between his fingers and turns it over: what it says is on the back. */
@@ -86,6 +96,6 @@ async function patrol(s: Stage, e: Enemy, play: (n: string, at: T.Vector3 | null
 }
 
 export const mine: Place = {
-  file: 'mine.json', space: 1.2, carries: true, story, people: ['jeremy', 'kayla'], pockets: [['lighter', 1], ['flashlight', 1]],
-  sounds: ['drip', 'wind', 'pebble', 'stoneTaps', 'wallScratch', 'takeMetal', 'key', 'torchHit', 'glass', 'bats', 'rat', 'boot', 'gate', 'gravel', 'steelOpen', 'steelShut', 'cupboardOpen', 'cupboardShut', 'floorCreak', ...'D41 D42 D43 D44 D45 D46 A24 A25 A26 A27 A28 A29 N21'.split(' ')],
+  file: 'mine.json', space: 1.2, carries: true, story, people: ['jeremy', 'kayla'], props: ['rusted_spade_01'], pockets: [['lighter', 1], ['flashlight', 1]],
+  sounds: ['drip', 'wind', 'pebble', 'stoneTaps', 'wallScratch', 'takeMetal', 'key', 'torchHit', 'glass', 'bats', 'rat', 'boot', 'gate', 'gravel', 'steelOpen', 'steelShut', 'cupboardOpen', 'cupboardShut', 'floorCreak', 'shovel', 'drag', 'rush', 'winch', 'gateShut', 'spoons', 'jarFall', 'blast', 'fireRoar', ...'A30 A31 A32 A33 A34 A39 D47 D48 D49 N22 N23 N24 N25 D41 D42 D43 D44 D45 D46 A24 A25 A26 A27 A28 A29 N21'.split(' ')],
 };
