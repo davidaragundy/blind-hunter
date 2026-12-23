@@ -1,12 +1,13 @@
-/** The dead man. He is as blind as you: he goes where the last noise was. */
+/** The people of the house. They go where the last noise was. */
 import * as T from 'three'; import type { Feet } from './level'; import { clone } from 'three/addons/utils/SkeletonUtils.js'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'; import type { Sound } from '../engine/audio'; import type { Level } from './level'; import type { Game } from './game'; import type { Hunter } from './hunter'; import type { P2 } from '../engine/nav'; import { Player, clipsOf } from '../engine/anim'; import { GROUP, R } from '../engine/physics'; import { Ragdoll } from './ragdoll'; import { Gait } from './gait'; import { Face, softSkin } from './face'; import { CloseArm } from './closearm'; import { shield } from './shield'; import { chase, clamp, DEG, ease, flat, heading, pick, turnTo, yawOf } from '../engine/maths';
 type State = 'idle' | 'search' | 'hunt' | 'attack' | 'stagger' | 'dead' | 'windup' | 'leap' | 'retreat' | 'rise' | 'led';
-/** dead: walks and runs. crawler (Cody): drags himself on his elbows, crying, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic (Lindsey): stands still and talks like someone you trust. dustin: sits at supper. kayla: your daughter, who only looks at you. */
-export type Kind = 'dead' | 'crawler' | 'pa' | 'mimic' | 'dustin' | 'kayla';
+/** randy, ricky: the brothers, with a shovel and a pick handle; they walk and they run. crawler (Cody): drags himself on his elbows, crying, stops dead, then jumps. pa: slow boots and a shovel, and he gets up again. mimic (Lindsey): stands still and talks like someone you trust. dustin: sits at supper. kayla: your daughter, who only looks at you. */
+export type Kind = 'randy' | 'ricky' | 'crawler' | 'pa' | 'mimic' | 'dustin' | 'kayla';
 type Traits = { health: number; idle: string; walk: string; run: string; slow: number; fast: number; reach: number; bite: number; half: number; size: number; /** Never stays put for long: it drifts your way even when it hears nothing. */ hound?: boolean; /** Hears nothing, hits nobody, and no shot of yours can find her. */ friend?: boolean; };
-const FEET: Record<Kind, Feet> = { dead: 'shoes', crawler: 'bare', pa: 'socks', mimic: 'bare', dustin: 'bare', kayla: 'shoes' };
+const FEET: Record<Kind, Feet> = { randy: 'shoes', ricky: 'shoes', crawler: 'bare', pa: 'socks', mimic: 'bare', dustin: 'bare', kayla: 'shoes' };
 const KINDS: Record<Kind, Traits> = {
-  dead: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.35, bite: 45, half: .55, size: 1 },
+  randy: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.6, bite: 45, half: .55, size: 1.02 },
+  ricky: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .72, fast: 2.2, reach: 1.5, bite: 45, half: .55, size: 1 },
   crawler: { health: 95, idle: 'Laying_Idle_A', walk: 'Belly_Crawling_A', run: 'Belly_Crawling_B', slow: .75, fast: 1.4, reach: 1.05, bite: 34, half: .05, size: 1, hound: true },
   pa: { health: 330, idle: 'Idle_A', walk: 'Walk_C', run: 'Walk_C', slow: .8, fast: 1.05, reach: 1.7, bite: 60, half: .62, size: 1.06, hound: true },
   mimic: { health: 120, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 2.3, reach: 1.45, bite: 60, half: .55, size: 1 },
@@ -106,7 +107,7 @@ export class Enemy {
   private flee(you: T.Vector3) { let far = -1; for (let i = 0; i < 16; i++) { const a = i * .785, r = i < 8 ? 3.5 : 6, q = { x: this.pos.x + Math.cos(a) * r, z: this.pos.z + Math.sin(a) * r }; if (!this.level.nav.open(q)) continue; const d = flat(q, you); if (d > far) { far = d; this.heard.set(q.x, 0, q.z); } } this.enter('retreat'); }
   /** What he drags behind him, and lifts when he swings. */
   private carry(dt: number, first = false) {
-    const o = this.tool; if (!o) return; const h = this.bone('hand_r').getWorldPosition(new T.Vector3()), e = this.bone('lowerarm_r').getWorldPosition(new T.Vector3()), f = heading(this.yaw), dir = new T.Vector3(); if (this.doll) dir.set(f.z, -clamp((h.y - .04) / 1.1), -f.x); else if (this.state === 'attack') dir.copy(h).sub(e).normalize().addScaledVector(f, .35); else { const L = 1.12, y = Math.min(h.y - this.floor - .02, L * .98), s = Math.sqrt(L * L - y * y); dir.set(-f.x * s - f.z * .12, -y, -f.z * s + f.x * .12); }
+    const o = this.tool; if (!o) return; const h = this.bone('hand_r').getWorldPosition(new T.Vector3()), e = this.bone('lowerarm_r').getWorldPosition(new T.Vector3()), f = heading(this.yaw), dir = new T.Vector3(); if (this.doll) dir.set(f.z, -clamp((h.y - .04) / 1.1), -f.x); else if (this.state === 'attack') dir.copy(h).sub(e).normalize().addScaledVector(f, .35); else { const L = this.long, y = Math.min(h.y - this.floor - .02, L * .98), s = Math.sqrt(L * L - y * y); dir.set(-f.x * s - f.z * .12, -y, -f.z * s + f.x * .12); }
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), dir.normalize()); if (first) this.grip.copy(q); else this.grip.slerp(q, 1 - Math.exp(-11 * dt)); o.quaternion.copy(this.grip); o.position.copy(h); if (this.doll) o.position.y = Math.max(.04, h.y);
   }
   /** Moves while nobody can see it. */ place(x: number, z: number) { this.pos.x = x; this.pos.z = z; this.body.setTranslation({ x, y: this.mid, z }); this.kick.setTranslation({ x, y: .4, z }, true); }
@@ -115,7 +116,7 @@ export class Enemy {
   private stare(to: T.Vector3) { for (const [n, w] of [['neck_01', .5], ['head', 1]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), look = new T.Vector3(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())), q = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(look, to.clone().normalize()), this.gaze * w); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); } }
   private loom(dt: number) { const f = this.facing!; this.shown = true; this.gaze = 1; this.anim.update(dt); this.face(); this.root.updateMatrixWorld(true); this.stare(heading(this.yaw)); this.root.updateMatrixWorld(true); const head = this.bone('head').getWorldPosition(new T.Vector3()); this.pos.add(f.eye.clone().addScaledVector(heading(this.yaw), -f.metres).add(new T.Vector3(0, -.06, 0)).sub(head)); this.root.updateMatrixWorld(true); }
   /** Where the story sends him, and what he looks at once he is there. While it does he neither hears nor hunts. */
-  private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null }; /** Boots, socks or bare feet. */ tread = 'boot';
+  private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null };
   /** Under the story's orders until wake() or a shot. */
   walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.seat = null; this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); const l = this.anim.play(this.K.walk, .3, true); this.len = l; }
   /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.seat = null; this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
@@ -125,7 +126,9 @@ export class Enemy {
   sit(x: number, z: number, yaw: number) { if (!this.alive) return; this.stand(); this.seat = { x, z, yaw, from: { x: this.pos.x, z: this.pos.z }, t: 0 }; this.act('Sit_A', true, .9); }
   private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.bone('head').getWorldPosition(this.mouth); this.anim.update(dt); this.root.updateMatrixWorld(true); }
   get arrived() { return this.state === 'led' && !this.lead.going; }
-  give(o: T.Object3D) { this.tool = o; this.level.root.add(o); this.root.updateMatrixWorld(true); this.carry(0, true); }
+  private long = 1.12;
+  /** Into his right hand; long: metres from there to the end that drags. */
+  give(o: T.Object3D, long = 1.12) { this.long = long; this.tool = o; this.level.root.add(o); this.root.updateMatrixWorld(true); this.carry(0, true); }
   /** Up off the floor from wherever he fell. */
   private getUp() {
     const d = this.doll!, hips = this.bone('pelvis').getWorldPosition(new T.Vector3()), hq = this.bone('pelvis').getWorldQuaternion(new T.Quaternion()), spot = this.level.nav.path(hips, hips)?.[0] ?? hips; d.gone(this.level.phys.world); this.doll = null; this.fell = false; this.gait.reset(); this.health = this.K.health * .85; this.pos.set(spot.x, this.floor, spot.z); this.face(); this.root.updateMatrixWorld(true); const pel = this.bone('pelvis'), up = pel.parent!; pel.position.copy(up.worldToLocal(hips.clone())); pel.quaternion.copy(up.getWorldQuaternion(new T.Quaternion()).invert().multiply(hq));

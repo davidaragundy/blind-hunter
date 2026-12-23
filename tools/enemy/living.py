@@ -123,6 +123,13 @@ def flesh(sheet, P, N, look, face, head, tips=()):
         c = mix(c, c * rgb(.93, .66, .58), cold * .75); c = mix(c, c * rgb(.62, .52, .42), cold * step(-.1, .4, fbm(Q * 38 + 12, 4)) * .7); graze = raw * step(-.25, .25, noise(Q * np.array([900, 260, 900])) + .5 * noise(Q * 420 + 7)); c = mix(c, rgb(.34, .085, .06), graze * .75); f = f + raw * (.36 + max(0, -look.get('scabs', -.06))) + raw * .22 * noise(Q * 520)
     scab = step(.43, .47, f); rim = step(.36, .43, f) * (1 - scab); c = mix(c, c * rgb(.95, .62, .55), rim * .5); c = mix(c, rgb(.17, .055, .035) * (1 + .7 * fbm(Q * 240, 2)[..., None]), scab * .93)
     c = mix(c, c * rgb(.52, .44, .46), step(.02, .45, dead)); c = mix(c, rgb(.040, .034, .032) * (1 + .9 * fbm(Q * 300, 3)[..., None]), step(.35, .8, dead) * .95)
+    if look.get('coal'):  # thirty years of it: solid to the elbows, tattooed into every crease, and wiped across the face by those hands
+        black = fbm(Q * 26 + 5, 4)
+        if head: soot = step(.02, .60, black + .55 * step(-.03, -.10, up) + .45 * fold + .30 * step(.03, .07, X) - .22); c = mix(c, c * rgb(.30, .28, .27), soot * .72); c = mix(c, rgb(.035, .032, .030), step(.25, .9, soot) * step(.1, .5, fbm(Q * 110, 3)) * .5)
+        else:
+            solid = np.zeros_like(g)
+            for a, b in look['arms']: k_ = ((P - a) @ (b - a)) / ((b - a) @ (b - a)); solid = np.maximum(solid, step(-.35, .12, k_ + .22 * black) * (np.linalg.norm(P - a - np.clip(k_, 0, 1.9)[..., None] * (b - a), axis=-1) < .16))
+            c = mix(c, rgb(.042, .038, .036) * (1 + .5 * fbm(Q * 200, 3) + 2.2 * np.clip(pores, 0, .3))[..., None] + c * .09, solid * (.90 + .1 * black))
     mot = fbm(Q * 130, 3); c = c * (1 + .10 * mot[..., None]) * (1 + 1.3 * lines[..., None])
     fine = np.abs(noise(Q * np.array([520, 300, 520]) + warp * 8)) * (.00005 if well else .00009) + np.abs(noise(Q * np.array([300, 560, 300]) + 40 + warp * 8)) * .00009
     h = pores * (.0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * .00030 + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
