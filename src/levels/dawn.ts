@@ -11,8 +11,8 @@ async function story(s: Stage) {
 
   // 1. On your back on the kitchen floor. She got you this far.
   if (!again) {
-    you.pos.set(9.35, 0, 3.6); you.yaw = 14; you.pitch = 31; you.rise = -1.36; you.held = true; you.health = 60; kid.place(10.2, 3.8); kid.yaw = 190; kid.act('Sit_Floor'); let black = 1; void s.each(() => { s.game.view.feel.fade = black; return black <= 0; }); void s.wait(1.5).then(() => s.each((dt) => (black -= dt / 2.6) <= 0)); await s.wait(1.6);
-    await line('N24', 'Dad? Dad, say something. Say something.', kid.mouth, { follow: true, volume: 1.2 }); await think('D49', 'You hung up on my solo.'); await line('N25', 'That was my solo. Oh my God. That was my solo.', kid.mouth, { follow: true, volume: 1.2 }); kid.stand(you.pos); await s.glide({ rise: -.6, pitch: 0 }, 1.5); await s.glide({ rise: 0, yaw: 60 }, 1.5); you.held = false; follow = true; s.goal('It’s morning. The front door is past the dining room.');
+    you.pos.set(9.35, 0, 3.6); you.yaw = 14; you.pitch = 31; you.rise = -1.36; you.held = true; you.health = 60; kid.place(10.2, 3.8); kid.yaw = 190; kid.act('Sit_Floor'); /* the closest you are to her in the whole story: the window behind you comes back off the wall onto her face */ const soft = { at: V(9.62, .95, 3.3), k: 1.7 }; you.soft = soft; let black = 1; void s.each(() => { s.game.view.feel.fade = black; return black <= 0; }); void s.wait(1.5).then(() => s.each((dt) => (black -= dt / 2.6) <= 0)); await s.wait(1.6);
+    await line('N24', 'Dad? Dad, say something. Say something.', kid.mouth, { follow: true, volume: 1.2 }); await think('D49', 'You hung up on my solo.'); await line('N25', 'That was my solo. Oh my God. That was my solo.', kid.mouth, { follow: true, volume: 1.2 }); kid.stand(you.pos); void s.each((dt) => { soft.k -= dt * .6; if (soft.k <= 0) you.soft = null; return soft.k <= 0; }); await s.glide({ rise: -.6, pitch: 0 }, 1.5); await s.glide({ rise: 0, yaw: 60 }, 1.5); you.held = false; follow = true; s.goal('It’s morning. The front door is past the dining room.');
   } else { you.pos.set(10.6, 0, 4.4); you.yaw = 90; kid.place(10.2, 3.7); follow = true; await s.wait(.5); }
 
   // 2. Everybody's here.
