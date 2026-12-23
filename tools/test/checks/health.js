@@ -1,0 +1,7 @@
+// Health on screen: where a blow came from, what would help, and H while loading or pumping. --place=room
+const g=game,h=g.hunter,ok=(c,w)=>{if(!c)throw new Error(w);log('ok',w)}; await begin(); window.blind=true; g.enemies.slice().forEach(e=>g.remove(e)); await step(.3); const U=()=>window.ui.tick(1/60), q=(s)=>document.querySelector(s);
+const p=h.pos,turn={front:0,left:-90,right:90,behind:-180}; for(const [yaw,side] of [[0,'front'],[90,'left'],[-90,'right'],[180,'behind']]){ h.health=100; h.yaw=yaw; h.wounds=0;U(); h.struck(5,p.clone().add({x:3,y:1,z:0})); U(); ok(q('.blow').style.transform===`rotate(${turn[side]}deg)`,'a blow from the '+side+' is marked there'); }
+h.health=100;U();ok(q('.slot').hidden,'no slot with nothing to use'); h.health=50; await g.treat(); ok(!g.treating,'nothing to treat it with');
+h.bag.add('bandage',2); h.tube=1; h.reserve=10; h.reload(); await step(.8); ok(h.state==='reloading','loading '+h.tube); g.input.onHeal(); await step(2.6); ok(g.treating==='bandage','H while loading: treats after this shell, '+h.tube); U(); ok(q('.slot.doing'),'slot shows it'); await step(4.2); ok(h.health>80&&!g.treating,'healed '+h.health); U(); ok(q('.vital').getAttribute('aria-valuenow')==h.health.toFixed(0),'meter');
+h.fire(g); await step(.1); h.health=40; g.input.onHeal(); await step(1.6); ok(g.treating,'H while pumping is kept'); h.fire(g); await step(.1); ok(!g.treating&&h.bag.count('bandage')===1,'shooting ends it');
+g.save(null); log('health ok');
