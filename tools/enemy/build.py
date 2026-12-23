@@ -51,7 +51,7 @@ def paint(sheet, P, N, mask, per, look, marks):
     # old blood that ran down, black where it dried
     B = marks['blood'] + .55 * fbm(Q * np.array([46, 9, 46]) + warp, 4) + .25 * fbm(Q * 90, 2); blood = step(.42, .62, B); wet = step(.75, 1.05, B); c = mix(c, mix(rgb(.075, .018, .012), rgb(.12, .010, .007), wet), blood * .93)
     c = c * marks.get('shade', np.ones_like(g))[..., None]
-    dirt = step(.0, .55, fbm(Q * 11 + 200, 5) + marks['dirt']); c = mix(c, c * rgb(.36, .30, .22), dirt * .85); c = mix(c, rgb(.012, .009, .008), marks['black'])
+    dirt = step(.0, .55, fbm(Q * 11 + 200, 5) + marks['dirt']); c = mix(c, c * rgb(.36, .30, .22), dirt * .85); c = mix(c, rgb(.012, .009, .008) * (.35 if look.get('hair') else 1), marks['black'])
     h = pores * .0034 + wrinkle * .012 + blur(vein.astype(np.float32), 2) * .00016 * (1 - sore) + fbm(Q * 260, 2) * .00016 + fbm(Q * np.array([420, 300, 420]), 2) * .00007 + fbm(Q * 75 + warp * 2, 3) * .0006 + rim * .0011 - sore * .0022 - deep * .0030 + sore * (meat - .5) * .0032 + blood * .00030 + marks.get('lift', 0)
     rough = .60 + .10 * fbm(Q * 60, 2) - .10 * step(.2, .9, -mid) ; rough = mix(rough, .33 + .15 * meat, sore); rough = mix(rough, mix(.62, .26, wet), blood); rough = mix(mix(rough, .92, dirt * .8), 1., marks['black']); cav = np.clip(1 + (blur(h, 3) - blur(h, 12)) * 260, .45, 1)
     return c, h, np.clip(rough, .2, 1), cav
@@ -131,9 +131,9 @@ def body(who, out):
         t, t2 = triangles(d['fv'], d['fu']); no = normals(d['co'], t); tex = sorted(x for x in os.listdir(f) if x.endswith('.png')); im = photo(f'{f}/{tex[0]}', (512, 512)); y = np.stack([*np.meshgrid(np.arange(512) / 60, np.arange(512) / 60), np.ones((512, 512))], -1); im = im * rgb(.95, .80, .52) if name == 'Teeth' else im * rgb(.35, .24, .24); im = mix(im, im * rgb(.25, .13, .09), step(-.15, .5, fbm(y * 1.7, 4)) * .85)
         put(name, g.material(name, u8(im), None, u8(np.zeros((8, 8, 3)) + [1, .38, 0])), d['co'], no, d['uv'] * [1, -1] + [0, 1], d['w'], t, t2)
     if look.get('hair'): # wet and dark, fallen forward over the face
-        import hair; shell, st = (np.concatenate([h.co, suit['co']]), np.concatenate([tri, triangles(suit['fv'], suit['fu'])[0] + len(h.co)])); st = st[(np.abs(shell[st][..., 0]) < .15).all(1)]; used = np.unique(st); back = np.full(len(shell), -1); back[used] = np.arange(len(used)); shell, st = shell[used], back[st]; co, no, uvs, t = hair.grow(shell, st, normals(shell, st), np.array(eye))
+        import hair; shell, st = (np.concatenate([fco, suit['co']]), np.concatenate([f_tri, triangles(suit['fv'], suit['fu'])[0] + len(fco)])); st = st[(np.abs(shell[st][..., 0]) < .15).all(1)]; used = np.unique(st); back = np.full(len(shell), -1); back[used] = np.arange(len(used)); shell, st = shell[used], back[st]; co, no, uvs, t = hair.grow(shell, st, normals(shell, st), np.array(eye))
         top, low = h.head_at['neck_02'][1] - .02, h.head_at['spine_05'][1] + .02; k = step(low, top, co[:, 1])[:, None]; w = np.zeros((len(co), len(names))); w[:, names.index('head')] = k[:, 0]; w[:, names.index('spine_05')] = 1 - k[:, 0]
-        tone, up, cover = hair.sheet(); c = (tone * (.45 + .55 * up))[..., None] * rgb(.020, .016, .014); put('Hair', g.material('Hair', u8(np.concatenate([c, cover[..., None]], -1)), None, u8(np.zeros((8, 8, 3)) + [1, .40, 0]), doubleSided=True, alphaMode='MASK', alphaCutoff=.4), co, no, uvs, w, t, t)
+        tone, up, cover = hair.sheet(); c = (tone * (.45 + .55 * up))[..., None] * rgb(.020, .016, .014); put('Hair', g.material('Hair', u8(np.concatenate([c, cover[..., None]], -1)), None, u8(np.zeros((8, 8, 3)) + [1, .52, 0]), doubleSided=True, alphaMode='MASK', alphaCutoff=.4), co, no, uvs, w, t, t)
     import motion; motion.add(g, h, R, par, who, look); g.save(f'{out}/{who}.glb'); print(who, 'triangles', sum(g.j['accessors'][p['indices']]['count'] // 3 for m in g.j['meshes'] for p in m['primitives']))
 
 
