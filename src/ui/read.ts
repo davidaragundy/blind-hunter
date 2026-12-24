@@ -1,5 +1,5 @@
 /** Reading a paper with him: he holds it up, and its words stand beside it, plain. They light up at the pace he reads, but nobody has to wait for him. */
-import { ITEMS } from '../game/bag'; import { PAPERS, pages } from '../game/papers'; import type { Game } from '../game/game';
+import { means } from '../settings'; import { ITEMS } from '../game/bag'; import { PAPERS, pages } from '../game/papers'; import type { Game } from '../game/game';
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 export class Reader {
   el: HTMLElement; /** His hands have it up: then the sheet itself is in the picture. */ held = false; private side = 0; private stop = 0; private n = 1;
@@ -14,5 +14,5 @@ export class Reader {
   private sheet() { void pages(this.id).then((all) => { const c = all[this.side]; c.className = c.width > c.height ? 'wide' : 'tall'; this.el.querySelector('.leaf')!.replaceChildren(c); }); }
   private turn() { if (this.n < 2) return; this.side = (this.side + 1) % this.n; if (this.held) void this.game.hands.turnPaper?.(); else this.sheet(); }
   private over = false; shut() { if (this.over) return; this.over = true; clearTimeout(this.stop); this.voice?.stop(.15); this.done(); }
-  key(e: KeyboardEvent) { if (/^(Escape|Tab|Enter|KeyI|KeyE)$/.test(e.code)) { e.preventDefault(); if (!e.repeat) this.shut(); } else if (/^(Arrow(Left|Right)|KeyR|KeyA|KeyD)$/.test(e.code) && !e.repeat) this.turn(); }
+  key(e: KeyboardEvent) { const c = means(e.code); if (/^(Escape|Tab|Enter|KeyI|KeyE)$/.test(c)) { e.preventDefault(); if (!e.repeat) this.shut(); } else if (/^(Arrow(Left|Right)|KeyR|KeyA|KeyD)$/.test(c) && !e.repeat) this.turn(); }
 }
