@@ -143,7 +143,81 @@ def randy(a):
     def hands(r, tl=0.):
         p = r.joints(); belly = p['spine_02'] + np.array([0, 0, .0]); q = Clip(b, dict(r.w), r.hips, r.t); a.hand(q, 'r', belly + np.array([-.115, -.005, .212]), [.93, .02, .10], [.05, .0, -1.], [-.85, -.6, .0], (26, 34, 20)); low = np.minimum(1, np.maximum(0, (r.hips[:, 1:2] - .115) / (y0 - .115))); a.hand(q, 'l', np.concatenate([p['upperarm_l'][:, :1] + .16, np.maximum(.05, r.hips[:, 1:2] - .14 + .10 * low), np.maximum(WALL + .10, r.hips[:, 2:3] + .10)], 1), np.stack([.45 + 0 * r.t, -.95 * low[:, 0] - .05, .85 - .5 * low[:, 0]], 1), np.stack([0 * r.t - .1, low[:, 0] * -.1 - (1 - low[:, 0]), -low[:, 0]], 1), [.7, .3, -.6], (12, 18, 12), 4); return q
     q = hands(r); start = base(T, 11, 0.); p, d = hip(start, 21, 0.); a.gun(start, p, d, Y); r2 = arc(q, start, 'r', path(t, [(0, 0.), (.10, 0.), (.62, 1.), (T, 1.)])); r2 = arc(r2, start, 'l', path(t, [(0, 0.), (.06, 0.), (.5, 1.), (T, 1.)])); [r2.w.__setitem__(k, m) for k, m in r2.w.items()]; soften(r2, ('upperarm_l', 'upperarm_r'), 2); a.out('Slide_Wall', r2, drops=.14, wall=.265, over=2.3)
-    T = 6.; c = base(T, 11, 0.); t = c.t; r = slump(c, 1. + 0 * t, 0 * t, 1. + 0 * t); br = np.sin(2 * np.pi * t * 3 / T); r.bend('spine_01', X, 1.3 * br); r.bend('spine_03', X, 2.2 * br); r.bend('head', X, -7 + 4 * wobble(t, T, 5, 1, 2) - 1.5 * br); r.bend('head', Y, 5 * wobble(t, T, 6, 1, 2)); r.bend('jaw', X, 5 + 2 * br); a.out('Slump', hands(r), wall=.265)
+    T = 6.; c = base(T, 11, 0.); t = c.t; r = slump(c, 1. + 0 * t, 0 * t, 1. + 0 * t); br = np.sin(2 * np.pi * t * 3 / T); r.bend('spine_01', X, 1.3 * br); r.bend('spine_03', X, 2.2 * br); r.bend('head', X, -7 + 4 * wobble(t, T, 5, 1, 2) - 1.5 * br); r.bend('head', Y, 5 * wobble(t, T, 6, 1, 2)); r.bend('jaw', X, 5 + 2 * br); r = hands(r); a.out('Slump', r, wall=.265, face=[round(float(x), 3) for x in (r.joints()['head'][0] + np.array([0, .03, .10]))])
+
+
+def rest_pose(a, T, y, z=0.):
+    """Everybody straight, hips at that height: for those who lie or sit on the floor."""
+    b = a.b; n = int(round(T * M.FPS)); t = np.arange(n + 1) / M.FPS; return Clip(b, {q: np.repeat(b.R[q][None], n + 1, 0) for q in b.names} | {'root': np.tile(np.eye(3), (n + 1, 1, 1))}, np.repeat([[0., y, z]], n + 1, 0), t)
+
+
+def foot(c, s, at, pole, how):
+    """A foot there, turned like that (from how it stands at rest)."""
+    c.limb(f'thigh_{s}', np.asarray(at, float) + 0 * c.hips, pole, None); [c.w.__setitem__(q, np.broadcast_to(how @ c.b.R[q], (len(c.t), 3, 3)).copy()) for q in (f'foot_{s}', f'ball_{s}')]
+
+
+def lindsey(a):
+    """Lindsey, with all of her small weight against the steel door. The door is DOOR ahead of her."""
+    one, b = a.one, a.b; DOOR = .40; T = 6.
+    def held(T, seed, lean=1.):
+        c = a.get(one, 'Idle_Loop', T, still=.4); t = c.t; sh = .5 * wobble(t, T, seed, int(6 * T), int(9 * T)); c.hips = c.hips + np.stack([-.03 + .006 * wobble(t, T, seed + 1, 1, 3), -.075 * lean + .004 * wobble(t, T, seed + 2, 1, 3), .02 + 0 * t], 1); c.bend('pelvis', X, 9 * lean); c.bend('spine_01', X, 7 * lean); c.bend('spine_03', X, 3 * lean + sh); c.bend('spine_03', Y, -22 * lean); c.bend('neck_01', Y, 22 * lean); c.bend('neck_01', X, 6 * lean); c.bend('head', Y, 34 * lean + 3 * wobble(t, T, seed + 3, 1, 2)); c.bend('head', X, 4 * lean + sh)
+        foot(c, 'l', [.10, b.at['foot_l'][1], .02], [.15, 0, 1.], turn(Y, 12)); foot(c, 'r', [-.10, b.at['foot_r'][1] + .035, -.47], [-.05, -.1, 1.], turn(Y, -14) @ turn(X, 22)); p = c.joints()
+        for s, m, x, y in (('l', 1, .23, .13), ('r', -1, -.10, .24)): a.hand(c, s, np.stack([p[f'upperarm_{s}'][:, 0] * .4 + x * .6 + (0 if m > 0 else -.02), p[f'upperarm_{s}'][:, 1] + y - .08, DOOR - .072 + 0 * t], 1), [m * -.12, .97, .0], [m * .05, -.06, 1.], [m * .75, -.75, -.1], (5, 8, 6), 5)
+        return c
+    c = held(T, 11); c.bend('jaw', X, 2 + 2 * wobble(c.t, T, 16, 1, 3)); a.out('Hold_Door', c, door=DOOR)
+    # the door jumps against her, and she throws herself back at it
+    T = 1.; c = held(T, 11); t = c.t; j = path(t, [(0, 0.), (.05, 1.), (.17, .85), (.38, -.18), (.6, 0.), (T, 0.)]); q = held(T, 11); q.hips = q.hips + j[:, None] * np.array([.01, .012, -.055]); q.bend('spine_03', X, -7 * j); q.bend('head', X, path(t, [(0, 0.), (.05, 9.), (.15, -14.), (.4, 5.), (T, 0.)])); p = q.joints(); feet = c.joints(); foot(q, 'l', feet['foot_l'], [.15, 0, 1.], turn(Y, 12)); foot(q, 'r', feet['foot_r'], [-.05, -.1, 1.], turn(Y, -14) @ turn(X, 22)); [a.hand(q, s, feet[f'hand_{s}'] + j[:, None] * np.array([0, .004, -.038]), [m * -.12, .97, .0], [m * .05, -.06, 1.], [m * .75, -.75, -.1], (5, 8, 6), 5) for s, m in (('l', 1), ('r', -1))]; a.out('Door_Shake', q, door=DOOR)
+    # she takes her hands off it, looks at them, and steps back
+    T = 3.4; c = held(T, 11); t = c.t; u = a.get(one, 'Idle_Loop', T, still=.3); u.hips = u.hips + np.array([0, -.012, -.27]); u.bend('spine_03', X, 8); u.bend('neck_01', X, 9); u.bend('head', X, 9); k = path(t, [(0, 0.), (.5, 0.), (2.1, 1.), (T, 1.)]); r = blend(c, u, k); z = lambda f0, f1, t0, t1, up: np.stack([np.interp(t, [t0, t1], [f0[0], f1[0]]), np.interp(t, [t0, t1], [f0[1], f1[1]]) + up * np.sin(np.pi * np.clip((t - t0) / (t1 - t0), 0, 1)), np.interp(t, [t0, t1], [f0[2], f1[2]])], 1); y = b.at['foot_l'][1]
+    r.limb('thigh_r', z([-.10, y + .035, -.47], [-.085, y, -.30], .9, 1.5, .03), [-.05, 0, 1.], None); r.limb('thigh_l', z([.10, y, .02], [.075, y, -.25], 1.5, 2.1, .05), [.15, 0, 1.], None); g = ease((t - .9) / .6)[:, None, None]
+    for f in ('foot_r', 'ball_r'): r.w[f] = slerp(np.repeat((turn(Y, -14) @ turn(X, 22) @ b.R[f])[None], len(t), 0), np.repeat((turn(Y, -9) @ b.R[f])[None], len(t), 0), g[:, 0])
+    for f in ('foot_l', 'ball_l'): r.w[f] = np.repeat((turn(Y, 11) @ b.R[f])[None], len(t), 0)
+    p = r.joints(); h0 = c.joints(); k2 = path(t, [(0, 0.), (.25, 0.), (1.7, 1.), (T, 1.)])[:, None]; m2 = np.sin(np.pi * k2)
+    for s, m in (('l', 1), ('r', -1)): to = p['spine_04'] + np.array([m * .085, -.055 + .02 * m, .235]); mixd = lambda u0, u1: unit(np.array(u0) * (1 - k2) + np.array(u1) * k2); a.hand(r, s, h0[f'hand_{s}'] * (1 - k2) + to * k2 + m2 * np.array([m * .02, 0, -.03]), mixd([m * -.12, .97, .0], [m * -.52, .62, .42]), mixd([m * .05, -.06, 1.], [m * -.25, .55, -.80]), [m * .75, -.85, -.1], tuple(5 + (d - 5) * k2[:, 0] for d in (26, 34, 20)), 3)
+    a.out('Step_Off', r, door=DOOR, over=2.2)
+
+
+def kayla(a):
+    """Kayla, after an hour of bad air."""
+    one, b = a.one, a.b; fy = b.at['foot_l'][1]; brk = lambda t, T, n: np.sin(2 * np.pi * n * t / T)
+    # on her left side, knees drawn up, the way she fell asleep
+    T = 6.; c = rest_pose(a, T, .115); t = c.t; c.bend('pelvis', Z, 90); br = brk(t, T, 2)
+    for q, d in (('spine_01', 12), ('spine_03', 14), ('neck_01', 14), ('head', 6)): c.bend(q, Y, d)
+    c.bend('spine_03', Y, 1.2 * br); c.bend('neck_01', Z, 9); c.bend('head', Z, 7)
+    foot(c, 'l', [-.62, .045, .28], [.1, 0, 1.], turn(Z, 82) @ turn(X, 30)); foot(c, 'r', [-.52, .10, .20], [.1, .25, 1.], turn(Z, 78) @ turn(X, 34)); p = c.joints(); a.hand(c, 'l', p['head'] + np.array([.03, 0, .20]) * 1 - np.array([0, p['head'][0, 1] - .035, 0]), [.55, -.02, -.60], [.0, 1., .1], [-.3, -.1, 1.], (22, 34, 24)); a.hand(c, 'r', np.stack([p['spine_03'][:, 0] + .03, 0 * t + .060, p['spine_03'][:, 2] + .36], 1), [.45, -.12, .80], [-.1, -1., -.1], [-.7, .5, .6], (20, 30, 18)); c.bend('jaw', X, 4 + .8 * br); a.out('Lie_Side', c)
+    # pulled backwards by the arms: her head and shoulders off the floor, her heels last. One heave each cycle.
+    T = 1.5; c = rest_pose(a, T, .13); t = c.t; h = .5 - .5 * np.cos(2 * np.pi * t / T); jolt = np.sin(2 * np.pi * t / T); c.hips = np.stack([.012 * jolt, .118 + .030 * h, -.02 * jolt], 1); c.bend('pelvis', X, -66 + 4 * h); c.bend('spine_01', X, 9); c.bend('spine_02', X, 7); c.bend('spine_03', X, 7); c.bend('spine_01', Z, 4 * jolt); c.bend('neck_01', X, -10 - 5 * h); c.bend('head', X, -15 - 7 * h); c.bend('head', Z, 14 + 5 * jolt); c.bend('head', Y, 9)
+    foot(c, 'l', np.stack([.13 + .01 * jolt, .065 + 0 * t, .82 - .02 * jolt], 1), [.25, 1., 0], turn(Y, 34) @ turn(X, -58)); foot(c, 'r', np.stack([-.07 + .01 * jolt, .065 + 0 * t, .84 - .015 * jolt], 1), [-.12, 1., 0], turn(Y, -22) @ turn(X, -64)); p = c.joints()
+    for s, m in (('l', 1), ('r', -1)): a.hand(c, s, p[f'upperarm_{s}'] + np.stack([m * .21 + .012 * jolt, -.33 + .02 * h + 0 * t, .22 + .02 * jolt], 1), [m * .15, -.62, .75], [m * -.3, -.75, -.6], [m * .9, -.1, -.4], (20, 30, 18)); 
+    c.bend('jaw', X, 9 + 2 * h); a.out('Be_Dragged', c, heave=.75)
+    # sitting where he set her down, coughing it out
+    def sat(T, seed, down=1.):
+        c = rest_pose(a, T, .115, 0.); t = c.t; c.bend('pelvis', X, -12); c.bend('spine_01', X, 13); c.bend('spine_02', X, 6); c.bend('spine_03', X, 14); c.bend('neck_01', X, 12 * down); c.bend('head', X, 10 * down + 2 * wobble(t, T, seed, 1, 2)); c.bend('head', Z, 6 + 3 * wobble(t, T, seed + 1, 1, 2)); return c
+    T = 6.; c = sat(T, 31); t = c.t; bark = lambda at, k=1.: k * path(t, [(0, 0.), (at, 0.), (at + .055, 1.), (at + .26, 0.), (T, 0.)]); hits = [(.5, .7), (.86, 1.), (1.2, .9), (1.62, .6), (3.5, .8), (3.86, 1.)]; k = sum(bark(*u) for u in hits); breath = path(t, [(0, 0.), (.4, -.5), (.5, 0.), (2.0, 0.), (2.7, -1.), (3.4, -.5), (3.5, 0.), (4.3, 0.), (5.1, -.7), (T, 0.)]); c.bend('spine_01', X, 5 * k + 3 * breath); c.bend('spine_03', X, 9 * k + 5 * breath); c.bend('head', X, 8 * k + 7 * breath); c.bend('clavicle_l', Z, 4 * k); c.bend('clavicle_r', Z, -4 * k); c.hips = c.hips + (.008 * k)[:, None] * Y
+    foot(c, 'l', [.15, fy, .43], [.12, 1., .2], turn(Y, 12)); foot(c, 'r', [-.20, .055, .62], [-.5, 1., .1], turn(Y, -34) @ turn(X, -38)); p = c.joints(); a.hand(c, 'l', np.stack([0 * t + .27, 0 * t + .045, 0 * t + .03], 1), [.35, -.10, .92], [.05, -1., .05], [.8, .4, -.5], (6, 8, 6), 5); mouth = np.einsum('nij,j->ni', c.w['head'] @ b.R['head'].T, np.array([-.055, -.025, .135])) + p['head']; lap = p['calf_r'] + np.array([.02, .05, -.10]); u = path(t, [(0, 1.), (2.0, 1.), (2.7, 0.), (3.1, 0.), (3.5, 1.), (4.4, 1.), (5.1, .35), (T, 1.)])[:, None]; w = lambda x, y: unit(np.array(x) * (1 - u) + np.array(y) * u); a.hand(c, 'r', lap * (1 - u) + mouth * u, w([.35, -.3, .85], [.62, .72, -.15]), w([.1, -1., -.3], [-.1, .2, -1.]), [-.75, -.75, .1], (34, 46, 32)); c.bend('jaw', X, 4 + 15 * k - 5 * breath); soften(c, ('upperarm_r',), 1); a.out('Sit_Cough', c, coughs=[x for x, _ in hits])
+    # half carried: her right arm over his shoulders, he is on her right
+    HIS = np.array([-.47, 1.43, .02])
+    def over(c, w=1.):
+        t = c.t; T = float(t[-1]); p = c.joints(); at = np.stack([HIS[0] + (c.hips[:, 0]) * .3, HIS[1] + .35 * (p['upperarm_r'][:, 1] - p['upperarm_r'][:, 1].mean()), HIS[2] + 0 * t + .5 * c.hips[:, 2]], 1); at[:, 1] = np.minimum(at[:, 1], p['upperarm_r'][:, 1] + .20); a.hand(c, 'r', at, [-.55, -.62, .55], [.55, -.75, .1], [-.2, .2, -1.], (24, 34, 22)); return c
+    def droop(c, T, seed): t = c.t; c.bend('pelvis', Z, 5); c.bend('spine_01', Z, 6); c.bend('spine_01', X, 6); c.bend('spine_03', X, 11 + 2 * wobble(t, T, seed, 1, 3)); c.bend('neck_01', X, 13); c.bend('neck_01', Z, 9); c.bend('head', X, 9 + 5 * wobble(t, T, seed + 1, 1, 3)); c.bend('head', Z, 8 + 5 * wobble(t, T, seed + 2, 1, 2)); return c
+    T = 6.; c = a.get(one, 'Walk_Loop', T, 3, still=1.); t = c.t; m = rest_pose(a, T, c.hips[:, 1].mean()); c = blend(m, c, .62 + 0 * t); c.hips[:, 1] -= .035; droop(c, T, 41); c.hips[:, 0] += .014 * np.sin(2 * np.pi * 3 * t / T); c.open('l').curl('l', (18, 26, 16)); ground(c); over(c); c.bend('jaw', X, 5 + 2 * wobble(t, T, 44, 1, 3)); a.walk('Walk_Weak', c)
+    T = 6.; c = a.get(one, 'Idle_Loop', T, still=.6); t = c.t; c.hips = c.hips + np.stack([-.012 + .014 * wobble(t, T, 51, 1, 2), -.045 + .008 * wobble(t, T, 52, 1, 2), 0 * t], 1); droop(c, T, 53); a.stand(c, .085, 6, .05); c.open('l').curl('l', (18, 26, 16)); over(c); c.bend('jaw', X, 5 + 2 * wobble(t, T, 54, 1, 3)); a.out('Idle_Weak', c)
+    # in his chair, not daring to move while he combs her
+    SEAT = .50; T = 8.; c = rest_pose(a, T, SEAT + .085); t = c.t; br = brk(t, T, 4); sh = .5 * wobble(t, T, 61, 60, 90); c.bend('pelvis', X, -4); c.bend('spine_01', X, 2 + .6 * br); c.bend('spine_03', X, 2 + 1.1 * br + sh); c.bend('neck_01', X, 2 + .4 * sh); c.bend('head', X, 2 + 1.5 * wobble(t, T, 62, 1, 2) + .5 * sh); c.bend('head', Y, 2 * wobble(t, T, 63, 1, 2)); reach = b.at['thigh_l'][1] - b.at['calf_l'][1]
+    foot(c, 'l', [.075, fy, reach + .03], [.05, 1., .3], turn(Y, 3)); foot(c, 'r', [-.075, fy, reach - .02], [-.05, 1., .3], turn(Y, -3)); p = c.joints(); knee = (p['calf_l'] + p['calf_r']) / 2; [a.hand(c, s, knee + np.array([m * .055, .085 + .024 * (m > 0), -.16 + .012 * m]), [m * -.72, -.12, .62], [m * -.15, -1., -.1], [m * .75, -.5, -.6], (30 + sh, 40 + sh, 26)) for s, m in (('l', 1), ('r', -1))]; c.bend('jaw', X, 1 + .8 * np.abs(sh)); a.out('Sit_Still', c, seat=SEAT)
+
+
+def arlie(a):
+    """Arlie, when he is somebody's father."""
+    one, b = a.one, a.b; HEAD = np.array([0, 1.16, .46]) # the back of her head, sitting in front of him
+    T = 7.5; c = a.get(one, 'Idle_Loop', T, still=.4); t = c.t; c.hips = c.hips + np.stack([.01 * wobble(t, T, 11, 1, 2), -.02 + 0 * t, -.03 + 0 * t], 1); a.stand(c, .12, 14, .07); c.bend('spine_01', X, 9); c.bend('spine_03', X, 15 + 1.2 * wobble(t, T, 12, 1, 3)); c.bend('neck_01', X, 12); c.bend('head', X, 9 + 2 * wobble(t, T, 13, 1, 2)); c.bend('head', Z, -9 + 3 * wobble(t, T, 14, 1, 2)); p = c.joints()
+    # three strokes: from the crown down to where her hair ends, and up again through the air
+    ph = (t / T * 3) % 1; ph[-1] = 0; go = ease(ph / .62) * (ph < .62) + (1 - ease((ph - .62) / .38)) * (ph >= .62); air = np.sin(np.pi * np.clip((ph - .62) / .38, 0, 1)) * (ph >= .62); crown, ends = HEAD + np.array([-.045, .150, -.010]), HEAD + np.array([-.055, -.215, -.155]); tip = crown + (ends - crown) * go[:, None] + np.stack([-.03 * air, .02 * air, -.075 * air - .045 * np.sin(np.pi * go) * (1 - (air > 0))], 1)
+    way = unit(np.stack([.42 + 0 * t, -.10 - .55 * go, .80 - .1 * go], 1)); palm = unit(np.stack([.55 + 0 * t, -.62 + .25 * go, -.35 + 0 * t], 1)); a.hand(c, 'r', tip - way * .135 - palm * .02, way, palm, [-.85, -.25, -.45], (36, 48, 30)); smooth = wobble(t, T, 21, 1, 3); w2 = unit(np.array([-.30, -.05, .95])); a.hand(c, 'l', HEAD + np.stack([.085 + .008 * smooth, .075 - .05 * np.roll(go, 9), -.115 + 0 * t], 1), [-.42, .20, .88], [-.72, -.62, .10], [.85, -.35, -.4], (16, 22, 14), 3); soften(c, ('upperarm_r',), 2, loop=True); c.bend('jaw', X, 3 + 1.5 * wobble(t, T, 15, 1, 3)); a.out('Comb', c, head=[0, 1.16, .46], strokes=3)
+    # down on his knees beside his boy. The boy sits against the wall in front of him: his face is there
+    FACE = np.array([-.02, .70, .60]); T = 8.; c = rest_pose(a, T, .39, -.22); t = c.t; rock = np.sin(2 * np.pi * 2 * t / T); c.hips = c.hips + np.stack([0 * t, .008 * rock, .022 * rock], 1); c.bend('pelvis', X, 10 + 1.5 * rock); c.bend('spine_01', X, 12 + 2 * rock); c.bend('spine_03', X, 16 + 1.5 * rock); c.bend('neck_01', X, 10); c.bend('head', X, 4 + 3 * wobble(t, T, 31, 1, 2)); c.bend('head', Z, 12 + 4 * wobble(t, T, 32, 1, 2))
+    for s, m in (('l', 1), ('r', -1)): foot(c, s, [m * .10, .074, -.34], [m * .16, -.55, 1.], turn(Y, m * -6.) @ turn(X, 158.))
+    pat = .5 - .5 * np.cos(2 * np.pi * 2 * t / T); a.hand(c, 'r', FACE + np.stack([-.105 + 0 * t, -.105 - .03 * pat, -.045 - .012 * pat], 1), [.32, .72, .62], [.90, -.10, -.10], [-.8, -.65, -.1], (14, 20, 12), 3); a.hand(c, 'l', FACE + np.stack([.12 + 0 * t, -.30 + .008 * rock, -.115 + 0 * t], 1), [-.42, .15, .90], [-.35, -.35, .87], [.8, -.6, -.2], (12, 18, 11), 4); c.bend('jaw', X, 5 + 3 * wobble(t, T, 33, 1, 4)); a.out('Kneel_Son', c, face=[-.02, .70, .60])
 
 
 def ax(c, s):
@@ -164,7 +238,7 @@ def mix(to, was, top, k):
     return Clip(B, w, to.hips, to.t, to.travel)
 
 
-WHO = {'bragg': bragg, 'randy': randy}
+WHO = {'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': arlie}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); base = os.environ.get('MOTION', 'raw/motion'); import glob
     libs = [Library(glob.glob(f'{base}/**/{f}', recursive=True)[0]) for f in ('AnimationLibrary_Godot_Standard.glb', 'UAL2_Standard.glb')]
