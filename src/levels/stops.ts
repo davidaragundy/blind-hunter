@@ -51,4 +51,9 @@ export const PARTS: Part[] = [
     { id: 'fire', name: 'Put that fire out', start: { ...below, from: 'lock' }, go: async (j) => { await j.until(/^Get her out/); j.to(5.75, 6.35, 270); await j.until(/^Put that fire out/, 60); }, here: /^Put that fire out/ },
     { id: 'mad', name: 'Be mad at me', start: { ...below, from: 'mad' }, here: /^Get that lock off/ },
   ] },
+  { name: 'The deputy', stops: [
+    { id: 'barn', name: 'The barn', start: { ...inside, place: 'yard', way: 'cellar', iron: true }, here: /^Get that lock off/ },
+    { id: 'door', name: 'Send him home', start: { ...inside, way: 'barn', iron: true }, here: /^Send him home/ },
+    { id: 'siege', name: 'Keep him out', start: { ...inside, way: 'barn', from: 'in', iron: true, past: { yard: ['split'] } }, here: /^Keep him out/ },
+  ] },
 ];
