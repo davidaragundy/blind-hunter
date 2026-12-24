@@ -9,7 +9,7 @@ export type Act = {
   /** Holds on after that for as long as this is false: a pendulum kept still, a bolt held shut. */ until?: () => boolean;
   /** Called every frame while the hand holds on, 0 to 1. The thing moves itself, so the hand only has to stay on `at`. */ move: (k: number) => void;
   /** Once, when it takes hold: sounds, and taken things leave the world here. */ held?: () => void;
-  /** Where his eyes stay meanwhile, instead of on his hand. */ look?: Vector3; /** Fine work: his eyes come right up to it. */ close?: boolean;
+  /** Where his eyes stay meanwhile, instead of on his hand. */ look?: Vector3; /** Fine work: his eyes come right up to it. */ close?: boolean; /** Metres he reaches further, instead of stepping up to it. */ reach?: number;
   /** Taken things: what to show in the hand on the way back, or nothing. */ carry?: Object3D;
 };
 /** A light he carries. at: where the flame is, in the world. strength: 0 to 1, as it catches, flutters and dies. */ export type Flame = { kind: 'lighter' | 'candle'; at: Vector3; strength: number };
