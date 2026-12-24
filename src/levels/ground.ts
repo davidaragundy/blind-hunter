@@ -51,7 +51,7 @@ async function clock(s: Stage, night: Night, play: Play) {
 }
 /** Healing where a house would have it, and his keys behind the bars. */
 async function finds(s: Stage, think: Think) {
-  void s.find('bandaid', 2, V(2.35, .3, 9), undefined, 30); void s.find('bandage', 1, V(9.36, .2, .3)); const vest = s.thing('vest'); vest.off = s.marked('vest'); void s.when('vest', 'press').then(() => { s.mark('vest'); vest.off = true; s.you.bag.add('shells', 3); s.sound.play('shellIn', null, .7); s.say('Three shells in the pocket.', 2.2); }); void think;
+  void s.find('bandaid', 2, V(2.35, .3, 9), undefined, 30); void s.find('bandage', 1, V(9.36, .2, .3), undefined, 0, { behind: 'kcup0' }); const vest = s.thing('vest'); vest.off = s.marked('vest'); void s.when('vest', 'press').then(() => { s.mark('vest'); vest.off = true; s.you.bag.add('shells', 3); s.sound.play('shellIn', null, .7); s.say('Three shells in the pocket.', 2.2); }); void think;
 }
 
 /** He left his lamp burning by the rocker, on the last of the oil. It is the only light in the house you can see from the door, and it goes out the moment you have the lighter in your hand. */
