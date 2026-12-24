@@ -4,6 +4,7 @@ import fs from 'node:fs'; import zlib from 'node:zlib'; import sharp from 'sharp
 const R = 'raw/objaverse', O = 'public/assets/props', HF = 'https://huggingface.co/datasets/allenai/objaverse/resolve/main/'; const { hypot, min, max, cos, sin, PI, abs } = Math;
 /** keep, drop: pieces by their names. tall: its height in metres, or long: its longest side. slim: how wide it stays for that height. turn: degrees about its upright. whole: pieces smaller than so many triangles are crumbs of the scan. cut: takes away what is lower than this share of the height. to: how many triangles may stay, err: how far they may stray, as a share of its size. size: of its pictures. tint, rough, metal: changes to what it is made of. square: straightens it by so many degrees before anything else. crop: keeps only what lies between two corners, as shares of its box. fill: made to measure, [width, height, depth]. only, gone: keeps, or takes away, the triangles between two corners, in the model's own measures. scale: so many metres to one of its own, or so many each way. hole: cuts a window into the flat side of a piece that looks along x. hang: how far sleeves swing down, and between which shares of its half width they bend. press: flattens what lies behind z. clear: the material that is glass. wipe: covers a maker's mark on the picture. pic: built into the places (see piece), so only its picture is written, as a surface. skin: wears one of the game's own scanned surfaces instead of its picture, which on something as big as a tree is only a blur up close; rep: how many metres of it one repeat covers. */
 /** The first cupboard door of the kitchen counter, and its handle: the one that opens. In the model's own measures. */ const COUNTER_DOOR = [[1, -1.2, 1.5], [1.2, .5, 3.2]], COUNTER_GRIP = [[1, -.2, 1.7], [1.2, .2, 1.9]];
+/** The leaf of the front door, without its frame. */ const FRONT_LEAF = [[-.79, .045, -.1], [.67, 2.46, .12]];
 export const MODELS = {
   // ground floor
   piano_old: { id: 'fe58e81e5fa940319e79796e23053182', drop: /Stool/, fill: [1.56, 1.3, .57], to: 2700, tint: [.62, .56, .52] },
@@ -37,15 +38,34 @@ export const MODELS = {
   tree_bare_b: { id: 'c25e5fc2bfa54d24a165a8a207c0a6d7', tall: 16, slim: .62, whole: 5000, cut: .012, to: 3200, err: .05, skin: 'bark_brown_02@.46,.42,.38', rep: 1.1 },
   tree_bare_c: { id: '9bdd36641ef541adb51f0d01ddb07b2c', pick: 3, tall: 14, slim: .75, cut: .24, to: 8000, err: .02, skin: 'bark_brown_02@.52,.47,.42', rep: 1.1 },
   // the house from outside
-  door_front: { id: 'b5c7fdf823084e40bb801583013a570d', fill: [1.42, 2.5, .2], to: 1700, tint: [.62, .62, .58] },
+  door_front: { id: 'b5c7fdf823084e40bb801583013a570d', gone: [FRONT_LEAF], scale: [.6995, .696, .571], to: 1000, tint: [.62, .62, .58] },
+  door_front_leaf: { id: 'b5c7fdf823084e40bb801583013a570d', only: [FRONT_LEAF], scale: [.6995, .696, .571], to: 1200, tint: [.62, .62, .58] },
   door_old: { pic: true, id: 'baa6fe66656340ae9b64693a34b8bef5', square: 91, fill: [.87, 2.05, .045], to: 3000 },
-  window_sash: { id: '99bff051298f4c75a6fada3dd67d28db', drop: /_3$/, fill: [1.24, 1.66, .13], to: 2400, err: .004, flags: ['Permissive'], size: 512, tint: [.62, .66, .66] },
+  window_sash: { id: '99bff051298f4c75a6fada3dd67d28db', drop: /_3$/, fill: [1.24, 1.66, .13], to: 2400, err: .004, flags: ['Permissive'], size: 512, tint: [.66, 1.0, 1.5] },
   shutters: { pic: true, id: '8b0d64d6a2e84f838efb31a0497f381c', square: -54, crop: [[.37, .125, 0], [.86, .765, 1]], fill: [1.1, 1.2, .07], to: 3000, err: .02, flags: ['Permissive'], tint: [.42, .46, .44] },
   cellar_doors: { id: '8e16d19447644cd6b68eccd47e71ab62', crop: [[.345, .02, .2], [.655, .72, .72]], fill: [1.75, 0, 0], to: 5000 },
   fence_old: { pic: true, id: '9549f0ae4f68433f97dec42db7e40d36', long: 5.9, to: 700, err: .03, flags: ['Permissive'], tint: [.5, .47, .43] },
   cross_wood: { id: 'fa776e8084774971b043bcb28ca4cc38', tall: 1.05, to: 100, size: 512, tint: [1.15, 1.08, 1] },
   woodpile: { id: 'b94b159be8c8480690a2ae40c8bd3a4a', long: 1.45, to: 5000, err: .03, turn: 90, tint: [.8, .76, .7] },
   stump_axe: { id: 'bee3645990e14378acaad55971296629', tall: .95, to: 1100, size: 512 },
+  // the yard and the barn
+  wreck_ford: { id: '05ba9b63a093462885c1f034b3eff42a', long: 5.2, whole: 60, to: 20000, err: .006, flags: ['Permissive'], size: 1024, tint: [.62, .6, .56] },
+  wreck_muscle: { id: 'be98a36d8a904099ac8feda62d9295da', keep: /^10k/, long: 5.0, to: 10000, size: 1024, tint: [.72, .68, .64] },
+  wreck_wagon: { id: '3f82b08b0303417f9c6903f4319d8e3a', long: 5.4, to: 11000, err: .01, size: 1024, tint: [.6, .57, .52] },
+  wreck_truck: { id: 'b811ddeee5db4508b3815c64a9d6ab7e', long: 4.6, to: 8000, err: .02, flags: ['Permissive'], size: 1024, tint: [.8, .74, .68] },
+  cruiser: { id: '219e25d6174745ae8d9c37f53aafea03', long: 5.38, clear: /glass/, to: 16000, err: .01, flags: ['Permissive'], size: 1024 },
+  engine_rusty: { id: 'c9130ed48cee420186e06b83c4c880af', long: .78, to: 3400, size: 1024 },
+  tyres: { id: '3ac31ac8a2cf4b7187b4d1b95d2aeea0', long: 1.15, to: 3000, size: 1024 },
+  oil_drums: { id: 'f98003d19cd247f8aa4daad50c28512a', long: 1.55, to: 2400, size: 512, tint: [.8, .76, .7] },
+  work_light: { id: '278dd26f90d544a8941d347bef0ebf40', tall: .34, to: 3000, size: 512 },
+  bolt_cutters: { id: 'a2c0bc1560eb491d80dce3d4818e4d58', long: .76, to: 2000, size: 512, tint: [.62, .55, .5] },
+  lug_wrench: { id: '1deceb5c03d14a2e902d5ff618cc91a6', tall: .52, to: 1000, size: 512 },
+  workbench: { id: '9fbc30ba31a546fe9370e6de2dcc0707', drop: /Light_Fixture/, long: 2.13, to: 9000, size: 1024 },
+  pitchfork: { id: '24e08392fa484f9b8de902982eded814', tall: 1.5, to: 900, size: 512, tint: [.75, .7, .64] },
+  milk_can: { id: '12395e6ea77c4f519e0bd37bb086f86f', tall: .62, to: 1600, size: 512, tint: [.7, .66, .6] },
+  gravestone: { id: '10bb3de5ae9c49df850c0c6fdd3a731c', tall: .92, to: 1800, err: .02, flags: ['Permissive'], size: 1024, tint: [.7, .68, .64] },
+  daisies: { id: 'c914e2eb8bab46e0b60b891aa4b125fe', long: .34, to: 2000, err: .02, flags: ['Permissive'], size: 512, tint: [.8, .78, .7] },
+  lattice: { id: '2b448f42a86f4bd28915c777c06abcb9', keep: /Plane.025/, fill: [1.62, .62, .035], to: 3600, size: 512, tint: [.5, .6, .78] },
   mailbox: { id: '132c790ac74c42a0bb1a5fc7e3d43d7e', tall: 1.32, to: 2100, size: 1024, tint: [1, 1, 1], metal: .25, rough: .55 },
 };
 export async function fetchModel(id) { const f = `${R}/${id}.glb`; if (fs.existsSync(f)) return f; fs.mkdirSync(R, { recursive: true }); const list = `${R}/object-paths.json`; if (!fs.existsSync(list)) fs.writeFileSync(list, zlib.gunzipSync(Buffer.from(await (await fetch(HF + 'object-paths.json.gz')).arrayBuffer()))); fs.writeFileSync(f, Buffer.from(await (await fetch(HF + JSON.parse(fs.readFileSync(list))[id])).arrayBuffer())); return f; }
