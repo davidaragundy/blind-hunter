@@ -4,7 +4,7 @@ export type ThingAt = {
   id: string; /** turn: doors, lids, casement windows. slide: drawers, sash windows, bolts. take: goes into the bag. glass: breaks. press: a switch, a bell. */ kind: 'turn' | 'slide' | 'take' | 'glass' | 'press';
   /** Pieces of the shell by name, or props by id, that move together. */ parts: string[]; /** The hinge, or anywhere on the line it slides along. */ at?: number[]; axis?: number[]; /** Degrees for turn, metres for slide. */ open?: number; /** Already open this much when you arrive, 0 to 1. */ ajar?: number;
   /** p: where the hand goes, dir: the way it reaches, up: the back of the hand. */ grip?: { kind: Grip; p: number[]; dir: number[]; up?: number[]; /** The same handle on the other side, this many metres back along dir. */ both?: number }; /** Turns first, by itself: a knob or lever. */ knob?: { part: string; at: number[]; axis: number[]; turn: number };
-  /** What the button says. Doors say Open and Close by themselves. */ label?: string; seconds?: number; /** Cannot be shut again. */ once?: boolean; /** key: an item that opens it. pick: can be picked. says: what he thinks when it will not open. */ lock?: { key?: string; pick?: boolean; says?: string };
+  /** What the button says. Doors say Open and Close by themselves. */ label?: string; seconds?: number; /** Cannot be shut again. */ once?: boolean; /** Opens for nobody: it is only furniture, though the story may move it. */ still?: boolean; /** key: an item that opens it. pick: can be picked. says: what he thinks when it will not open. */ lock?: { key?: string; pick?: boolean; says?: string };
   /** Out of reach until that other thing is open. */ behind?: string; /** Sits on that other thing and goes where it goes, like a bolt on a door. */ rides?: string; sound?: { open?: string; shut?: string; locked?: string; loud?: number }; /** Things that ride inside it and can only be taken once it is open. */ inside?: string[]; /** For take. With no parts it brings its own model, set down at `at` and turned by `turn` degrees. */ item?: { id: string; count?: number }; turn?: number; /** Bodies and sound stop here while it is shut. */ blocks?: boolean;
 };
 /** These come from the hinge, not from the hand. */ const HINGED = new Set(['doorHinge', 'doorCreak', 'cupboardOpen', 'steelOpen']);
@@ -26,7 +26,7 @@ export class Thing {
   get open() { return this.k > .5; } get at() { return this.hand.getWorldPosition(new T.Vector3()); }
   /** What you could do with it right now. */
   offer(): string | null {
-    const d = this.d; if (this.off || this.taken || this.moving || !d.grip || (this.in && !this.in.open) || (this.back && !this.back.open)) return null; if (d.kind === 'glass') return this.broken ? null : d.label ?? null; if (d.kind === 'take') return d.label ?? 'Take'; if (d.kind === 'press') return d.label ?? 'Press';
+    const d = this.d; if (d.still || this.off || this.taken || this.moving || !d.grip || (this.in && !this.in.open) || (this.back && !this.back.open)) return null; if (d.kind === 'glass') return this.broken ? null : d.label ?? null; if (d.kind === 'take') return d.label ?? 'Take'; if (d.kind === 'press') return d.label ?? 'Press';
     if (this.locked && d.lock?.key && this.bag.count(d.lock.key)) return 'Use ' + called(d.lock.key); return this.open ? (d.once ? null : 'Close') : d.label ?? 'Open';
   }
   private tell(w: Parameters<Thing['on'][0]>[0]) { for (const f of [...this.on]) f(w); } private noise(n: string | undefined, v = .8, far = 4) { if (n) { this.sound.play(n, HINGED.has(n) ? this.hinge : this.at, v); this.level.noise(this.at, far); } }
@@ -76,7 +76,7 @@ export class Thing {
 export class Things {
   all = new Map<string, Thing>(); /** What E would act on. */ best: { thing: Thing; offer: Offer } | null = null; /** One you can see from here but not reach yet: it only gets a mark. */ hint: Offer | null = null;
   constructor(list: ThingAt[], private level: Level, private sound: Sound, private bag: Bag) { for (const d of list) this.all.set(d.id, new Thing(d, level, sound, bag)); for (const t of this.all.values()) for (const id of t.d.inside ?? []) { const c = this.get(id); c.in = t; t.carry(c); } for (const t of this.all.values()) if (t.d.rides) this.get(t.d.rides).carry(t); for (const t of this.all.values()) if (t.d.behind) t.back = this.get(t.d.behind); }
-  /** One more, after the place was built. */ add(d: ThingAt) { const t = new Thing(d, this.level, this.sound, this.bag); this.all.set(d.id, t); return t; }
+  /** One more, after the place was built. */ add(d: ThingAt) { const t = new Thing(d, this.level, this.sound, this.bag); this.all.set(d.id, t); if (d.behind) t.back = this.get(d.behind); return t; }
   get(id: string) { const t = this.all.get(id); if (!t) throw new Error('no thing called ' + id); return t; }
   /** The nearest to the middle of your view, within an arm's length and a step. */
   tick(eye: T.Vector3, ahead: T.Vector3, you: T.Vector3, dt = 0) {

@@ -13,7 +13,7 @@ It prints two addresses: one for this computer, one for a phone on the same Wi-F
 
 ## Controls
 
-Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, click to shoot, R to reload, Space (or E) to use what is in front of you, Tab for the inventory, H to treat a wound. A gamepad works too. On a phone: a joystick, buttons you can move and resize in Settings, and drag anywhere else to turn.
+Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, click to shoot, R to reload, E to use what is in front of you, Space to jump, C to crouch and crawl, 1 for bare hands, 2 for the gun, F for the light, Tab for the backpack, H to treat a wound. A gamepad works too. On a phone: a joystick, buttons you can move and resize in Settings, and drag anywhere else to turn.
 
 ## Where things are
 
@@ -27,6 +27,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/levels/` | one script per place. `node tools/levels/room.mjs` writes `public/assets/room.glb` and `room.json` |
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
+| `src/levels/stops.ts` | every point of the story you can start from. Open the game with `?test` (`?test=off` hides it) and pick one; `src/game/jump.ts` gets there by running the real story fast. Change a step or a goal of the story, and change its stop too, then run `node tools/test/play.mjs <out> tools/test/checks/stops.js --place=yard` |
 | `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
 | `tools/revolver.py`, `tools/revolver.mjs` | the old .38, modelled and worn by script (`pip install bpy`): `revolver.py raw/revolver 1024`, then `revolver.mjs` packs it. Its parts move by name in `src/game/revolver.ts` |
 | `tools/gun.mjs`, `tools/arms.py` | gun and arms. `gun.mjs rig` writes the bones, `arms.py raw/arms` fits a MakeHuman body to them and paints skin and shirt (`-m` for shapes only, `MAKEHUMAN` is its data folder), `gun.mjs` packs both. `tools/fx.py` draws smoke and fire |
