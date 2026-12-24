@@ -58,6 +58,7 @@ export const PARTS: Part[] = [
     { id: 'barn', name: 'The barn', start: { ...inside, place: 'yard', way: 'cellar', iron: true }, here: /^Get that lock off/ },
     { id: 'door', name: 'Send him home', start: { ...inside, way: 'barn', iron: true }, here: /^Send him home/ },
     { id: 'siege', name: 'Keep him out', start: { ...inside, way: 'barn', from: 'in', iron: true, past: { yard: ['split'] } }, here: /^Keep him out/ },
+    { id: 'radio', name: 'His keys, and the radio', start: { ...inside, way: 'barn', from: 'down', iron: true, past: { yard: ['split'], ground: ['wall1'] }, bag: [...inside.bag, ['ringkeys', 1]] }, here: /^Get that lock off/ },
   ] },
   { name: 'The cellar again', stops: [
     { id: 'lock', name: 'Randy’s keys', start: his, here: /^Get that lock off/ },
@@ -70,5 +71,6 @@ export const PARTS: Part[] = [
     { id: 'air', name: 'Which one is he now', start: { ...last, from: 'air' }, here: /^Get her out of this house/ },
     { id: 'comb', name: 'The comb', start: { ...last, from: 'comb' }, here: /^Get her back/ },
     { id: 'threshold', name: 'The doorstep', start: { ...last, place: 'sundays', way: 'home', from: '' }, here: /^Take her home/ },
+    { id: 'drive', name: 'The deputy’s car', start: { ...last, place: 'sundays', way: 'home', from: 'car' }, here: /^Take her home/ },
   ] },
 ];
