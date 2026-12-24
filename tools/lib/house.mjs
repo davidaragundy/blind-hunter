@@ -10,9 +10,9 @@ export class House {
   /** A hole in a wall: the wall stands at c, east-west walls have axis y. From a to b along it, z0 to z1. */
   hole(o) { const h = { z0: 0, z1: 2.05, ...o }; this.open.push(h); return h; }
   /** wall: one scan, or one for each side n e s w. dado: [height, scan] for wood below the paper. */
-  async room(name, [x0, y0, x1, y1], { wall, floor, ceil, dado, skirt = true, crown = true, floorTurn = false, walk = true, res = .11, trim = this.trim, H = this.H, well } = {}) {
-    const k = this.k, T = this.T, g = .03; if (walk) this.walk.push([x0, y0, x1, y1]); this.walk.at(-1).room = name; const X = x1 - x0, Y = y1 - y0;
-    if (floor) await (floorTurn ? k.slab(name + 'Floor', floor, [x0 - g, y0 - g, 0], s, e, up, Y + 2 * g, X + 2 * g, .004, { res: .09, off: [rnd(), rnd()] }) : k.slab(name + 'Floor', floor, [x0 - g, y0 - g, 0], e, s, up, X + 2 * g, Y + 2 * g, .004, { res: .09, off: [rnd(), rnd()] }));
+  async room(name, [x0, y0, x1, y1], { wall, floor, ceil, dado, skirt = true, crown = true, floorTurn = false, walk = true, res = .11, trim = this.trim, H = this.H, well, pit } = {}) {
+    const k = this.k, T = this.T, g = .03; if (walk) this.walk.push([x0, y0, x1, y1]); this.walk.at(-1).room = name; const X = x1 - x0, Y = y1 - y0, F = pit && { holes: [[pit[0] - x0 + g, pit[2] - x0 + g, pit[1] - y0 + g, pit[3] - y0 + g]] };
+    if (floor) await (floorTurn ? k.slab(name + 'Floor', floor, [x0 - g, y0 - g, 0], s, e, up, Y + 2 * g, X + 2 * g, .004, { res: .09, off: [rnd(), rnd()] }) : k.slab(name + 'Floor', floor, [x0 - g, y0 - g, 0], e, s, up, X + 2 * g, Y + 2 * g, .004, { res: .09, off: [rnd(), rnd()], ...F }));
     if (ceil) await k.slab(name + 'Ceiling', ceil, [x0 - g, y0 - g, H], e, s, down, X + 2 * g, Y + 2 * g, .006, { res: .13, off: [rnd(), rnd()], ...(well && { holes: [[well[0] - x0 + g, well[2] - x0 + g, well[1] - y0 + g, well[3] - y0 + g]] }) });
     const sides = { n: ['y', y0, x0, x1, s], s: ['y', y1, x0, x1, n], w: ['x', x0, y0, y1, e], e: ['x', x1, y0, y1, w] };
     for (const [d, [axis, c, a, b, N]] of Object.entries(sides)) {
