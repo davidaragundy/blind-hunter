@@ -1,7 +1,7 @@
 /** What his own body and hands sound like, beyond a step: which sound a thing makes when he picks it up, and how he moves on hands and knees. Owned by the sound designer. */
 import * as T from 'three'; import type { Sound, Voice } from '../engine/audio'; import type { Feet, Level } from './level';
 const TAKEN: Record<string, string> = { shells: 'takeShells', lastshell: 'takeShells' };
-for (const [sound, ids] of [['takeKey', 'housekeys gunkey padkey cagekey truckkeys'], ['takePaper', 'poster dellanote ruthletter bible deputybook ledger card'], ['takeCloth', 'backpack bandage bandaid wallet'], ['takePills', 'pills'], ['takeMetal', 'revolver flashlight lighter lockpick spray glasses'], ['takeGlass', 'fuse']] as const) for (const id of ids.split(' ')) TAKEN[id] = sound;
+for (const [sound, ids] of [['takeKey', 'housekeys ringkeys gunkey padkey cagekey truckkeys'], ['takePaper', 'poster dellanote ruthletter bible deputybook ledger card'], ['takeCloth', 'backpack bandage bandaid wallet'], ['takePills', 'pills'], ['takeMetal', 'revolver flashlight lighter lockpick spray glasses'], ['takeGlass', 'fuse']] as const) for (const id of ids.split(' ')) TAKEN[id] = sound;
 /** The sound of this in his fingers as it leaves where it lay. */ export const taken = (id: string) => TAKEN[id] ?? 'palm';
 /** Always there, wherever he is. */ export const FOLEY = ['crawl', 'packOff', 'packOpen', 'packShut', 'packOn', 'gunbeltOn', 'holsterOut', 'holsterIn', 'slingOn', 'slingOff', 'takeKey', 'takePills'];
 /** One hand and the knee across from it. The floor is heard under them, softly: no boot comes down. */
@@ -23,13 +23,13 @@ export class Trip {
 }
 /** Kayla on the water pipe: two knocks, heard all over the house because the pipe goes all over the house. pipes: points along it; it rings at the one nearest him, and more softly at the next. strength: 1 when she hits it hard, down to 0 when she can hardly lift her hand. Then the second one comes later and is weaker than the first. once: she only manages one. Needs 'pipeKnock'. */
 export function knock(sound: Sound, ear: T.Vector3, pipes: T.Vector3[], strength = 1, once = false) {
-  const near = [...pipes].sort((a, b) => a.distanceToSquared(ear) - b.distanceToSquared(ear)).slice(0, 2), v = .3 + 1.1 * strength, gap = .62 + .9 * (1 - strength);
+  const near = [...pipes].sort((a, b) => a.distanceToSquared(ear) - b.distanceToSquared(ear)).slice(0, 2), v = .22 + .75 * strength, gap = .62 + .9 * (1 - strength);
   for (let i = 0; i < (once ? 1 : 2); i++) near.forEach((p, k) => sound.play('pipeKnock', p, v * (k ? .4 : 1) * (i ? .65 + .3 * strength : 1), { pitch: .012, delay: i * gap + k * .012 }));
 }
 /** Randy's tractor behind the house: one engine, from one recording, so that starting, running and stopping are the same machine. While it runs he is out there; what it does when it doesn't is the story's business. Needs 'tractorStart', 'tractor' and 'tractorStop'. */
 export class Tractor {
   on = false; private run: Voice | null = null; private first: Voice | null = null;
-  constructor(private sound: Sound, private at: T.Vector3, /** Loud enough to be heard in every room. */ private volume = 5) {}
+  constructor(private sound: Sound, private at: T.Vector3, /** Loud enough to be heard in every room, and still under a razor. */ private volume = 3) {}
   /** cold: he has to crank it. Otherwise it has been running all along. */
   start(cold = true) { if (this.on) return; this.on = true; const S = this.sound; if (cold) this.first = S.play('tractorStart', this.at, this.volume, { pitch: 0 }); this.run = S.play('tractor', this.at, this.volume, { loop: true, pitch: 0, delay: cold ? S.length('tractorStart') - 1.4 : 0 }); }
   /** It coughs and dies, and then it is quiet out there. */

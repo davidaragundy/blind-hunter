@@ -43,7 +43,7 @@ export class Level {
     P.apart(); const fell = P.settle(8, (l) => mine.has(l) ? .05 : .4), r = (v: number) => +v.toFixed(4); return { fell: fell.map((l) => l.name + ' at ' + l.b.toArray().map((v) => v.toFixed(2)) + (mine.has(l) ? ' (stays fixed)' : '')), rest: P.loose.filter((l) => !fell.includes(l)).map((l) => [at.get(l.mesh)!, l.b.toArray().map(r), l.qb.toArray().map(r), l.kilos, l.sound] as const) };
   }
   /** For tools/shapes.mjs. */ shapes = write;
-  private props: T.Group[] = [];
+  props: T.Group[] = [];
   private idOf(o: T.Object3D) { for (const [k, v] of this.items) if (v === o) return k; return ''; }
   /** Everything outside the walkable rectangles is solid. Boxes, so nothing ever catches on the relief of a wall. */
   private walls() {
@@ -125,7 +125,8 @@ export class Level {
     if (n) { /* in a corner it may have been pushed behind the other wall: then only as far as he can see */ const d = q.clone().sub(eye), far = d.length(); this.caster.set(eye, d.divideScalar(far || 1)); this.caster.far = far; const h = this.caster.intersectObjects(ms, false)[0]; if (h) q.copy(eye).addScaledVector(d, Math.max(.05, h.distance - r)); }
     return { p: q, n, by: q.distanceTo(p) };
   }
-  close() { this.baked?.close(); this.root.traverse((o: any) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); for (const m of this.targets) { m.geometry = GONE; m.material = NOTHING; } this.root.removeFromParent(); this.targets = []; this.named.clear(); this.items.clear(); this.still = []; this.props = []; for (const m of this.pieces) if (m.userData.lump) m.geometry.dispose(); this.pieces = []; this.view = null; this.phys.surfaces = []; this.phys.movers = []; this.grime = null; /* a story that never got to its end still holds on to this, so it must not be heavy */ this.phys.world.free(); this.sound.route = () => []; this.sound.around = null; }
+  /** The place has been left; whatever its story still had in motion moves nothing. */ gone = false;
+  close() { this.gone = true; this.baked?.close(); this.root.traverse((o: any) => { if (o.isSkinnedMesh) o.skeleton.dispose(); }); for (const m of this.targets) { m.geometry = GONE; m.material = NOTHING; } this.root.removeFromParent(); this.targets = []; this.named.clear(); this.items.clear(); this.still = []; this.props = []; for (const m of this.pieces) if (m.userData.lump) m.geometry.dispose(); this.pieces = []; this.view = null; this.phys.surfaces = []; this.phys.movers = []; this.grime = null; /* a story that never got to its end still holds on to this, so it must not be heavy */ this.phys.world.free(); this.sound.route = () => []; this.sound.around = null; }
 }
 /** Level.keep for one point of him, without jerks: at an edge or a door frame the place jumps, and this follows it like an arm would, quick to give way and slower to come back. Ask it every frame, also when nothing is near. */
 export class Give {

@@ -1,4 +1,5 @@
-{"ArmChair_01":{"file":"ArmChair_01","min":[-0.4242,-0.0004,-0.4173],"max":[0.4242,1.0647,0.3485]},
+{"porch_front":{"file":"porch_front","min":[2.6,0,10.3],"max":[10.6,2.9,13.1]},
+"ArmChair_01":{"file":"ArmChair_01","min":[-0.4242,-0.0004,-0.4173],"max":[0.4242,1.0647,0.3485]},
 "Barrel_01":{"file":"Barrel_01","min":[-0.2815,-0.0066,-0.2815],"max":[0.2815,0.8734,0.2815]},
 "ClassicNightstand_01":{"file":"ClassicNightstand_01","min":[-0.2839,0,-0.2121],"max":[0.2839,0.7,0.2121]},
 "GothicCabinet_01_cabinet":{"file":"GothicCabinet_01","pivot":[0,0,0],"min":[-0.8596,0,-0.4573],"max":[0.8596,2.3609,0.5583]},
