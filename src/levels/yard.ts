@@ -1,8 +1,9 @@
 /** Outside the Toler house, the last of the light. He can knock, look in, look round, and get in by himself: the back door with a steel from a wiper or with his lug wrench, or the dining room window. What makes a noise brings Randy out. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { DEG, clamp, flat, turnTo, yawOf } from '../engine/maths'; import { tell, type Play } from './house'; import { wrench } from './handy';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { DEG, clamp, flat, turnTo, yawOf } from '../engine/maths'; import { tell, type Play } from './house'; import { wrench } from './handy'; import { night } from './barn';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), FRONT = V(6.6, 1.35, 10.42), WINDOW = V(13.45, 1.55, 7.6), BACK = V(6.6, 1, -.2), BOOTS = V(7.5, .15, -.5), /** The family plot, and what Randy digs in it. */ HOLE = V(-5, -.35, 15.75), TRACTOR = V(-.35, 1.1, 18);
 
 async function story(s: Stage) {
+  if (s.way === 'cellar') return night(s);
   const you = s.you, view = s.game.view, sound = s.sound, { play, line, think } = tell(s); let inside = false, /** Randy is out here, or on his way. */ out = false;
   const dark = (seconds: number) => { let k = 0; void s.each((dt) => { k = Math.min(1, k + dt / seconds); view.feel.fade = Math.max(view.feel.fade, k); }); };
   let black = 1; s.game.input.enabled = false; you.held = true; void s.each((dt) => { if (black < 1) black = Math.max(0, black - dt / 3); view.feel.fade = Math.max(view.feel.fade, black); return black <= 0; }); s.game.flames!.set(1, true);
@@ -46,7 +47,7 @@ async function story(s: Stage) {
   })();
 
   // The family plot: one grave is open when he comes, the other three are still grass. Later each Sod goes and its Hole, water and heap appear.
-  for (const [name, m] of s.level.named) if (/^Hole[2-4]/.test(name)) m.visible = false;
+  for (const [name, m] of s.level.named) if (/^Hole[2-4]/.test(name)) m.visible = false; /* and nobody has come from the sheriff yet */ { const car = s.level.items.get('Cruiser'); if (car) car.visible = false; }
 
   // The kitchen window: supper for four, and a man who walks past, close, on the inside.
   const glass = s.level.named.get('KitchenPane'); if (glass) void (async () => {
@@ -89,4 +90,4 @@ async function lantern(s: Stage, play: Play) {
   await s.wait(3); let x = .9, t = 0, stop = 0, trod = x; await s.each((dt) => { t += dt; /* bare feet up there, and old boards */ if (x > trod) { trod = x + .95; play('floorCreak', V(x, 2.72, 9.6), .6); } const wait = Math.abs(x - 6.4) < .06 && stop < 2.6; if (wait) stop += dt; else x += dt * .95; const k = .9 + .1 * Math.sin(t * 9) * Math.sin(t * 5.3); for (const m of M) { const u = (m.material as T.ShaderMaterial).uniforms, d = x + .06 * Math.sin(t * 3.4) - m.position.x; u.at.value = d; u.k.value = k * clamp((11.6 - x) / .25); m.visible = Math.abs(d) < 2.6 && x < 11.6; } return x > 12.4; }); for (const m of M) m.removeFromParent();
 }
 
-export const yard: Place = { file: 'yard.json', made: 'open', unarmed: true, carries: true, people: ['randy'], props: ['Lantern_01'], next: 'ground', sounds: ['wind', 'chime', 'gate', 'gateShut', 'knock', 'latch', 'lock', 'doorCreak', 'chains', 'woodSplit', 'clank', 'takeCloth', 'pickIn', 'pickPin', 'pickSlip', 'pickTurn', 'barnLatch', 'glass', 'gravel', 'tractor', 'tractorStop'], story };
+export const yard: Place = { file: 'yard.json', made: 'open', unarmed: true, carries: true, people: ['randy'], props: ['Lantern_01'], next: 'ground', sounds: ['wind', 'chime', 'gate', 'gateShut', 'knock', 'latch', 'lock', 'doorCreak', 'chains', 'woodSplit', 'clank', 'takeCloth', 'pickIn', 'pickPin', 'pickSlip', 'pickTurn', 'barnLatch', 'glass', 'gravel', 'tractor', 'tractorStop', 'doorShut', 'revolverCock', 'revolverEmpty', 'takeMetal', 'takeGlass', 'carComes', 'carStops', 'carDoor'], story };
