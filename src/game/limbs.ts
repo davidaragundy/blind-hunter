@@ -13,6 +13,8 @@ export const BEND: Record<string, Bend> = {
 };
 /** Round a pistol, the first finger on its trigger, and that finger pulling. */ BEND.pistol = { f: [[-5, 64, 15], [43, 78, 40], [47, 66, 41], [53, 62, 41]], t: [23, 3, 4, 11] }; BEND.squeeze = { f: [[-3, 75, 20], [44, 79, 41], [48, 67, 42], [54, 63, 42]], t: [24, 3, 5, 13] }; /** A thin steel between finger and thumb; a phone along the palm. */ BEND.tool = { f: [[32, 42, 20], [40, 52, 28], [50, 66, 36], [54, 70, 38]], t: [22, 14, 16, 4] }; BEND.phone = { f: [[-8, -4, -6], [-10, -2, -4], [-4, 8, 4], [8, 30, 20]], t: [6, -12, 4, 10] };
 /** Nothing in it and nothing to do: the fingers curl by themselves, the little one most, and the thumb lies along the first. */ BEND.rest = { f: [[4, 14, 8], [8, 20, 10], [14, 26, 12], [20, 32, 16]], t: [14, 9, 10, 19] };
+/** Round a jar. */ BEND.jar = { f: [[14, 32, 20], [15, 34, 21], [17, 35, 22], [20, 36, 22]], t: [4, -14, 12, 26] };
+/** Over somebody's mouth: cupped, the fingertips dug into the cheek. */ BEND.mouth = { f: [[4, 16, 12], [4, 17, 13], [5, 18, 14], [7, 20, 16]], t: [4, -20, 8, 16] };
 /** Closed round a bar three centimetres thick. */ BEND.bar = { f: [[46, 62, 40], [48, 64, 40], [50, 66, 42], [52, 68, 42]], t: [18, 0, 14, 40] };
 /** A sheet between the thumb and the side of the first finger. */ BEND.leaf = { f: [[34, 34, 18], [38, 40, 22], [42, 46, 26], [46, 50, 28]], t: [20, 12, 8, 4] };
 /** Something small held by a corner, the other fingers folded away. */ BEND.slip = { f: [[36, 42, 24], [58, 66, 34], [68, 74, 38], [72, 76, 38]], t: [20, 12, 8, 4] };
