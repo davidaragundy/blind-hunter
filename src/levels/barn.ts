@@ -1,6 +1,6 @@
 /** The yard again, after dark, and the barn. Everything that opens a padlock is in there. He has his hand on it when Randy cocks a gun behind him. */
 import * as T from 'three'; import { double } from '../game/irons'; import type { Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { Tractor } from '../game/foley'; import { clamp, ease, yawOf } from '../engine/maths'; import { cast, tell } from './house';
-const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), CUT = V(-5.72, 1.4, 3.36), COAT = V(-4.9, 1.45, 5.3), TRACTOR = V(-.35, 1.1, 18), GATE = V(6.6, .7, 22), PARKED = V(9.2, .7, 17.2), /** Where he stands with his face to the tools. */ BENCH = { x: -5.75, z: 4.5 }, /** And Randy, two metres behind him. */ BEHIND = { x: -6.5, z: 6.35 };
+const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), CUT = V(-5.72, 1.4, 3.36), COAT = V(-4.98, 1.45, 5.22), TRACTOR = V(-.35, 1.1, 18), GATE = V(6.6, .7, 22), PARKED = V(9.2, .7, 17.2), /** Where he stands with his face to the tools. */ BENCH = { x: -5.75, z: 4.5 }, /** And Randy, two metres behind him. */ BEHIND = { x: -6.5, z: 6.35 };
 
 /** His double-barrelled shotgun, in both his hands. aim: on you, however he walks. lower: it sinks, and he cries. fire: one barrel. */
 export async function twelve(s: Stage, e: Enemy) {
