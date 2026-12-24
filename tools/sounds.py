@@ -8,7 +8,7 @@ import json, os, re, subprocess, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); RAW = os.path.join(HERE, '../raw/freesound'); OUT = os.path.join(HERE, '../public/assets/sounds'); RATE = 48000
 SRC = json.load(open(os.path.join(HERE, 'freesound.json')))
-sys.path.insert(0, HERE); from cuts import CUTS, LOOPS, TONES
+sys.path.insert(0, HERE); from cuts import CUTS, LOOPS, TONES, BEATS
 bufs = {}
 def load(i):
     if i not in bufs:
@@ -38,12 +38,21 @@ def build(name):
         made.append(x)
     own = [loud(x) for x in made]; mid = float(np.median(own)); keep = c.get('keep', 0) # part of how much softer or harder each one was than the rest stays in
     return [save(f'{name}_{k + 1:02d}', x, c['db'] + max(-6, min(5, keep * (own[k] - mid))), c.get('br'), c.get('drive', 0)) for k, x in enumerate(made)]
+def seam(t, hp): # its end melts into what came before its start
+    m = re.fullmatch(r'(\d+)@([\d.]+)\+([\d.]+)', t); s, n, f = float(m[2]), float(m[3]), 1.5; x = lift(load(m[1])[int((s - f) * RATE):int((s + n) * RATE)], hp); q = int(f * RATE); body, head = x[q:].copy(), x[:q]; r = np.linspace(0, np.pi / 2, q); body[-q:] = body[-q:] * np.cos(r) + head * np.sin(r); return body
 def loop(name):
     c = LOOPS[name]; made = []
     for k, t in enumerate(c['takes']):
-        m = re.fullmatch(r'(\d+)@([\d.]+)\+([\d.]+)', t); s, n, f = float(m[2]), float(m[3]), 1.5; x = lift(load(m[1])[int((s - f) * RATE):int((s + n) * RATE)], c.get('hp', 60)); q = int(f * RATE); body, head = x[q:].copy(), x[:q]; r = np.linspace(0, np.pi / 2, q); body[-q:] = body[-q:] * np.cos(r) + head * np.sin(r) # its end melts into what came before its start
-        made.append(save(f'{name}_{k + 1:02d}', body, c['db'], '96k'))
+        if isinstance(t, str): x = seam(t, c.get('hp', 60))
+        else: # layers of one length: (cut, its highpass, dB on average)
+            x = 0
+            for p, hp, g in t: y = seam(p, hp); x = x + y * 10 ** (g / 20) / np.sqrt((y ** 2).mean())
+        made.append(save(f'{name}_{k + 1:02d}', x, c['db'], '96k', c.get('drive', 0)))
     return made
+def beat(name): # single ticks laid on an exact beat; what still rings at the end rings on into the beginning
+    c = BEATS[name]; n = int(c['len'] * RATE); x = np.zeros(n)
+    for p, at, g in c['parts']: y = one(p, c.get('hp', 60), c.get('out', .06)); x[(np.arange(len(y)) + int(at * RATE)) % n] += y * 10 ** ((g - loud(y)) / 20)
+    return [save(f'{name}_01', np.roll(x, int(.02 * RATE)), c['db'], '128k')]
 def tone(name):
     c = TONES[name]; t = np.arange(int(c['on'] * RATE)) / RATE; b = fade(sum(np.sin(2 * np.pi * f * t) for f in c['hz']), .006, .012); return [save(f'{name}_01', np.concatenate([np.concatenate([b, np.zeros(int(c['off'] * RATE))])] * c['n']), c['db'])]
 def save(f, x, db, br=None, drive=0):
@@ -53,9 +62,9 @@ def save(f, x, db, br=None, drive=0):
     d = dict(f=f, len=round(len(x) / RATE, 4), first=round(int(np.argmax(np.abs(x) >= pk * .05)) / RATE, 4)); print(f"{f:18} {d['len']:6.2f} s  loud {loud(x):6.1f}  peak {20 * np.log10(pk):5.1f}  +{20 * np.log10(g):.0f}"); return d
 if __name__ == '__main__':
     J = os.path.join(OUT, 'sounds.json'); L = json.load(open(J))
-    for n in sys.argv[1:] or [*CUTS, *LOOPS, *TONES]:
+    for n in sys.argv[1:] or [*CUTS, *LOOPS, *TONES, *BEATS]:
         for t in L.get(n, []):
             p = os.path.join(OUT, t['f'] + '.mp3')
             if os.path.exists(p): os.remove(p)
-        L[n] = (build if n in CUTS else tone if n in TONES else loop)(n)
+        L[n] = (build if n in CUTS else tone if n in TONES else beat if n in BEATS else loop)(n)
     open(J, 'w').write(json.dumps(L, separators=(',', ':')).replace('],', '],\n')); print(len(L), 'sounds')
