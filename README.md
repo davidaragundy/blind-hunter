@@ -28,7 +28,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/lib/` | `kit` walls with real relief and boards, `place` furniture layout, `ktx` picture compression |
 | `tools/test/play.mjs` | drives the real game in Chrome, step by step, and takes pictures |
 | `src/levels/stops.ts` | every point of the story you can start from. Open the game with `?test` (`?test=off` hides it) and pick one; `src/game/jump.ts` gets there by running the real story fast. Change a step or a goal of the story, and change its stop too, then run `node tools/test/play.mjs <out> tools/test/checks/stops.js --place=yard` |
-| `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
+| `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `moves.py` and `moves.mjs` moves added to finished people without building them again (no MakeHuman needed), `pack.mjs` writes `public/assets/people/` |
 | `tools/revolver.py`, `tools/revolver.mjs` | the .38, from the Detective Special in CREDITS.md (`pip install bpy`): takes it apart into the parts `src/game/revolver.ts` moves, then packs it |
 | `tools/backpack.mjs`, `tools/backpack.py` | Kayla's backpack, from the scan in CREDITS.md: `backpack.mjs light`, `backpack.py`, `backpack.mjs`. `src/game/backpack.ts` opens it |
 | `tools/irons.py`, `tools/irons.mjs` | the lug wrench, the bolt cutters and the razor, from the models in CREDITS.md; `src/game/irons.ts` opens and shuts the cutters, `src/game/stroke.ts` holds the swings and punches, `src/game/barber.ts` the shave, `src/game/hush.ts` the hand over Cody's mouth, `src/game/manner.ts` what they share |
@@ -68,6 +68,8 @@ A story must also work when `s.spawn` returns null: the tests play places empty.
 export MAKEHUMAN=<...>/usr/share/makehuman/data MOTION=<folder with both libraries>
 python3 tools/enemy/build.py /tmp/people        # or add names: randy ricky cody lindsey arlie dustin kayla jeremy bragg drema arm
 node tools/enemy/pack.mjs /tmp/people
+MOTION=raw/motion python3 tools/enemy/moves.py /tmp/moves   # always after pack.mjs: the moves added later, laid on the finished files
+node tools/enemy/moves.mjs /tmp/moves
 ```
 
 `people.json` tells the game when each foot lands, how fast each walk covers ground and when each blow hits, so sounds and damage follow the clips by themselves.

@@ -15,7 +15,7 @@ const KINDS: Record<Kind, Traits> = {
   dustin: { health: 150, idle: 'Idle_A', walk: 'Walk_C', run: 'Run_A', slow: .7, fast: 1.2, reach: 1.4, bite: 40, half: .55, size: 1 },
   kayla: { health: 100, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: 1.1, fast: 2.9, reach: 0, bite: 0, half: .55, size: 1, friend: true },
   jeremy: { health: 440, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 1.5, reach: 1.45, bite: 70, half: .68, size: 1 },
-  bragg: { health: 1, idle: 'Sit_Wall', walk: '', run: '', slow: 0, fast: 0, reach: 0, bite: 0, half: .05, size: 1, friend: true, still: true },
+  bragg: { health: 100, idle: 'Idle_A', walk: 'Walk_B', run: 'Walk_B', slow: 1.0, fast: 1.3, reach: 0, bite: 0, half: .55, size: 1, friend: true },
   drema: { health: 1, idle: 'Lie', walk: '', run: '', slow: 0, fast: 0, reach: 0, bite: 0, half: .02, size: 1, friend: true, still: true },
 };
 /** What people.json says of each clip: when the feet land and which, how fast the ground goes by, and when a blow arrives. */
@@ -34,7 +34,7 @@ export class Enemy {
   constructor(g: GLTF, private level: Level, private sound: Sound, at: number[], yaw: number, public kind: Kind, public facts: Facts) {
     this.K = KINDS[kind]; this.feet = FEET[kind]; this.health = this.K.health; this.root.rotation.order = 'YXZ'; this.root.scale.setScalar(this.K.size);
     const { steps, lunge } = movesOf(g); this.lunge = lunge;
-    const m = clone(g.scene); m.traverse((o: any) => { if (o.isBone) this.bones.set(o.name, o); if (o.isSkinnedMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.skinned.push(o); } }); for (const p of this.skinned) for (const k of [p.material].flat()) if (k.name === 'Head' || k.name === 'Male_Body') softSkin(k); this.look = new Face(this.skinned); this.root.add(m); this.anim = new Player(m, steps); this.gait = new Gait(this.bones, this.K.size, kind === 'crawler'); this.root.position.set(at[0], 0, at[1]); this.yaw = yaw; level.root.add(this.root);
+    const m = clone(g.scene); m.traverse((o: any) => { if (o.isBone) this.bones.set(o.name, o); if (kind === 'bragg' && /^(Plate|Bread)/.test(o.name)) o.visible = false; /* he was dead over his supper once */ if (o.isSkinnedMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.skinned.push(o); } }); for (const p of this.skinned) for (const k of [p.material].flat()) if (k.name === 'Head' || k.name === 'Male_Body') softSkin(k); this.look = new Face(this.skinned); this.root.add(m); this.anim = new Player(m, steps); this.gait = new Gait(this.bones, this.K.size, kind === 'crawler'); this.root.position.set(at[0], 0, at[1]); this.yaw = yaw; level.root.add(this.root);
     const W = level.phys.world; this.solid(); this.legs = W.createCharacterController(.015); 
     if (kind === 'pa') this.tremor = new Tremor(this.bones); this.enter('idle'); this.anim.update(Math.random()); this.face();
   }
@@ -66,7 +66,7 @@ export class Enemy {
   /** Arlie's hands shake all day long. */ tremor: Tremor | null = null; /** Something exact that his hands do, on top of everything else. */ craft: { tick(dt: number): void } | null = null; /** What hangs round his neck. */ cord: { tick(dt: number): void } | null = null; /** His bones as he was built. */ get skeleton() { return this.skinned[0].skeleton; }
   tick(dt: number, game: Game) { this.live(dt, game); if (this.K.still) return; if (this.doll || !this.alive) { this.cord?.tick(dt); return; } if (this.craft) { this.root.updateMatrixWorld(true); this.craft.tick(dt); } this.tremor?.tick(dt); this.cord?.tick(dt); }
   private live(dt: number, game: Game) {
-    if (this.K.still) { this.pos.y = this.floor + (this.kind === 'bragg' ? .035 : .015); this.face(); return; }
+    if (this.K.still) { this.pos.y = this.floor + .015; this.face(); return; }
     this.express(dt); this.t += dt; this.hurt += dt; this.since += dt; if (this.doll) { this.doll.pose(); this.land(); this.carry(dt); this.hang(dt); if (this.kind !== 'pa' || this.t < this.downFor) return; this.getUp(); }
     if (this.facing) { this.loom(dt); return; } if (this.seat) { if (this.state === 'led') { this.seated(dt); return; } this.seat = null; }
     const you = game.hunter, d = you.health > 0 ? flat(you.pos, this.pos) : 1e9, run = this.state === 'hunt' || this.state === 'retreat', K = this.K; let v = new T.Vector3(), aim = this.yaw, turn = 220; const toYou = () => yawOf({ x: you.pos.x - this.pos.x, z: you.pos.z - this.pos.z }); this.bone('head').getWorldPosition(this.mouth);

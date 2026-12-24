@@ -34,7 +34,7 @@ async function meet(s: Stage, H: Home) {
 /** Six pulls, and every one of them can be heard in the yard. */
 async function bolt(s: Stage, H: Home, from: number) {
   const { play, line, think, folk } = H, you = s.you, rod = s.level.named.get('RustBolt')!, x0 = rod.position.x, h = s.game.hands, slide = (k: number) => { rod.position.x = x0 + k * .03; rod.updateMatrixWorld(true); }, at = new T.Object3D(); at.position.copy(BOLT); slide(from); if (!from) s.goal('Get her out', 'It’s only a bolt.');
-  const pull = async (i: number) => { await h.bolt!(at, (k) => { slide(i + k); at.position.setX(BOLT.x + (i + k) * .03); }, i / 5); s.level.noise(BOLT, 24); slide(i + 1); };
+  const pull = async (i: number) => { await h.bolt!(at, (k) => { slide(i + k); at.position.setX(BOLT.x + (i + k) * .03); }, i / 5, V(5.44, FLOOR, 5.86)); s.level.noise(BOLT, 24); slide(i + 1); };
   for (let i = from; i < 5; i++) { await s.use(BOLT, i ? 'Pull' : 'Pull the bolt', 1.5); await pull(i); s.found(); if (i === 2) void think('D113', 'It’s moving. It’s moving! One more, Bug. One more!'); if (i === 1) H.her.look.only('wide', .4); }
   // The tractor has stopped.
   H.engine(false); s.checkpoint('bolt'); s.talk = 0; H.knocks.k = 0; await s.wait(1.6); await line('N49', 'Dad? What is it? Why’d you stop?', HATCH, { volume: 1 }); void think('D114', 'Listen to me. Not a sound. I’m right here. I’m not leaving you. I’m right here. Not a sound.'); s.goal('Don’t let him find you', 'One more pull, and he hears it.'); let hid = false, seen = false;
