@@ -9,7 +9,7 @@ let seed = 7; export const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t =
 export const gauss = (s) => s * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.28318 * rnd());
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
 const scan = (n) => n.split('@')[0].replace(/^fade\|[\d.,]+\|/, ''), maps = {};
-async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain' || n === 'glow' || /^(text|image|cut|haze|pic)\|/.test(n)) return () => 0;
+async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain' || n === 'glow' || n === 'water' || /^(text|image|cut|haze|far|pic)\|/.test(n)) return () => 0;
   if (maps[n]) return maps[n]; const { data, info } = await sharp(`tools/relief/${n}.png`).resize(1024, 1024).greyscale().raw().toBuffer({ resolveWithObject: true });
   const s = Uint8Array.from(data).sort(), mid = s[s.length >> 1]; return (maps[n] = (u, v) => { const w = info.width, x = (u - Math.floor(u)) * w, y = (v - Math.floor(v)) * w, i = x | 0, j = y | 0, f = x - i, g = y - j, at = (a, b) => (data[(b % w) * w * info.channels + (a % w) * info.channels] - mid) / 255; return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; });
 }
