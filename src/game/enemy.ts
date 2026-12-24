@@ -106,7 +106,7 @@ export class Enemy {
     const g = this.glare, w = !calm ? 0 : g < .2 ? ease(g / .2) : g < 1.05 ? 1 : 1 - ease((g - 1.05) / .5); this.dazzled = this.sun ? chase(this.dazzled, 1, 6, dt) : calm ? w : chase(this.dazzled, 0, 14, dt); if (this.dazzled > .004) shield(this.bone, this.sun ?? you.eye, this.dazzled, this.K.size, this.kind !== 'crawler');
   }
   /** No further round than a neck goes. */ private easy(to: T.Vector3) { const y = clamp(turnTo(this.yaw, yawOf(to)), -65, 65), v = heading(this.yaw + y).multiplyScalar(Math.hypot(to.x, to.z)); v.y = to.y; return v; }
-  private sees(eye: T.Vector3) { return this.level.phys.clear(this.pos.clone().setY(Math.max(.5, this.mouth.y)), eye.clone()); }
+  sees(eye: T.Vector3) { return this.level.phys.clear(this.pos.clone().setY(Math.max(.5, this.mouth.y)), eye.clone()); }
   /** On its hands: a slap of a palm for every length it drags itself, and the whole body off the floor when it jumps. */
   private crawl(real: number, dt: number) { const top = this.anim.top!, jump = this.state === 'leap'; if (/Crawl/.test(top.clip.name)) top.rate = this.state === 'windup' ? .05 : clamp(real / this.facts[top.clip.name].speed!, .1, jump ? 6 : 3.6); this.trod += real * dt; const len = jump ? .7 : real > 1.1 ? .46 : .38; if (this.trod > len) { this.trod = 0; this.hand ^= 1; this.sound.play('palm', this.bone(this.hand ? 'hand_l' : 'hand_r').getWorldPosition(new T.Vector3()).setY(.03), real > 1.1 ? .95 : .7); } const near = jump ? clamp(1 - (this.reachLeft - .8) / 1.6) : 0; this.hop = chase(this.hop, near * .55, jump ? 12 : 9, dt); this.root.rotation.x = chase(this.root.rotation.x, -near * .75, jump ? 12 : 9, dt); }
   /** Shins flat on the floor behind him, back bent, one knee forward and then the other. */

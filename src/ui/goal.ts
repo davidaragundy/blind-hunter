@@ -11,7 +11,7 @@ export class Goal {
   }
   /** Puts it up, or, if it is up already, says more. */ ask() { if (!this.text) return false; if (this.left > 0 && this.more) this.help = true; this.show(); return true; }
   private show(seconds = SHOWN) { this.left = seconds; this.draw(); }
-  /** He got somewhere: the nudge goes, and the wait starts again. */ found() { this.since = this.told = 0; if (this.help) { this.help = false; if (this.left > SHOWN) this.left = 0; this.draw(); } }
+  /** He got somewhere: the nudge goes, and the wait starts again. */ found(more = this.more) { this.more = more; this.since = this.told = 0; if (this.help) { this.help = false; if (this.left > SHOWN) this.left = 0; this.draw(); } }
   /** For the pause page: as much as he has been told. */ get now(): [string, string] { return [this.text, this.help || HOW.test(this.more) ? this.more : '']; }
   tick(dt: number) {
     this.time += dt; if (!this.text) return; this.since += dt; if (this.told === 0 && this.since > STUCK) { this.told = 1; this.help = true; this.show(12); } else if (this.told === 1 && this.since > LOST) { this.told = 2; this.show(1e9); }

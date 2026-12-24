@@ -7,7 +7,7 @@ type Part = { name: string; stops: Stop[] };
 
 /** What he has by then. */
 const LIGHTS: [string, number][] = [['lighter', 1], ['candle', 1]], NOTE: [string, number][] = [['poster', 1], ['dellanote', 1]], IN: string[] = ['lighter', 'spareCandle'];
-/** From her car on: the backpack, and what she kept in it. */ const HIS: [string, number][] = [...POCKETS, ['backpack', 1], ['bandaid', 2]];
+/** From her car on: the backpack, and what she kept in it. */ const HIS: [string, number][] = [...POCKETS, ['present', 1], ['backpack', 1], ['bandaid', 2]];
 const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: HIS }, ground = { place: 'ground', way: 'door', bag: HIS }, up = { place: 'upstairs', way: 'ground', light: 'candle' as const, bag: [...HIS, ...LIGHTS] };
 const again = { place: 'ground', taken: IN, light: 'candle' as const, bag: [...HIS, ...LIGHTS, ...NOTE, ['housekeys', 1]] as [string, number][] }, revolver = { weapon: 'revolver' as const, rounds: 3 };
 const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 4, light: 'flashlight' as const, bag: [...HIS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
