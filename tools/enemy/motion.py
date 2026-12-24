@@ -471,6 +471,9 @@ def daughter(b, get, out, walk, jaw, one, two):
 def finish(info, who): open(os.path.join(os.environ['OUT'], who + '.json'), 'w').write(json.dumps(info))
 
 
+HEAVE = .7
+
+
 def crawl(b, out, info, look, who):
     """Face down, legs dead behind it, pulled along by the hands."""
     def prone(t, chest, hips=.115):
@@ -478,18 +481,20 @@ def crawl(b, out, info, look, who):
         for n, k in (('spine_01', .30), ('spine_02', .25), ('spine_03', .2), ('spine_04', .15), ('spine_05', .1)): c.bend(n, X, -up * k)
         return c
     def legs(c, push, sway):
-        """One drags; the other still pushes a little."""
+        """The left one is broken and drags; the right one is drawn up under one arm's pull and pushes with the other's."""
         p = c.joints()
         for s, m in (('l', 1), ('r', -1)):
-            k = push if s == 'l' else push * 0; hip = p[f'thigh_{s}']; far = np.stack([hip[:, 0] + m * (.06 + .16 * k) + sway, .062 + 0 * k, hip[:, 2] - b.legs * (.93 - .24 * k)], 1); c.limb(f'thigh_{s}', far, np.stack([m * (.7 + k), -.45 + .25 * k, .2 * k], 1), (np.stack([m * .35 + 0 * k, -.12 + 0 * k, -1 + 0 * k], 1), [m * .55, -.85, 0]))
-    def pull(name, T, seed, wild):
-        n = int(T * FPS); t = np.arange(n + 1) / FPS; w = 2 * np.pi * t / T; speed, duty = .3 * 3 / T, .54; c = prone(t, 34 + 5 * np.cos(2 * w) + 3 * wild * wobble(t, T, seed, 1, 4)); c.hips[:, 1] += .010 * np.cos(2 * w + 1); c.hips[:, 0] += .022 * np.sin(w); c.hips[:, 2] += .018 * np.sin(2 * w)
-        c.bend('pelvis', Y, -5 * np.sin(w)); c.bend('spine_02', Y, 11 * np.sin(w)); c.bend('spine_04', Z, 10 * np.sin(w + .4)); c.bend('neck_01', X, -34); c.bend('head', X, -34 + 5 * np.cos(2 * w)); c.bend('neck_01', Y, -9 * np.sin(w)); j = wild * (jerk(t, T, T * .3, .2) - .8 * jerk(t, T, T * .42, .2)); c.bend('head', Z, 16 + 10 * wobble(t, T, seed + 1, 1, 4) + 20 * j); p = c.joints(); legs(c, .5 + .5 * np.sin(w + 2.4), .03 * np.sin(w))
+            k = push if s == 'r' else push * 0; hip = p[f'thigh_{s}']; far = np.stack([hip[:, 0] + m * (.06 + .20 * k) + sway, .062 + 0 * k, hip[:, 2] - b.legs * (.95 - .46 * k)], 1); c.limb(f'thigh_{s}', far, np.stack([m * (.7 + k), -.45 + .25 * k, .2 * k], 1), (np.stack([m * .35 + 0 * k, -.12 + 0 * k, -1 + 0 * k], 1), [m * .55, -.85, 0]))
+    def pull(name, T, seed, wild, chest=34, nose=0):
+        """He goes in heaves, one to each arm: slowest as the next hand comes down, fastest halfway through its pull. The game moves him the same way (HEAVE in enemy.ts), so a hand on the floor stays there."""
+        went = lambda x: x - HEAVE * np.sin(4 * np.pi * x / T) / (4 * np.pi / T)
+        n = int(T * FPS); t = np.arange(n + 1) / FPS; w = 2 * np.pi * t / T; speed, duty = .3 * 3 / T, .54; c = prone(t, chest + chest * .15 * np.cos(2 * w) + 3 * wild * wobble(t, T, seed, 1, 4)); c.hips[:, 1] += .010 * np.cos(2 * w + 1); c.hips[:, 0] += .022 * np.sin(w); c.hips[:, 2] += .018 * np.sin(2 * w)
+        c.bend('pelvis', Y, -5 * np.sin(w)); c.bend('spine_02', Y, 11 * np.sin(w)); c.bend('spine_04', Z, 10 * np.sin(w + .4)); c.bend('neck_01', X, -30 + nose + 6 * np.cos(2 * w + 2.2)); c.bend('head', X, -30 + nose + 9 * np.cos(2 * w + 2.6)); c.bend('neck_01', Y, -9 * np.sin(w)); j = wild * (jerk(t, T, T * .3, .2) - .8 * jerk(t, T, T * .42, .2)); c.bend('head', Z, 16 + 10 * wobble(t, T, seed + 1, 1, 4) + 20 * j); p = c.joints(); beat = (t / T + .5) % 1; legs(c, ease(np.clip((beat - .10) / .36, 0, 1)) * (1 - ease(np.clip((beat - .54) / .30, 0, 1))), .02 * np.sin(w))
         for s, m, o in (('l', 1, 0.), ('r', -1, .5)):
-            u = (t / T + o) % 1; hold = u < duty; a = p[f'upperarm_{s}'].mean(0); z1 = .47; z0 = z1 - speed * duty * T; k = np.clip((u - duty) / (1 - duty), 0, 1); z = np.where(hold, z1 - speed * u * T, z0 + (z1 - z0) * ease(k)); y = .062 + np.where(hold, 0, .13 * np.sin(np.pi * k) ** 1.6); x = a[0] + m * (.10 + np.where(hold, .02 * u, .13 * np.sin(np.pi * k)))
+            u = (t / T + o) % 1; hold = u < duty; a = p[f'upperarm_{s}'].mean(0); z1 = .47; z0 = z1 - speed * duty * T; k = np.clip((u - duty) / (1 - duty), 0, 1); z0 = z1 - speed * went(duty * T); z = np.where(hold, z1 - speed * went(u * T), z0 + (z1 - z0) * ease(k)); y = .062 + np.where(hold, 0, .13 * np.sin(np.pi * k) ** 1.6); x = a[0] + m * (.10 + np.where(hold, .02 * u, .13 * np.sin(np.pi * k)))
             tip = np.where(hold, 0, np.sin(np.pi * k)); c.limb(f'upperarm_{s}', np.stack([x, y, a[2] + z], 1), np.stack([m * .95 + 0 * u, 1.05 + 0 * u, -.45 + 0 * u], 1), (np.stack([m * -.12 + 0 * u, -.10 - .6 * tip, 1 - .3 * tip], 1), [0, -1., -.1])); c.curl(s, (-14 + 6 * wobble(t, T, seed + 40 + m, 1, 3), np.where(hold, 36 + 14 * u, 36 + 14 * (1 - k)), 30), 9)
         c.bend('jaw', X, 15 + 7 * wobble(t, T, seed + 2, 1, 4) + 12 * np.maximum(j, 0)); soften(c, ('upperarm_l', 'upperarm_r', 'head'), 2, True); out(name, c, speed=round(speed, 3), lands=[0.0, round(T / 2, 3)])
-    pull('Belly_Crawling_A', 3., 5, .5); pull('Belly_Crawling_B', 3., 15, 1.)
+    pull('Belly_Crawling_A', 3., 5, .5); pull('Belly_Crawling_B', 3., 15, 1.); pull('Belly_Crawling_Low', 3., 5, .5, 13, 6)
     T = 6.; t = np.arange(int(T * FPS) + 1) / FPS; br = np.sin(2 * np.pi * t * 2 / T); c = prone(t, 11 + 2.5 * br); j = jerk(t, T, 4.1) - .6 * jerk(t, T, 4.22); c.bend('neck_01', X, -12 - 3 * br - 16 * j); c.bend('head', X, -12 - 14 * j); c.bend('head', Y, 30 + 8 * wobble(t, T, 2, 1, 2) - 26 * j); p = c.joints(); legs(c, 0 * t + .1, 0 * t)
     for s, m in (('l', 1), ('r', -1)): a = p[f'upperarm_{s}'].mean(0); c.limb(f'upperarm_{s}', a * [1, 0, 1] + np.stack([m * .16 + 0 * t, 0.058 + 0 * t, (.30 if s == 'l' else .16) + .012 * j], 1), [m * 1., .7, -.4], ([m * -.25, -.10, 1.], [0, -1., -.05])); c.curl(s, (-12, 34, 30), 7)
     c.bend('jaw', X, 9 + 3 * br + 12 * np.maximum(j, 0)); out('Laying_Idle_A', c)

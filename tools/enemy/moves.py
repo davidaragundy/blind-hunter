@@ -255,7 +255,12 @@ def gunman(a):
     randy(a, 1.); a.out = out
 
 
-WHO = {'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': lambda a: (arlie(a), gunman(a))}
+def cody(a):
+    keep, out = {'Belly_Crawling_A', 'Belly_Crawling_B', 'Belly_Crawling_Low'}, a.out; M.finish = lambda *_: None
+    M.crawl(a.b, lambda name, c, **more: out(name, c, **more) if name in keep else None, {}, {}, 'cody')
+
+
+WHO = {'cody': cody, 'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': lambda a: (arlie(a), gunman(a))}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); base = os.environ.get('MOTION', 'raw/motion'); import glob
     libs = [Library(glob.glob(f'{base}/**/{f}', recursive=True)[0]) for f in ('AnimationLibrary_Godot_Standard.glb', 'UAL2_Standard.glb')]
