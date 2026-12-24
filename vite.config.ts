@@ -1,2 +1,8 @@
-import { defineConfig } from 'vite';
-export default defineConfig({ base: './', server: { host: true, port: 5180 }, preview: { host: true, port: 5180 }, build: { target: 'es2022', chunkSizeWarningLimit: 6000 } });
+import { defineConfig, type Plugin } from 'vite'; import crypto from 'node:crypto'; import fs from 'node:fs'; import path from 'node:path'; import zlib from 'node:zlib';
+const files = (dir: string): string[] => fs.readdirSync(dir, { withFileTypes: true }).flatMap((f) => f.isDirectory() ? files(path.join(dir, f.name)) : [path.join(dir, f.name)]);
+/** For the finished game only. Every file is asked for by what is in it, so a browser keeps it for good and fetches it again only when it really changed. And models, which are mostly plain numbers, are packed once more: src/engine/assets.ts sees that by itself. */
+const light = (): Plugin => ({
+  name: 'light', config: (_, { command }) => { const all: Record<string, string> = {}; if (command === 'build') for (const f of files('public/assets')) all[path.relative('public/assets', f).split(path.sep).join('/')] = crypto.createHash('sha1').update(fs.readFileSync(f)).digest('base64url').slice(0, 7); return { define: { __FILES__: JSON.stringify(all) } }; },
+  closeBundle() { if (!fs.existsSync('dist/assets')) return; let was = 0, is = 0; for (const f of files('dist/assets')) if (f.endsWith('.glb')) { const b = fs.readFileSync(f), z = zlib.gzipSync(b, { level: 9 }); was += b.length; if (z.length < b.length * .93) fs.writeFileSync(f, z); is += Math.min(z.length, b.length); } console.log(`models ${(was / 1e6).toFixed(0)} MB, packed ${(is / 1e6).toFixed(0)} MB`); }
+});
+export default defineConfig({ base: './', plugins: [light()], server: { host: true, port: 5180 }, preview: { host: true, port: 5180 }, build: { target: 'es2022', chunkSizeWarningLimit: 6000 } });

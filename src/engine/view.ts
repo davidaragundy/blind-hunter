@@ -1,13 +1,19 @@
 /** The picture: a dark world lit only by what you carry, the gun drawn over it, then contact shade, glow and grading. */
-import * as T from 'three'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'; import { onSettings, tier } from '../settings'; import { clamp } from './maths';
+import * as T from 'three'; import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'; import { onSettings, settings, tier, weak } from '../settings'; import { clamp } from './maths';
 const vs = 'varying vec2 v; void main() { v = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 const pass = (fs: string, uniforms: Record<string, any>, defines = {}) => new FullScreenQuad(new T.ShaderMaterial({ vertexShader: vs, fragmentShader: 'varying vec2 v;\n' + fs, uniforms: Object.fromEntries(Object.entries(uniforms).map(([k, value]) => [k, { value }])), defines, depthTest: false, depthWrite: false, toneMapped: false }));
 const u = (p: FullScreenQuad) => (p.material as T.ShaderMaterial).uniforms;
 export const QUALITY = { low: { ratio: 1, max: 0.75e6, msaa: 0, ao: false, shadow: 512, flash: 256, glow: 4 }, medium: { ratio: 2, max: 1.5e6, msaa: 4, ao: false, shadow: 1024, flash: 512, glow: 5 }, high: { ratio: 2, max: 4.2e6, msaa: 4, ao: true, shadow: 2048, flash: 1024, glow: 6 } };
+type Q = { ratio: number; max: number; msaa: number; ao: boolean; shadow: number; flash: number; glow: number };
+/** What Auto comes down by when a machine cannot keep up, a step at a time: first sharpness nobody misses, then contact shade, then edges. max is how many dots are drawn. */
+const step = (q: Q, max: number, msaa = q.msaa, shadow = q.shadow, ao = false): Q => ({ ...q, max, msaa, ao, shadow, flash: Math.min(q.flash, shadow / 2), glow: max < 1e6 ? 4 : 5 });
+const STEPS: Record<'low' | 'medium' | 'high', Q[]> = { low: [QUALITY.low, step(QUALITY.low, .5e6), step(QUALITY.low, .33e6)], medium: [QUALITY.medium, step(QUALITY.medium, 1.1e6), step(QUALITY.medium, .8e6, 2), step(QUALITY.medium, .55e6, 0, 512), step(QUALITY.medium, .38e6, 0, 512)], high: [QUALITY.high, step(QUALITY.high, 2.8e6, 4, 2048, true), step(QUALITY.high, 2e6, 4, 1024), step(QUALITY.high, 1.3e6, 2, 1024), step(QUALITY.high, .85e6, 0, 512), step(QUALITY.high, .5e6, 0, 512), step(QUALITY.high, .33e6, 0, 512)] };
+/** Where to begin on a machine that was never here before, by the name of its graphics. A wrong guess is put right within seconds. */
+const guess = (gl: T.WebGLRenderer) => { if (navigator.webdriver) return 0; try { const c = gl.getContext(), x = c.getExtension('WEBGL_debug_renderer_info'), n = String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); return /swiftshader|llvmpipe|basic render|software/i.test(n) ? 9 : /intel.*\b(hd|uhd)\b|adreno.*\b[2-5]\d\d\b|mali-(t|g5)|powervr/i.test(n) ? 3 : /iris|radeon.*graphics|geforce.*\b(mx|[6-9]\d\dm)/i.test(n) ? 2 : 0; } catch { return 0; } };
 export class View {
-  gl: T.WebGLRenderer; world = new T.Scene(); hands = new T.Scene(); cam = new T.PerspectiveCamera(78, 1, .03, 60); /** Looks from the same place through a longer lens, so what you hold is not stretched. */ near = new T.PerspectiveCamera(54, 1, .02, 12); q = QUALITY[tier()];
+  gl: T.WebGLRenderer; world = new T.Scene(); hands = new T.Scene(); cam = new T.PerspectiveCamera(78, 1, .03, 60); /** Looks from the same place through a longer lens, so what you hold is not stretched. */ near = new T.PerspectiveCamera(54, 1, .02, 12); q: Q = QUALITY[tier()];
   /** What the player feels: pain closes in from the edges, fade is black. */
-  feel = { pain: 0, fade: 1, exposure: 1 }; private a: T.WebGLRenderTarget; private b: T.WebGLRenderTarget; private ao: T.WebGLRenderTarget; private ao2: T.WebGLRenderTarget; private glow: T.WebGLRenderTarget[] = []; private slow = 0; scale = 1; frame = 0; /** The picture was thrown away, by turning the phone for example. */ stale = false;
+  feel = { pain: 0, fade: 1, exposure: 1 }; private a: T.WebGLRenderTarget; private b: T.WebGLRenderTarget; private ao: T.WebGLRenderTarget; private ao2: T.WebGLRenderTarget; private glow: T.WebGLRenderTarget[] = []; scale = 1; frame = 0; /** How many steps down from the best. */ at = 0; private took: number[] = []; private before = 0; private good = 0; private wait = 0; private fell: { from: number; ms: number } | null = null; private failed = new Map<number, number>(); private shades: { l: T.Light; size: (q: Q) => number }[] = []; /** The picture was thrown away, by turning the phone for example. */ stale = false;
   private shade = pass(`uniform sampler2D d; uniform mat4 ip; uniform mat4 p; uniform vec2 px;
     vec3 at(vec2 c) { vec4 q = ip * vec4(c * 2. - 1., texture2D(d, c).r * 2. - 1., 1.); return q.xyz / q.w; }
     void main() { vec3 P = at(v); if (P.z < -14.) { gl_FragColor = vec4(1.); return; } vec3 r = at(v + vec2(px.x, 0.)) - P, l = P - at(v - vec2(px.x, 0.)), t = at(v + vec2(0., px.y)) - P, b = P - at(v - vec2(0., px.y)); vec3 N = normalize(cross(abs(r.z) < abs(l.z) ? r : l, abs(t.z) < abs(b.z) ? t : b));
@@ -26,7 +32,7 @@ export class View {
       c = film(c) * fade; c = mix(c * 12.92, 1.055 * pow(max(c, vec3(1e-5)), vec3(1. / 2.4)) - .055, step(.0031308, c)); float n = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))); gl_FragColor = vec4(c + (n - .5) / 255., 1.); }`, { a: null, b: null, o: null, g: null, hasAo: 0, hasB: 0, pain: 0, fade: 1, exposure: 1, aspect: 1 });
   constructor(canvas: HTMLCanvasElement) {
     this.gl = new T.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false }); const g = this.gl; g.autoClear = false; g.toneMapping = T.NoToneMapping; g.outputColorSpace = T.LinearSRGBColorSpace; g.shadowMap.enabled = true; g.shadowMap.type = T.PCFShadowMap; g.setClearColor(0, 0); g.info.autoReset = false;
-    this.world.background = new T.Color(0); this.size(); addEventListener('resize', () => this.size()); onSettings(() => { this.q = QUALITY[tier()]; this.size(); });
+    this.world.background = new T.Color(0); this.set(settings.quality === 'auto' ? weak.at(tier()) ?? guess(g) : 0); addEventListener('resize', () => this.size()); let had = settings.quality; onSettings(() => { if (settings.quality === had) return; had = settings.quality; this.scale = 1; this.failed.clear(); this.set(0); });
   }
   size() {
     this.stale = true;    const w = innerWidth, h = innerHeight, q = this.q, r = Math.min(devicePixelRatio, q.ratio, Math.sqrt(q.max / (w * h))) * this.scale, W = Math.max(2, Math.round(w * r)), H = Math.max(2, Math.round(h * r)); this.gl.setPixelRatio(1); this.gl.setSize(W, H, false); this.cam.aspect = this.near.aspect = w / h; this.cam.updateProjectionMatrix(); this.near.updateProjectionMatrix();
@@ -45,6 +51,18 @@ export class View {
     const m = this.rise.material as T.ShaderMaterial; m.blending = T.AdditiveBlending; m.transparent = true; for (let i = this.glow.length - 1; i > 0; i--) { r.t.value = this.glow[i].texture; r.px.value.set(1 / this.glow[i].width, 1 / this.glow[i].height); this.draw(this.rise, this.glow[i - 1]); }
     U.a.value = a.texture; U.g.value = this.glow[0].texture; U.hasAo.value = U.hasB.value = q.ao ? 1 : 0; U.pain.value = this.feel.pain; U.fade.value = 1 - clamp(this.feel.fade); U.exposure.value = this.feel.exposure; this.draw(this.last, null);
   }
-  /** Gives up a little sharpness when a machine cannot keep up, and takes it back when it can. */
-  pace(dt: number) { this.slow = this.slow * .96 + dt * .04; if (this.frame % 90 || this.frame < 180) return; const s = this.slow > 1 / 42 ? Math.max(.55, this.scale - .12) : this.slow < 1 / 57 ? Math.min(1, this.scale + .04) : this.scale; if (Math.abs(s - this.scale) > .01) { this.scale = s; this.size(); } }
+  /** This light's shadows are drawn as finely as the machine can take. */
+  fine(l: T.Light, size: (q: Q) => number) { this.shades.push({ l, size }); }
+  /** This many steps down from the best this kind of machine starts with. */
+  private set(n: number) {
+    const all = STEPS[tier()]; this.at = clamp(n, 0, all.length - 1); this.q = all[this.at]; this.size(); this.took = []; this.wait = 20;
+    for (const { l, size } of this.shades) { const s = (l as T.SpotLight).shadow, k = size(this.q); if (s.mapSize.x === k) continue; s.mapSize.set(k, k); s.map?.dispose(); s.map = null; s.needsUpdate = true; }
+  }
+  /** Keeps it smooth. When most frames come late it goes a step down, and stays there; after a good while it tries one up again. If going down does not help, the picture was not what held it up, and it goes back. */
+  pace(now = performance.now()) {
+    const dt = (now - this.before) / 1000; this.before = now; if (this.wait-- > 0 || dt > .4) return; this.took.push(dt); if (this.took.length < 40) return; const ms = this.took.sort((a, b) => a - b)[20] * 1000; this.took = []; const auto = settings.quality === 'auto', last = STEPS[tier()].length - 1;
+    if (this.fell && ms > 19.5 && ms > this.fell.ms * .93 && (this.at - this.fell.from >= 2 || this.at === last)) { const back = this.fell.from; this.fell = null; this.good = 0; if (auto) { this.set(back); weak.keep(tier(), back); } this.wait = Infinity; return; }
+    if (ms > 19.5) { this.good = 0; if (!auto) { if (this.scale > .56) { this.scale = Math.max(.55, this.scale - .15); this.size(); this.wait = 20; } return; } if (this.at >= last) return; this.failed.set(this.at, (this.failed.get(this.at) ?? 0) + 1); this.fell ??= { from: this.at, ms }; this.set(this.at + (ms > 60 ? 3 : ms > 38 ? 2 : 1)); weak.keep(tier(), this.at); return; }
+    this.fell = null; if (ms > 17.6 || ++this.good < 24) return; this.good = 0; if (!auto) { if (this.scale < 1) { this.scale = Math.min(1, this.scale + .15); this.size(); this.wait = 20; } } else if (this.at > 0 && (this.failed.get(this.at - 1) ?? 0) < 2) { this.set(this.at - 1); weak.keep(tier(), this.at); }
+  }
 }

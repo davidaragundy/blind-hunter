@@ -88,3 +88,11 @@ Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. B
 - When the place changes, `assets.sweep()` and `sound.sweep()` drop everything the new place did not ask for, and a picture gives up its own data once the graphics card has it. So a `Place` lists all the `people` and `sounds` it can need, scares included, and nothing may keep a prop from another place. If the graphics card loses everything, the page reloads at the last checkpoint.
 - Right after such a change, one harmless `compressedTexSubImage2D` error can show: three.js still names the last prop's picture for shadows, where no picture is used.
 - The dark leads him: an oil lamp burns beside the lighter with the doors on the way ajar, and the flashlight reaches 22 m, with a soft light where it lands (`spill` in hunter.ts).
+
+## Speed
+- **What is drawn.** `tools/see.mjs` writes `public/assets/<place>.seen`: for every square he can stand on, which pieces he can ever see with all doors open. `src/game/seen.ts` uses it, and cuts big meshes into lumps first. After moving, adding or removing anything in a place run it again (also `dawn` and `morning`); the console says when a file is out of date, and then the place draws everything. It hides with layers (`HID`), not `visible`, which belongs to the story. So a `Raycaster` of your own needs `layers.enableAll()`. The road has none: it is open and his height changes.
+- **Auto quality** (`STEPS` and `pace` in `view.ts`): most frames late, a step down; remembered for the next visit in localStorage `blind-hunter-pace`. A light with shadows is registered with `view.fine`, so its shadows follow.
+- **Lights** that are out or out of reach cost nothing (`baked.ts`). Set the intensity to 0 instead of removing a light, or every shader is built again.
+- **Memory.** Pictures go to the graphics card while loading, and one a frame for the next place (`assets.hand`). Phones and weak machines only put the next place on disk (`fetchOnly`).
+- **Downloads.** The build marks each file by its content, so browsers keep it until it changes. Always ask for files through `file()` or `Assets`, never by a path of your own.
+- Limits for new files: small thing 2,000 triangles, furniture 5,000 to 10,000, person 35,000; pictures 512, 1024, and 2048 only up close; one material per prop.
