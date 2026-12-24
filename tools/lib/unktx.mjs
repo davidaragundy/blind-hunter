@@ -1,0 +1,6 @@
+/** One of our own compressed pictures back to a PNG, to make a smaller copy of it. */
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module'; import sharp from 'sharp'; const need = createRequire(import.meta.url), at = path.dirname(need.resolve('three/examples/jsm/libs/basis/basis_transcoder.js'));
+let kit; export async function unktx(bytes) {
+  kit ??= (async () => { const m = { exports: {} }; new Function('module', 'exports', 'require', '__dirname', fs.readFileSync(at + '/basis_transcoder.js', 'utf8') + '\nmodule.exports = BASIS;')(m, m.exports, need, at); const b = await m.exports({ wasmBinary: fs.readFileSync(at + '/basis_transcoder.wasm') }); b.initializeBasis(); return b; })();
+  const b = await kit, f = new b.KTX2File(new Uint8Array(bytes)); if (!f.isValid()) throw new Error('not a KTX2 picture'); f.startTranscoding(); const w = f.getWidth(), h = f.getHeight(), RGBA = 13, out = new Uint8Array(f.getImageTranscodedSizeInBytes(0, 0, 0, RGBA)); if (!f.transcodeImage(out, 0, 0, 0, RGBA, 0, -1, -1)) throw new Error('cannot unpack'); f.close(); f.delete(); return sharp(Buffer.from(out), { raw: { width: w, height: h, channels: 4 } }).removeAlpha().png().toBuffer();
+}
