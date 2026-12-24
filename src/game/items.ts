@@ -1,6 +1,6 @@
 /** The small things he can carry, at real size in metres, built here so they cost no download. The origin is where fingers hold them, and the long way is up. The inventory shows pictures of these same models: tools/items.js takes them. */
 import * as T from 'three'; import { litAll } from '../engine/baked'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PAPERS, pages } from './papers';
+import { backpack } from './backpack'; import { PAPERS, pages } from './papers';
 type Pen = CanvasRenderingContext2D; let seed = 1; const r = (a = 0, b = 1) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return a + seed / 4294967296 * (b - a); }; const PI = Math.PI;
 const sheet = (w: number, h: number, draw: (g: Pen) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return c; };
 const tex = (c: HTMLCanvasElement, color = true, again: [number, number] = [1, 1]) => { const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...again); return t; };
@@ -129,7 +129,7 @@ function caplamp() {
   const cord = new T.CatmullRomCurve3([[0, -.024, .012], [.002, -.036, .016], [.006, -.052, .024], [.006, -.075, .034]].map(([x, y, z]) => new T.Vector3(x, y, z))); g.add(mesh(new T.TubeGeometry(cord, 20, .0028, 8), mat({ color: 0x0c0b0a, roughness: .85 }))); return g;
 }
 
-const MADE: Record<string, () => T.Object3D> = { caplamp, shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight };
+const MADE: Record<string, () => T.Object3D> = { caplamp, shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, backpack: () => backpack(), openpack: () => backpack(true) };
 const kept = new Map<string, T.Object3D>();
 /** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { MADE[id] ??= f; }
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;
