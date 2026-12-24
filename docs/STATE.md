@@ -75,6 +75,12 @@ Rapier, in `src/engine/physics.ts`. Two sets of shapes stand side by side, told 
 - **What you see** (`real`, `leaf`): the surfaces themselves, turned into shapes a cubic metre at a time by `near()`, only where something falls, and ahead of the player by `ahead()`. Loose things land on these. Doors and drawers get theirs the first time something loose comes close.
 - **Simple shapes** (`place`, `thing`, `post`, `floor`, `shut`, `bars`): what people bump into, standing or fallen, so nobody catches on a nail and a body stays cheap.
 
+People meet furniture as it looks: `src/engine/shapes.ts` cuts every still model into up to 14 convex pieces that follow it to about a decimetre at worst, usually a few centimetres. `Level.furnish` does the same for whatever stands inside a mark of `posts` or `solid` in a level script, so a mark only has to say where something solid is; where nothing is seen, the mark stays a box. Things on the floor that nobody marked are solid too, except shrubs and litter. `node tools/shapes.mjs <place>` writes the pieces to `<place>.shapes`; without it, or after a model changed, the game works them out while it loads (1 to 3 s).
+
+`level.keep(eye, p, r, skip?)` tells where a hand, elbow or muzzle can be without going into anything seen; the class `Give` in `level.ts` does it without jerks.
+
+Loose things are only boxes and cans (`blocks`). Rapier lets shapes with many corners sink into one another, whatever its version. They start `parked`, as fixed bodies that cost nothing, and park again when they lie still; whatever comes near wakes them (`stir`). Before pushing one from code, call `phys.rouse(l)`.
+
 Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. Bowls, cups, buckets and tyres are hollow. What trembles on the spot is held still. Never call `body.sleep()` on something that moves: this Rapier then lets it sink through the floor.
 
 - `phys.onHit({ a, b, at, n, into, along })` is called once per new contact with the speed straight into and along the surface; `phys.onRub(contact, rolls)` every step that something slides or rolls. `level.under(contact)` names the material it touched.
