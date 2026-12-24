@@ -10,14 +10,14 @@ export class Tip {
     const y = g.hunter, no = (w: string) => !this.known.has(w); if (y.held || !g.input.enabled || g.hands.busy) return '';
     if (no('walk') && !this.touch) { this.from ??= { x: y.pos.x, z: y.pos.z }; if (Math.hypot(y.pos.x - this.from.x, y.pos.z - this.from.z) > 1.2) this.learn('walk'); else return '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk'; }
     if (no('bag') && y.bag.has('backpack')) return this.touch ? 'Open the backpack: the button at the top right' : '<kbd>Tab</kbd>Open the backpack';
-    if (no('draw')) { if (y.slung !== 'none') { this.away = true; return this.touch ? '' : '<kbd>Q</kbd>Take the gun out'; } if (this.away && y.weapon !== 'none') this.learn('draw'); }
+    if (no('draw')) { if (y.slung !== 'none') { this.away = true; return this.touch ? '' : '<kbd>2</kbd>Take the gun out'; } if (this.away && y.weapon !== 'none') this.learn('draw'); }
     return '';
   }
   tick(g: Game, on: boolean) {
     const p = on ? g.hands.picking ?? null : null, stone = on && !!g.hands.holding, key = (k: string) => this.touch ? '' : `<kbd>${k}</kbd>`;
     // Gone from the last pin means open; gone from an earlier one means he walked away.
     if (p) { this.of = p.of; this.pin = p.pin; } else if (this.of) { if (this.pin >= this.of - 1) this.learn('pick'); this.of = 0; } const n = g.hunter.bag.count('stone'); if (stone) this.stones = n; else if (this.stones > n) { this.learn('throw'); this.stones = 0; }
-    const words = p ? this.known.has('pick') ? '' : key('Space') + 'Hold to lift the pin. Let go when it gives.' : stone ? this.known.has('throw') ? '' : key('Click') + 'Throw it' : on ? this.lesson(g) : '', now = p ? `${p.pin} ${p.of} ${p.gives} ${words}` : words; if (now === this.was) return; this.was = now; this.el.classList.toggle('on', !!now); if (!now) return;
+    const words = p ? this.known.has('pick') ? '' : key('E') + 'Hold to lift the pin. Let go when it gives.' : stone ? this.known.has('throw') ? '' : key('Click') + 'Throw it' : on ? this.lesson(g) : '', now = p ? `${p.pin} ${p.of} ${p.gives} ${words}` : words; if (now === this.was) return; this.was = now; this.el.classList.toggle('on', !!now); if (!now) return;
     this.word.innerHTML = words; this.word.hidden = !words; this.pins.hidden = !p; if (p) this.pins.replaceChildren(...Array.from({ length: p.of }, (_, i) => { const e = document.createElement('i'); e.className = i < p.pin ? 'set' : i > p.pin ? '' : p.gives ? 'at gives' : 'at'; return e; }));
   }
 }
