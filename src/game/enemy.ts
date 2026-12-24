@@ -34,7 +34,7 @@ export class Enemy {
   constructor(g: GLTF, private level: Level, private sound: Sound, at: number[], yaw: number, public kind: Kind, public facts: Facts) {
     this.K = KINDS[kind]; this.feet = FEET[kind]; this.health = this.K.health; this.root.rotation.order = 'YXZ'; this.root.scale.setScalar(this.K.size);
     const { steps, lunge } = movesOf(g); this.lunge = lunge;
-    const m = clone(g.scene); m.traverse((o: any) => { if (o.isBone) this.bones.set(o.name, o); if (kind === 'bragg' && /^(Plate|Bread)/.test(o.name)) o.visible = false; /* he was dead over his supper once */ if (o.isSkinnedMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.skinned.push(o); } }); for (const p of this.skinned) for (const k of [p.material].flat()) if (k.name === 'Head' || k.name === 'Male_Body') softSkin(k); this.look = new Face(this.skinned); this.root.add(m); this.anim = new Player(m, steps); this.gait = new Gait(this.bones, this.K.size, kind === 'crawler'); this.root.position.set(at[0], 0, at[1]); this.yaw = yaw; level.root.add(this.root);
+    const m = clone(g.scene); m.traverse((o: any) => { if (o.isBone) this.bones.set(o.name, o); if (o.isSkinnedMesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; this.skinned.push(o); } }); for (const p of this.skinned) for (const k of [p.material].flat()) if (k.name === 'Head' || k.name === 'Male_Body') softSkin(k); this.look = new Face(this.skinned); this.root.add(m); this.anim = new Player(m, steps); this.gait = new Gait(this.bones, this.K.size, kind === 'crawler'); this.root.position.set(at[0], 0, at[1]); this.yaw = yaw; level.root.add(this.root);
     const W = level.phys.world; this.solid(); this.legs = W.createCharacterController(.015); 
     if (kind === 'pa') this.tremor = new Tremor(this.bones); this.enter('idle'); this.anim.update(Math.random()); this.face();
   }
@@ -58,7 +58,8 @@ export class Enemy {
     if (clip && !same && (this.anim.top?.clip.name !== clip || !loop)) this.len = this.anim.play(clip, fade, loop);
   }
   private face() { this.root.rotation.y = (90 - this.yaw) * DEG; }
-  private step(v: T.Vector3, dt: number) { const b = this.pos.clone(); this.legs.computeColliderMovement(this.body, { x: v.x * dt, y: 0, z: v.z * dt }, undefined, GROUP.walker, (c) => c !== this.body); const m = this.legs.computedMovement(); this.pos.x += m.x; this.pos.z += m.z; this.body.setTranslation({ x: this.pos.x, y: this.mid, z: this.pos.z }); this.kick.setNextKinematicTranslation({ x: this.pos.x, y: SHIN, z: this.pos.z }); return flat(b, this.pos) / Math.max(dt, .001); }
+  /** The scene says to the inch where he stands: furniture he leans over doesn't push him off it. */ planted = false;
+  private step(v: T.Vector3, dt: number) { if (this.planted) return 0; const b = this.pos.clone(); this.legs.computeColliderMovement(this.body, { x: v.x * dt, y: 0, z: v.z * dt }, undefined, GROUP.walker, (c) => c !== this.body); const m = this.legs.computedMovement(); this.pos.x += m.x; this.pos.z += m.z; this.body.setTranslation({ x: this.pos.x, y: this.mid, z: this.pos.z }); this.kick.setNextKinematicTranslation({ x: this.pos.x, y: SHIN, z: this.pos.z }); return flat(b, this.pos) / Math.max(dt, .001); }
   /** He smiles at you until he is crossed. */
   /** Arlie wears his detailed right arm (people/arm.glb) for the moments when it is right in front of you. */
   bareArm(g: GLTF) { return new CloseArm(g, this.skinned, this.bones, this.root); }
@@ -134,7 +135,7 @@ export class Enemy {
   private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null };
   /** Under the story's orders until wake() or a shot. */
   /** What he is doing now. */ get clip() { return this.anim.top?.clip.name ?? ''; }
-  walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); /* sent somewhere else while he walks, he only turns: the clip goes on */ const clip = speed > 1.5 ? this.K.run : this.K.walk; if (this.anim.top?.clip.name !== clip) this.len = this.anim.play(clip, .3, true); }
+  walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.planted = false; this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); /* sent somewhere else while he walks, he only turns: the clip goes on */ const clip = speed > 1.5 ? this.K.run : this.K.walk; if (this.anim.top?.clip.name !== clip) this.len = this.anim.play(clip, .3, true); }
   /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
   /** One blow at whatever he stands in front of. */ blow() { this.anim.play('Attack_B', .15, false); return this.facts.Attack_B?.hit ?? .7; }
   /** On a chair, hips over this point, facing that way. clip: Sit_A, Sit_Eat, Sit_Stop, Sit_Under. */
