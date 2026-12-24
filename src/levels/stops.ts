@@ -7,18 +7,21 @@ type Part = { name: string; stops: Stop[] };
 
 /** What he has by then. */
 const LIGHTS: [string, number][] = [['lighter', 1], ['candle', 1]], NOTE: [string, number][] = [['poster', 1], ['dellanote', 1]], IN: string[] = ['lighter', 'spareCandle'];
-const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: POCKETS }, ground = { place: 'ground', way: 'door', bag: POCKETS }, up = { place: 'upstairs', way: 'ground', light: 'candle' as const, bag: [...POCKETS, ...LIGHTS] };
-const again = { place: 'ground', taken: IN, light: 'candle' as const, bag: [...POCKETS, ...LIGHTS, ...NOTE, ['housekeys', 1]] as [string, number][] }, revolver = { weapon: 'revolver' as const, rounds: 3 };
-const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 4, light: 'flashlight' as const, bag: [...POCKETS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
+/** From her car on: the backpack, and what she kept in it. */ const HIS: [string, number][] = [...POCKETS, ['backpack', 1], ['bandaid', 2]];
+const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: HIS }, ground = { place: 'ground', way: 'door', bag: HIS }, up = { place: 'upstairs', way: 'ground', light: 'candle' as const, bag: [...HIS, ...LIGHTS] };
+const again = { place: 'ground', taken: IN, light: 'candle' as const, bag: [...HIS, ...LIGHTS, ...NOTE, ['housekeys', 1]] as [string, number][] }, revolver = { weapon: 'revolver' as const, rounds: 3 };
+const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 4, light: 'flashlight' as const, bag: [...HIS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
 const dawn = { place: 'dawn', way: 'named', bag: [] };
 
 export const PARTS: Part[] = [
   { name: 'The road', stops: [
     { id: 'call', name: 'The phone call', start: road, here: () => true },
-    { id: 'car', name: 'Kayla’s car', start: { ...road, used: ['call'] }, here: /Kayla’s car/ },
-    { id: 'tire', name: 'The flat tire', go: (j) => { j.to(.5, 1.7); return j.press('Look inside'); }, here: /tires is flat/ },
-    { id: 'nails', name: 'The nail board and his last call', go: (j) => { j.to(-.2, -.6); return j.press('Look'); }, here: /What did she hit/ },
-    { id: 'hill', name: 'The way up the hill', start: { ...road, from: 'called' }, here: /up that hill/ },
+    { id: 'car', name: 'Kayla’s car', start: { ...road, used: ['call'] }, here: /^Go to Kayla’s car/ },
+    { id: 'tire', name: 'The flat tire', go: (j) => { j.to(.5, 1.7); return j.press('Look inside'); }, here: /^Look at the flat tire/ },
+    { id: 'pack', name: 'Kayla’s backpack', go: (j) => { j.to(-.2, -.6); return j.press('Look'); }, here: /^Take her backpack/ },
+    { id: 'nails', name: 'The nail board', go: (j) => { j.to(1.2, 1.7); return j.press('Take her backpack'); }, here: /^See what she drove over/ },
+    { id: 'help', name: 'His last call', go: (j) => { j.to(4.3, 6.1, 0); return j.press('Look'); }, here: /^Call for help/ },
+    { id: 'hill', name: 'The way up the hill', start: { ...road, from: 'called', bag: HIS }, here: /^Go up the hill/ },
   ] },
   { name: 'Outside the house', stops: [
     { id: 'yard', name: 'Knock on the front door', start: yard, here: /^Knock/ },
@@ -32,8 +35,8 @@ export const PARTS: Part[] = [
     { id: 'glass', name: 'In through the window', start: { ...ground, way: 'window', past: { yard: ['dinpane'] } }, here: /Get to the lamp/ },
     { id: 'lit', name: 'With the lighter', start: ground, go: async (j) => { await j.until(/Get to the lamp/); j.to(2.35, 8, 180); await j.use('lighter'); }, here: /in the dining room/ },
     { id: 'supper', name: 'Hide at supper', go: (j) => { j.to(9.4, 8.9, 0); }, here: /^Hide under/ },
-    { id: 'coat', name: 'Kayla’s raincoat', start: { ...ground, from: 'supper', taken: IN, light: 'candle', bag: [...POCKETS, ...LIGHTS] }, here: /by the back door/ },
-    { id: 'shelf', name: 'The pantry shelf', start: { ...ground, from: 'coat', taken: IN, light: 'candle', bag: [...POCKETS, ...LIGHTS] }, here: /door on the recording/ },
+    { id: 'coat', name: 'Kayla’s raincoat', start: { ...ground, from: 'supper', taken: IN, light: 'candle', bag: [...HIS, ...LIGHTS] }, here: /by the back door/ },
+    { id: 'shelf', name: 'The pantry shelf', start: { ...ground, from: 'coat', taken: IN, light: 'candle', bag: [...HIS, ...LIGHTS] }, here: /door on the recording/ },
     { id: 'steel', name: 'The steel door, locked', go: async (j) => { j.to(7.35, 4.2, 180); await j.use('shelf'); await j.until(() => j.thing('shelf').k > .95); j.to(7.6, 4.4, 270); }, here: /^Open the steel door/ },
     { id: 'stairs', name: 'Her voice from upstairs', go: (j) => j.use('Cellar'), here: /^Go up the stairs/ },
   ] },
@@ -49,8 +52,8 @@ export const PARTS: Part[] = [
     { id: 'run', name: 'He wakes up', go: async (j) => { await j.use('her_door01'); await j.use('dellanote'); await j.use('revolver'); }, here: /^Run/ },
   ] },
   { name: 'The ground floor again', stops: [
-    { id: 'hide', name: 'He comes down after you', start: { ...again, ...revolver, way: 'upstairs', bag: [...again.bag, ['revolver', 1]] }, here: /^Hide in/ },
-    { id: 'room', name: 'Unlock the gun room', start: { ...again, ...revolver, from: 'back', bag: [...again.bag, ['revolver', 1]] }, here: /^Unlock the gun room/ },
+    { id: 'hide', name: 'He comes down after you', start: { ...again, ...revolver, way: 'upstairs' }, here: /^Hide in/ },
+    { id: 'room', name: 'Unlock the gun room', start: { ...again, ...revolver, from: 'back' }, here: /^Unlock the gun room/ },
     { id: 'clock', name: 'The key in the clock', go: async (j) => { j.to(1.6, 4.9, 270); await j.use('ParlourDen'); j.to(2.6, 2.6, 270); }, here: /from the clock/ },
     { id: 'caught', name: 'He catches you at the clock', go: async (j) => { j.to(6.1, 6.98, 180); await j.use('clock_Door'); await j.use('pendulum'); await j.use('gunkey'); }, here: (j) => j.has('gunkey') },
     { id: 'den', name: 'Get into the gun room', start: { ...again, from: 'thrown', taken: [...IN, 'gunkey'], bag: [...again.bag, ['gunkey', 1]] }, here: /^Get into the gun room/ },
@@ -61,7 +64,7 @@ export const PARTS: Part[] = [
     { id: 'down', name: 'Unlock the steel door', go: async (j) => { j.to(2.31, .95, 270); await j.use('padkey'); await j.until(() => j.has('padkey')); j.to(7.6, 4.4, 270); }, here: /^Open the steel door/ },
   ] },
   { name: 'The cellar', stops: [
-    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, reserve: 0, light: 'none', bag: [...POCKETS, ['lighter', 1], ['poster', 1]] }, here: /dead man’s flashlight/ },
+    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, reserve: 0, light: 'none', bag: [...HIS, ['lighter', 1], ['poster', 1]] }, here: /dead man’s flashlight/ },
     { id: 'knocks', name: 'Find Kayla by her knocks', go: (j) => { j.to(4.95, 14.8, 45); return j.use('flashlight'); }, here: /^Find Kayla/ },
     { id: 'power', name: 'Turn the power on', start: { ...below, from: 'breaker' }, here: /^Turn the power on/ },
     { id: 'back', name: 'Back to Kayla’s cage', start: { ...below, from: 'back' }, here: /^Go back to Kayla/ },

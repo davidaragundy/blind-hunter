@@ -15,7 +15,7 @@ async function story(s: Stage) {
   void think('D7', 'Okay. Okay. I’m coming, Bug.'); void lantern(s, play); void chair(s, play, sees); void crow(s, play); void rat(s, play); void looks(s, think, sees);
   /* Two ways in, and the first thing he takes decides: from then on nothing speaks of the other one. */ const got = (id: string) => you.bag.has(id), stone = s.thing('whitestone'), wiper = s.thing('wiper'); let way: '' | 'door' | 'window' = ''; const open = () => !way && !inside;
   void s.until(() => got('lockpick') || got('stone')).then(() => { way = got('stone') ? 'window' : 'door'; if (way === 'door') stone.off = true; else wiper.off = true; });
-  let tried = false; const elsewhere = () => { if (!open()) return; if (tried) s.goal('Open the back door, or break a window', 'Something thin for the lock. Or a stone for the glass'); else s.goal('Find another way in', 'Try the back door'); };
+  let tried = false; const elsewhere = () => { if (!open()) return; if (tried) s.goal('Open the back door, or break a window', 'Something thin from the barn, or a stone'); else s.goal('Find another way in', 'Try the back door'); };
 
   // The front door is chained. He hears you, and the one warm window goes dark.
   void s.use(FRONT, 'Knock', 1.7).then(async () => {
