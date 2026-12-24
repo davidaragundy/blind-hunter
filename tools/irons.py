@@ -52,3 +52,22 @@ part('JawR', [(O['Object_20'], None), (O['Object_32'], link[1])], jaw[1]); part(
 part('ArmR', [(O['Object_24'], None), (O['Object_30'], c)], c); part('ArmL', [(O['Object_26'], None)], c)
 for k in ('right_cuttter_02_02', 'left_cutter_02_06', 'right_clamp_04', 'left_clamp_08'): print(k, [round(x, 4) for x in turn(at[k])])
 print('middle', [round(x, 4) for x in turn(c)]); keep(list(new.values()), 'raw/irons/cutters.glb')
+# --- razor: 769 long with its tail. +y to the end of the blade, the edge towards -z, flat in x; the origin is where he pinches the shank. The scales turn about their pin, see src/game/irons.ts
+import numpy as np
+fresh('raw/irons/razor-src.glb'); parts = {n: flat(next(o for o in meshes() if k in o.name)) for n, k in (('Blade', 'Blade'), ('Scales', 'Handle'), ('Pin', 'bolt'))}
+P = np.array([v.co for v in parts['Blade'].data.vertices]); c = P.mean(0); ax = np.linalg.svd(P - c, full_matrices=False)[2]; y = V(ax[0]); w = V(ax[1]); wide = lambda q: np.ptp(((P - c) @ np.array(w))[((P - c) @ np.array(y)) * q > 200])
+y = y if wide(1) > wide(-1) else -y; pin = sum((v.co for v in parts['Pin'].data.vertices), V()) / len(parts['Pin'].data.vertices); s = (P - c) @ np.array(w); at = (P - c) @ np.array(y);
+w = w if s[np.abs(at) < 150].max() > -s[np.abs(at) < 150].min() else -w; z = -w; x = y.cross(z); z = x.cross(y); o0 = pin + y * 95; o0 -= w * (o0 - V(c)).dot(w); K = .155 / np.ptp(at)
+turn = M.Matrix((x, y, z)); out = []
+def fewer(o, n):
+    bpy.context.scene.collection.objects.link(o); m = o.modifiers.new('w', 'WELD'); m.merge_threshold = .01; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = n / len(o.data.polygons); f = flat(o); bpy.data.objects.remove(o); return f
+parts['Pin'] = fewer(parts['Pin'], 260)
+for n, o in parts.items():
+    for v in o.data.vertices: v.co = turn @ (v.co - o0) * K
+    if n == 'Blade': # hollow ground: thick at its back, nothing at the edge
+        for v in o.data.vertices:
+            if v.co.y > .004: v.co.x *= max(.06, min(1., .10 + .9 * ((v.co.z + .0125) / .024))) * 1.5
+    o.name = n; out.append(o)
+p1 = turn @ (pin - o0) * K; print('razor: pin at', [round(v, 5) for v in p1], {n: ([round(min(v.co[i] for v in o.data.vertices), 4) for i in range(3)], [round(max(v.co[i] for v in o.data.vertices), 4) for i in range(3)]) for n, o in parts.items()})
+for o in out: o.data.transform(M.Matrix(((1, 0, 0, 0), (0, 0, -1, 0), (0, 1, 0, 0), (0, 0, 0, 1))))
+keep(out, 'raw/irons/razor.glb')
