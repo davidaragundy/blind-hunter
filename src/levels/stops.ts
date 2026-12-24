@@ -60,11 +60,11 @@ export const PARTS: Part[] = [
     { id: 'cabinet', name: 'Unlock the cabinet', go: async (j) => { j.to(1.6, 3.2, 90); await j.press('Slam the door and bolt it'); }, here: /^Unlock the gun cabinet/ },
     { id: 'shoot', name: 'Shoot through the door', go: async (j) => { j.to(2.8, 1.35, 270); await j.use('gunbars'); await j.use('gundrawer'); await j.use('gunShells'); await j.use('casegun'); j.to(1.9, 1.9, 100); }, here: /Shoot through/ },
     { id: 'boy', name: 'The boy in the wall', go: async (j) => { await j.until(() => j.you.state === 'ready'); await j.shoot([1.6, 1.2, 4.08]); j.to(2.4, 2.2, 0); }, here: (j) => j.game.enemies.some((e) => e.kind === 'crawler') },
-    { id: 'cellar', name: 'The cellar key', start: { ...again, from: 'gun', weapon: 'shotgun', tube: 5, reserve: 0, taken: [...IN, 'gunkey', 'gunShells'] }, here: /^Take the cellar key/ },
+    { id: 'cellar', name: 'The cellar key', start: { ...again, from: 'gun', light: 'chestlamp', bag: [...again.bag, ['chestlamp', 1]], weapon: 'shotgun', tube: 5, reserve: 0, taken: [...IN, 'gunkey', 'gunShells'] }, here: /^Take the cellar key/ },
     { id: 'down', name: 'Unlock the steel door', go: async (j) => { j.to(2.31, .95, 270); await j.use('padkey'); await j.until(() => j.has('padkey')); j.to(7.6, 4.4, 270); }, here: /^Open the steel door/ },
   ] },
   { name: 'The cellar', stops: [
-    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, reserve: 0, light: 'none', bag: [...HIS, ['lighter', 1], ['poster', 1]] }, here: /dead man’s flashlight/ },
+    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, reserve: 0, light: 'chestlamp', bag: [...HIS, ['lighter', 1], ['poster', 1], ['chestlamp', 1]] }, here: /dead man’s flashlight/ },
     { id: 'knocks', name: 'Find Kayla by her knocks', go: (j) => { j.to(4.95, 14.8, 45); return j.use('flashlight'); }, here: /^Find Kayla/ },
     { id: 'power', name: 'Turn the power on', start: { ...below, from: 'breaker' }, here: /^Turn the power on/ },
     { id: 'back', name: 'Back to Kayla’s cage', start: { ...below, from: 'back' }, here: /^Go back to Kayla/ },
