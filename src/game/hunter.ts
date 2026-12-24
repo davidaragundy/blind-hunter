@@ -113,7 +113,7 @@ export class Hunter {
     const c = this.chair!, s = this.slow, k = 1 - Math.exp(-3.2 * dt), room = (off: number, go: number) => off * go > 0 ? clamp(1 - Math.abs(off) / c.range) : 1; s.x = clamp(s.x + x * .4, -30, 30); s.y = clamp(s.y - y * .4, -30, 30); let a = s.x * k, b = s.y * k; s.x -= a; s.y -= b; this.strain = chase(this.strain, Math.hypot(a, b) / Math.max(dt, .001), 9, dt); a *= room(turnTo(c.yaw, this.yaw), a); b *= room(this.pitch - c.pitch, b);
     const t = this.time * 1.55, n = { y: .16 * Math.sin(t * .5 + 1), p: .42 * Math.sin(t) + .08 * Math.sin(t * 2.3) }; this.yaw += a + n.y - this.breath.y; this.pitch = clamp(this.pitch + b + n.p - this.breath.p, -80, 80); this.breath = n;
   }
-  tick(dt: number, game: Game) {
+  tick(dt: number, game: Game) { this.level.settled(); 
     const I = this.input, alive = this.health > 0; this.t += dt; this.since += dt; this.hurt += dt; this.time += dt; if (I.fire) { I.fire = false; this.fire(game); } if (I.reload) { I.reload = false; this.reload(); } if (I.pick) this.arm(I.pick === 'hands' ? 'none' : I.pick === 'wrench' ? 'wrench' : this.weapon === 'none' || this.weapon === 'wrench' ? this.kept : this.weapon); else if (I.draw) this.arm(); I.draw = false; I.pick = ''; this.change(game); this.stance(dt, alive, game);
     // The slide is all the way back .45 s into the shot and home again at .61.
     if (this.state === 'pumping') { if (!this.marked && this.t > .44) { this.marked = true; this.play('pumpBack'); this.arms.knock(1); } this.arms.pull((this.t - .36) / .08); if (this.t > .44) this.arms.throw(this.vel); if (!this.shut && this.t > .595) { this.shut = true; this.play('pumpFwd'); this.arms.knock(-.8); this.arms.closed(); } if (this.t > this.length) this.set('ready'); }
