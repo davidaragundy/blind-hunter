@@ -2,4 +2,5 @@
 const STILL = new Set(['phoneTable_door01', 'phoneTable_door02', 'dresser_door_02', 'dresser_door_05', 'dresser_door_06', 'dresser_door_07', 'kdrawer0', 'kdrawer1', 'kdrawer3', 'kcup1', 'kcup2', 'kcup3', 'cupboard_door_01', 'cupboard_door_02', 'cupboard_drawer_01', 'cupboard_drawer_02', 'icebox', 'piano', 'desk_door', 'desk_drawer01', 'desk_drawer02', 'cup_door_01', 'cup_door_02', 'cup_drawer_01', 'cup_drawer_02', 'her_door02', 'her_door03', 'his_door01', 'his_door02', 'his_door03', 'Nailed']);
 /** Opened once for what is in it, and then done with. */
 const ONCE = new Set(['kcup0', 'clock_Door', 'gunbars', 'gundrawer', 'shelf', 'cabinet', 'WardL', 'WardR', 'case', 'caseLid', 'her_door01', 'AidBox', 'barndoor', 'PowderDoor']);
-export const opens = (things) => { for (const t of things) { if (STILL.has(t.id)) t.still = true; if (ONCE.has(t.id)) t.once = true; } return things; };
+/** The way out is shut behind him, so it asks for nothing before the morning. */ const SHUT = { ground: ['Front', 'Back'] }, /** By then only the way home opens. */ HOME = { dawn: ['Front', 'DiningHall'], morning: [] };
+export const opens = (things, place) => { for (const t of things) { if (STILL.has(t.id) || SHUT[place]?.includes(t.id) || HOME[place] && !HOME[place].includes(t.id)) t.still = true; if (ONCE.has(t.id)) t.once = true; } return things; };
