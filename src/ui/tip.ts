@@ -5,9 +5,10 @@ export class Tip {
   el = document.createElement('div'); private pins = document.createElement('div'); private word = document.createElement('p'); private was = ''; private known = new Set<string>(); private from: { x: number; z: number } | null = null; private away = false; private of = 0; private pin = 0; private seen = 0; private stones = 0;
   constructor(private touch: boolean) { this.el.className = 'tip'; this.pins.className = 'pins'; this.word.setAttribute('role', 'status'); this.el.append(this.pins, this.word); try { this.known = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* a private window */ } }
   /** He has done it, so it is never said again: not after closing the page either. */ learn(what: string) { if (this.known.has(what)) return; this.known.add(what); this.keep(); } /** Somebody new is playing. */ forget() { this.known.clear(); this.from = null; this.keep(); } private keep() { try { localStorage.setItem(KEY, JSON.stringify([...this.known])); } catch { /* same */ } }
+  /** Somebody stands in front of him. */ faced = false; private fought = 0;
   /** What he could do now and has never done. */
   private lesson(g: Game) {
-    const y = g.hunter, no = (w: string) => !this.known.has(w); if (y.held || !g.input.enabled || g.hands.busy) return '';
+    const y = g.hunter, no = (w: string) => !this.known.has(w); if (y.held || !g.input.enabled || g.hands.busy) return ''; if (no('hit') && this.faced && (y.weapon === 'none' || y.weapon === 'wrench')) { if ((this.fought += 1 / 60) > 7) this.learn('hit'); else return this.touch ? '' : '<kbd>Click</kbd>Hit<kbd>Right click</kbd>Push'; }
     if (no('walk') && !this.touch) { this.from ??= { x: y.pos.x, z: y.pos.z }; if (Math.hypot(y.pos.x - this.from.x, y.pos.z - this.from.z) > 1.2) this.learn('walk'); else return '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>Walk'; }
     if (no('bag') && y.bag.has('backpack')) return this.touch ? 'Open the backpack: the button at the top right' : '<kbd>Tab</kbd>Open the backpack';
     if (no('draw')) { if (y.slung !== 'none') { this.away = true; return this.touch ? '' : '<kbd>2</kbd>Take the gun out'; } if (this.away && y.weapon !== 'none') this.learn('draw'); }
