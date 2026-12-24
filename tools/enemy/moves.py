@@ -231,6 +231,24 @@ def arlie(a):
     pat = .5 - .5 * np.cos(2 * np.pi * 2 * t / T); a.hand(c, 'r', FACE + np.stack([-.105 + 0 * t, -.105 - .03 * pat, -.045 - .012 * pat], 1), [.32, .72, .62], [.90, -.10, -.10], [-.8, -.65, -.1], (14, 20, 12), 3); a.hand(c, 'l', FACE + np.stack([.12 + 0 * t, -.30 + .008 * rock, -.115 + 0 * t], 1), [-.42, .15, .90], [-.35, -.35, .87], [.8, -.6, -.2], (12, 18, 11), 4); c.bend('jaw', X, 5 + 3 * wobble(t, T, 33, 1, 4)); a.out('Kneel_Son', c, face=[-.02, .70, .60])
 
 
+def fetched(a):
+    """Arlie on the edge of her cot, watching the stove, and how he is helped up. His feet stay where they are, at the middle of the clip; he sits behind them."""
+    one, b = a.one, a.b; fy, reach, SEAT = b.at['foot_l'][1], b.at['thigh_l'][1] - b.at['calf_l'][1], .46; low, back = SEAT + .085, -reach - .02
+    def feet(c): [foot(c, s, [m * .115, fy, .02 * m], [m * .22, .25, 1.], turn(Y, m * 11)) for s, m in (('l', 1), ('r', -1))]
+    def laps(c, s, m, k=1.):
+        """A hand hanging off his knee; k: how much of that is left."""
+        p = c.joints(); knee = p[f'calf_{s}']; return knee + np.array([m * -.045, .055, -.10]), [m * -.35, -.42, .84], [m * -.20, -1., -.30]
+    T = 8.; c = rest_pose(a, T, low, back); t = c.t; br = np.sin(2 * np.pi * 2 * t / T); c.bend('pelvis', X, 8); c.bend('spine_01', X, 11 + .6 * br); c.bend('spine_03', X, 15 + 1.1 * br); c.bend('neck_01', X, 7); c.bend('head', X, -9 + 2 * wobble(t, T, 41, 1, 2)); c.bend('head', Z, 5 * wobble(t, T, 42, 1, 2)); feet(c)
+    for s, m in (('l', 1), ('r', -1)): at, way, up = laps(c, s, m); a.hand(c, s, at, way, up, [m * .8, -.2, -.6], (20 + 3 * wobble(t, T, 43, 1, 3), 28, 18), 2)
+    c.bend('jaw', X, 3 + 1.5 * wobble(t, T, 44, 1, 3)); a.out('Sit_Fire', c, seat=round(SEAT * 1.06, 3), behind=round(-back * 1.06, 3))
+    # up: he rocks forward until his weight is over his feet, then his knees straighten, then his back
+    T = 3.6; c = rest_pose(a, T, low, back); t = c.t; end = a.get(one, 'Idle_Loop', T, still=.3); end.hips = end.hips + np.array([0, -.03, -.03]); k = path(t, [(0, 0.), (.5, 0.), (1.35, .06), (2.9, 1.), (T, 1.)]); f = path(t, [(0, 0.), (.35, 0.), (1.45, 1.), (2.0, .9), (3.3, 0.), (T, 0.)]); z = path(t, [(0, back), (.7, back), (1.7, back * .42), (2.8, -.03), (T, -.03)]); c.hips[:, 1] = low + (end.hips[:, 1] - low) * k; c.hips[:, 2] = z
+    c.bend('pelvis', X, 8 + 13 * f - 6 * k); c.bend('spine_01', X, 11 + 3 * f - 5 * k); c.bend('spine_03', X, 15 - 4 * k); c.bend('neck_01', X, 7 - 6 * f); c.bend('head', X, -9 - 12 * f + 8 * k); c.bend('spine_02', Z, 3 * np.sin(np.pi * k)); feet(c); hang = np.array(c.joints()['upperarm_l'])
+    p = c.joints(); u = ease(np.clip((k - .35) / .5, 0, 1))[:, None]; at, way, up = laps(c, 'l', 1); side = np.stack([p['upperarm_l'][:, 0] + .07, p['upperarm_l'][:, 1] - .50, p['upperarm_l'][:, 2] + .07], 1); a.hand(c, 'l', at * (1 - u) + side * u, unit(np.array(way) * (1 - u) + np.array([-.05, -1., .15]) * u), unit(np.array(up) * (1 - u) + np.array([-1., 0, -.2]) * u), [.8, -.1, -.7], (14, 20, 12), 2)
+    at, way, up = laps(c, 'r', -1); side = np.stack([p['upperarm_r'][:, 0] - .06, p['upperarm_r'][:, 1] - .36, p['upperarm_r'][:, 2] + .24], 1); a.hand(c, 'r', at * (1 - u) + side * u, unit(np.array(way) * (1 - u) + np.array([.1, -.2, 1.]) * u), unit(np.array(up) * (1 - u) + np.array([.6, -.8, 0]) * u), [-.8, -.5, -.4], (26, 36, 22), 2)
+    c.bend('jaw', X, 3 + 9 * f); soften(c, ('upperarm_l', 'upperarm_r'), 2); a.out('Get_Up', c, over=3.1)
+
+
 def ax(c, s):
     """The axis its fingers fold about."""
     B = c.b; h = c.w[f'hand_{s}']; e = B.at[f'hand_{s}']; d = unit(B.at[f'middle_01_{s}'] - e); u = unit(np.cross(B.at[f'index_01_{s}'] - e, B.at[f'pinky_01_{s}'] - e)) * (1 if s == 'r' else -1); return np.einsum('nij,j->ni', h, B.R[f'hand_{s}'].T @ np.cross(d, u))
@@ -260,7 +278,7 @@ def cody(a):
     M.crawl(a.b, lambda name, c, **more: out(name, c, **more) if name in keep else None, {}, {}, 'cody')
 
 
-WHO = {'cody': cody, 'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': lambda a: (arlie(a), gunman(a))}
+WHO = {'cody': cody, 'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': lambda a: (arlie(a), gunman(a), fetched(a))}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); base = os.environ.get('MOTION', 'raw/motion'); import glob
     libs = [Library(glob.glob(f'{base}/**/{f}', recursive=True)[0]) for f in ('AnimationLibrary_Godot_Standard.glb', 'UAL2_Standard.glb')]

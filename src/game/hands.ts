@@ -1,5 +1,6 @@
 /** The one agreement between things and hands. A thing says where a hand belongs and moves itself; the hand goes there, holds on while it moves, and lets go. */
 import type { Object3D, Vector3 } from 'three';
+import type { Enemy } from './enemy';
 /** knob: palm round it, turns. lever: fingers over it, presses down. pull: fingers hooked behind a handle. edge: flat fingers on the edge of a door, window or board. lid: fingertips under a rim. key: thumb and finger, something small that turns. grab: a whole hand round a thing you take. pinch: finger and thumb on a small thing you take. push: open palm. strike: a flat stone wheel under the thumb, for a lighter. */
 export type Grip = 'knob' | 'lever' | 'pull' | 'edge' | 'lid' | 'key' | 'grab' | 'pinch' | 'push' | 'strike';
 export type Act = {
@@ -18,6 +19,7 @@ export interface Hands { /** One pull at a bolt that has rusted in, both hands o
   /** Lays the shotgun on the floor there, lets go, and stands with both hands open and up until that says so. down: the gun as it lies; it is no longer his. */ layDown?(at: Vector3, until: () => boolean, down?: (gun: Object3D) => void): Promise<boolean>;
   /** Heavy furniture pushed along the floor in heaves, both palms on its end, while you walk at it. at rides on the piece: middle of that end near its top, -z the way it goes. half: half as wide as that end. moved: metres since the last frame. */ shift?(at: Object3D, far: number, moved: (by: number) => void, half?: number): Promise<boolean>;
   /** Breaks something with his boot: he steps up to it, looks at it and kicks. Done as the sole lands, so the noise and the breaking go right after it. at: where the sole lands, from the ground to about knee height. */ kick?(at: Vector3): Promise<void>;
+  /** Holds out his hand to Arlie, who sits (clip Sit_Fire, planted, his feet at his place), stands him up and lets go; Arlie's hand stays raised for a Trail to take over. Bring him within two metres in front of him first. until: how long he holds it out before it is taken, .6 s at least. met: their hands touch. */ lend?(who: Enemy, o?: { until?: () => boolean; met?: () => void }): Promise<boolean>;
   /** His hands on his thighs for as long as hunter.seat is set. Set that first. */ rest?(): Promise<void>;
   /** His ear on a door until that is true, or until he takes a step. Bring him there first, looking along the door, his eyes about .17 m from it. at: where his palm goes, some .4 m ahead of his face, -z into the door. */ hark?(at: Object3D, until: () => boolean): Promise<void>;
   /** Opens Kayla's present in front of him, by feel: the bow, the paper torn off twice, and the flashlight out of it in his left hand, where it stays. torn: each tear, 1 and 2. lit: his thumb is on the switch, turn it on now. fell: where the paper lands, for her card. False if something stopped him. */ unwrap?(o: { torn?: (i: number) => void; lit: () => void; fell?: (at: Vector3) => void }): Promise<boolean>;
