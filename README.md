@@ -31,6 +31,7 @@ Keyboard and mouse: WASD, Shift to run, X to turn round quickly, mouse to turn, 
 | `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `moves.py` and `moves.mjs` moves added to finished people without building them again (no MakeHuman needed), `pack.mjs` writes `public/assets/people/` |
 | `tools/revolver.py`, `tools/revolver.mjs` | the .38, from the Detective Special in CREDITS.md (`pip install bpy`): takes it apart into the parts `src/game/revolver.ts` moves, then packs it |
 | `tools/backpack.mjs`, `tools/backpack.py` | Kayla's backpack, from the scan in CREDITS.md: `backpack.mjs light`, `backpack.py`, `backpack.mjs`. `src/game/backpack.ts` opens it |
+| `tools/wrapping.mjs` | The torn paper of Kayla's present, from the model in CREDITS.md |
 | `tools/jar.mjs` | The water jar, from the model in CREDITS.md |
 | `tools/double.mjs` | Randy's double-barrelled shotgun, from the model in CREDITS.md |
 | `tools/irons.py`, `tools/irons.mjs` | the lug wrench, the bolt cutters and the razor, from the models in CREDITS.md; `src/game/irons.ts` opens and shuts the cutters, `src/game/stroke.ts` holds the swings and punches, `src/game/barber.ts` the shave, `src/game/hush.ts` the hand over Cody's mouth, `src/game/manner.ts` what they share |
