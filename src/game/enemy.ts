@@ -133,6 +133,7 @@ export class Enemy {
   /** Where the story sends him, and what he looks at once he is there. While it does he neither hears nor hunts. */
   private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null };
   /** Under the story's orders until wake() or a shot. */
+  /** What he is doing now. */ get clip() { return this.anim.top?.clip.name ?? ''; }
   walk(x: number, z: number, speed = this.K.slow, look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.lead = { going: true, speed, look }; this.heard.set(x, 0, z); this.enter('led'); this.go(); /* sent somewhere else while he walks, he only turns: the clip goes on */ const clip = speed > 1.5 ? this.K.run : this.K.walk; if (this.anim.top?.clip.name !== clip) this.len = this.anim.play(clip, .3, true); }
   /** Stands where he is. */ stand(look: P2 | null = null) { if (!this.alive) return; this.facing = null; this.unseat(); this.lead = { going: false, speed: 0, look }; if (this.state !== 'led') this.enter('led'); this.anim.play(this.K.idle, .4, true); }
   /** One blow at whatever he stands in front of. */ blow() { this.anim.play('Attack_B', .15, false); return this.facts.Attack_B?.hit ?? .7; }
