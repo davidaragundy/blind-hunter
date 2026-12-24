@@ -41,7 +41,7 @@ async function story(s: Stage) {
   const H = await home(s), { play, line, think } = H; const wake = () => { black = .99; s.game.input.enabled = true; you.held = false; };
   if (up || ['torn', 'key', 'hair'].includes(s.from)) { s.thing('shelf').set(1); s.thing('shelf').off = true; }
   if (s.way === 'barn') { you.health = Math.max(you.health, 100); H.hum(); H.tractor(false); s.thing('shelf').set(1); s.thing('shelf').off = true; const gun = STEPS2.includes(s.from) ? undefined : await deputy(s, H, wake); if (gun === undefined) { you.pos.set(6.7, 0, 8.7); you.yaw = 90; wake(); } if (s.from !== 'down') await siege(s, H, gun); return under(s, H); }
-  if (s.way === 'cellar') { you.health = Math.max(you.health, 100); s.thing('shelf').set(1); await out(s, H, wake); return s.win({ title: 'She’s out', text: 'Both of you, in the rain, with the porch light on. The drive home comes soon.' }); }
+  if (s.way === 'cellar') { you.health = Math.max(you.health, 100); s.thing('shelf').set(1); await out(s, H, wake); return s.leave('sundays', 'home'); }
   if (up) return again(s, H, wake);
   // The first time. In by the back door with nothing in his hands, or over the glass.
   if (step <= 0) { await s.wait(.6); if (H.way === 'window') { you.pos.set(12.5, 0, 7.6); you.yaw = 180; s.game.hands.gash = 1; play('curtain', V(13.2, 1.5, 7.6), .6); } else { you.yaw = 160; play('doorShut', V(6.4, 1, 0), .5); } await s.wait(.9); wake(); lamp(s); s.goal('Find her', H.way === 'window' ? 'There’s a candle by the back door.' : 'Somebody hung up a yellow coat.'); await coat(s, H); } else if (step === 1) { you.pos.set(6.6, 0, 1.6); you.yaw = 60; wake(); lamp(s); }
