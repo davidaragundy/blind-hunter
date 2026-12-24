@@ -5,5 +5,5 @@ const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z);
 /** Folded flat with the gun in it, its holster up (+z). */
 export function folded(belt: GLTF, gun: GLTF, rounds: number) {
   const o = new T.Group(), turned = new T.Group(), top = new T.Group(), under = new T.Group(), r = new Revolver(gun); r.fill(rounds); r.tick(0); r.root.position.copy(HOLSTER.p); r.root.quaternion.copy(HOLSTER.q); for (const k of belt.scene.clone(true).children.slice()) (k.name === 'Holster' ? top : under).add(k); top.add(r.root);
-  for (const g of [top, under]) { g.rotation.y = Math.PI / 2; const f = new T.Group(); f.add(g); o.add(f); } under.parent!.scale.z = .12; top.parent!.position.z = -.105; o.traverse((k: any) => { if (k.isMesh) k.castShadow = k.receiveShadow = true; }); turned.add(o); o.position.set(-.03, .06, 0); return turned;
+  for (const g of [top, under]) { g.rotation.y = Math.PI / 2; const f = new T.Group(); f.add(g); o.add(f); } under.parent!.scale.set(.55, 1, .12); under.parent!.position.x = .06; top.parent!.position.z = -.105; o.traverse((k: any) => { if (k.isMesh) k.castShadow = k.receiveShadow = true; }); turned.add(o); { const c = new T.Box3().setFromObject(o).getCenter(V()); o.position.set(-c.x, -c.y, 0); } return turned;
 }
