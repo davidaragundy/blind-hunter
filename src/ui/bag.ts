@@ -1,5 +1,5 @@
 /** The inventory: a picture of each thing he carries, what it is, and what he can do with it. The game waits while it is open. */
-import { ITEMS } from '../game/bag'; import { PAPERS, pages } from '../game/papers';  import type { Game } from '../game/game';
+import { means } from '../settings'; import { ITEMS } from '../game/bag'; import { PAPERS, pages } from '../game/papers';  import type { Game } from '../game/game';
 const h = (html: string) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild as HTMLElement; };
 /** The picture of a thing: a photograph, or the paper itself. */
 export function picture(id: string) { const f = h(`<span class="pic" aria-hidden="true"></span>`); if (id in PAPERS) void pages(id).then(([c]) => { const s = document.createElement('canvas'), w = 420; s.width = w; s.height = Math.round(w * c.height / c.width); s.getContext('2d')!.drawImage(c, 0, 0, s.width, s.height); s.className = 'sheetlet'; f.append(s); }); else { const i = new Image(); i.src = `/assets/items/${id}.webp`; i.alt = ''; i.draggable = false; i.onerror = () => i.remove(); f.append(i); } return f; }
@@ -30,7 +30,7 @@ export class BagPage {
   }
   private act() { const id = this.ids[this.at], I = ITEMS[id]; if (!I?.use || (I.heals && this.game.hunter.health > 99)) return; this.close(() => { if (I.heals) void this.game.treat(id); else this.game.hunter.bag.onUse(id); }); }
   private key(e: KeyboardEvent) {
-    const c = e.code; 
+    const c = means(e.code); 
     if (e.repeat && !c.startsWith('Arrow')) return; const cols = getComputedStyle(this.grid).gridTemplateColumns.split(' ').length, to = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: -cols, KeyW: -cols, ArrowDown: cols, KeyS: cols }[c]; if (to) { e.preventDefault(); const n = this.at + to; if (n >= 0 && n < this.ids.length) this.pick(n); }
     else if (c === 'Tab' || c === 'Escape' || c === 'KeyI') { e.preventDefault(); this.close(); } else if (c === 'Enter' || c === 'KeyE') { e.preventDefault(); this.act(); }
   }
