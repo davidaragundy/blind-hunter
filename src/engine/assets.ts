@@ -78,13 +78,14 @@ export class Assets {
       this.mats.set(key, w); return lit(w); }
     /* fade|width,length|scan: earth or leaves that thin out towards their edges instead of ending in a line. Both in repeats of the scan, 0 for a side that has no edge */ const soft = /^fade\|([\d.]+),([\d.]+)\|(.+)/.exec(name), base = soft ? soft[3] : name;
     const m = new T.MeshStandardMaterial({ name: key, ...(soft && { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), color: new T.Color(...((tint?.split(',').map(Number) ?? TONE[base] ?? [1, 1, 1]) as [number, number, number])), roughness: 1, metalness: name === 'rusty_metal_02' ? .8 : 0 }); this.mats.set(key, m); m.normalScale.set(1, -1);
-    const [c, n, a, g] = await Promise.all([this.scan(base + '_c'), this.scan(base + '_n'), this.scan(base + '_a'), this.tex('surfaces/grime.jpg', false)]); c.colorSpace = T.SRGBColorSpace; m.map = c; m.normalMap = n; m.roughnessMap = m.aoMap = a; m.needsUpdate = true;
+    /* Before anything is waited for: another piece can ask for this surface meanwhile, and a lesson given after lit() would wipe out its light and leave it pitch black. */ const grime = { value: null as T.Texture | null };
     m.onBeforeCompile = (s) => {
-      s.uniforms.grime = { value: g }; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D grime; float wetness = 0.;')
+      s.uniforms.grime = grime; s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform sampler2D grime; float wetness = 0.;')
         .replace('#include <map_fragment>', `#include <map_fragment>\nfloat gr = texture2D(grime, vMapUv * .293).r; diffuseColor.rgb *= mix(.42, 1.12, smoothstep(.32, .62, gr));${soft ? `{ vec2 lim = vec2(${(+soft[1]).toFixed(3)}, ${(+soft[2]).toFixed(3)}), q = min(vMapUv, lim - vMapUv); float d = lim.x * lim.y > 0. ? min(lim.x, lim.y) * .5 - length(vMapUv - lim * .5) : min(lim.x > 0. ? q.x : 9., lim.y > 0. ? q.y : 9.), stone = dot(texture2D(map, vMapUv).rgb, vec3(.6)); diffuseColor.a = smoothstep(0., .05, d) * smoothstep(.42, .62, d * 2.1 + (texture2D(grime, vMapUv * .53 + .2).r - .5) * 1.1 + (stone - .3) * .7); }` : ''}${wet ? 'wetness = smoothstep(.50, .43, texture2D(grime, vMapUv * .81 + .37).r); diffuseColor.rgb *= mix(1., .5, wetness);' : ''}`)
         .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .06, wetness);')
         .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal = normalize(mix(normal, nonPerturbedNormal, wetness * .96));');
-    }; m.customProgramCacheKey = () => (wet ? 'wet' : 'dry') + (soft ? soft[1] + ',' + soft[2] : ''); return lit(m);
+    }; m.customProgramCacheKey = () => (wet ? 'wet' : 'dry') + (soft ? soft[1] + ',' + soft[2] : ''); lit(m);
+    const [c, n, a, g] = await Promise.all([this.scan(base + '_c'), this.scan(base + '_n'), this.scan(base + '_a'), this.tex('surfaces/grime.jpg', false)]); c.colorSpace = T.SRGBColorSpace; m.map = c; m.normalMap = n; m.roughnessMap = m.aoMap = a; grime.value = g; m.needsUpdate = true; return m;
   }
   /** Brings the files of a place onto this device without unpacking any: small machines have no room for two places at once. */
   async fetchOnly(d: { shell: string; light?: string }, seen: string, props: string[], people: string[]) {
