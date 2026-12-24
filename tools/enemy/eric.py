@@ -14,10 +14,8 @@ def eric(out):
     for name, d in (('Clothes', h.wear('clothes', 'male_casualsuit01')), ('Boots', h.wear('clothes', 'shoes04'))):
         c = d['co']; arm = d['w'][:, [names.index(f'{b}_{q}') for b in ('upperarm', 'lowerarm', 'hand') for q in 'lr']].sum(1)
         if name == 'Clothes': ok = (arm < .55)[d['fv']].all(1) & (c[d['fv']][..., 1].mean(1) > .09); d['fv'], d['fu'] = d['fv'][ok], d['fu'][ok]
-        t, t2 = triangles(d['fv'], d['fu']); no = normals(c, t); uv = d['uv'] * [1, -1] + [0, 1]; S = (2048, 2048) if name == 'Clothes' else (1024, 1024); base = os.path.basename(d['dir']); belt = h.head_at['spine_01'][1] - .02
-        low = np.zeros(len(c)); part = pieces(len(c), d['fv'])
-        for p in np.unique(part[np.unique(d['fv'])]): on = part == p; low[on] = c[on][:, 1].min() < .4
-        (P, N, L), m = raster(uv % 1 if uv.max() > 1.01 else uv, t2, S, [c[t], no[t], np.repeat(low[t][..., None], 3, -1).astype(float)]); L = L[..., :1]
+        t, t2 = triangles(d['fv'], d['fu']); no = normals(c, t); uv = d['uv'] * [1, -1] + [0, 1]; S = (2048, 2048) if name == 'Clothes' else (1024, 1024); base = os.path.basename(d['dir'])
+        (P, N), m = raster(uv % 1 if uv.max() > 1.01 else uv, t2, S, [c[t], no[t]]); across = (np.arange(P.shape[1]) + .5) / P.shape[1]; L = np.broadcast_to(((across > .345) & (across < .715)).astype(np.float32)[None, :, None], (*P.shape[:2], 1))  # the jeans lie in the middle of the sheet, the shirt on both sides
         photo_ = photo(f"{d['dir']}/{base}_diffuse.png", S); f = f"{d['dir']}/{base}_ao.png"; ao = photo(f, S)[..., 0] if os.path.exists(f) else np.ones(S, np.float32); f = f"{d['dir']}/{base}_normal.png"; nm = photo(f, S) * 2 - 1 if os.path.exists(f) else np.zeros(P.shape) + [0, 0, 1]
         Q = P + 5.; warp = np.stack([fbm(Q * 9 + k * 31, 3) for k in range(3)], -1); k = grey(photo_)
         if name == 'Clothes':

@@ -272,9 +272,9 @@ export class Father implements Hands {
   }
   /** The pocket lamp on his shirt: -1 while there is none. */ chest = -1; private cap: { o: T.Object3D; glass: T.MeshStandardMaterial[]; hung: boolean } | null = null;
   /** The left of his chest, where a pocket flap would be: it turns with him and not with his eyes. */
-  private breast(): Spot { const c = this.view.cam, y = new T.Euler().setFromQuaternion(c.quaternion, 'YXZ').y, q = Q(0, y / DEG, 0); return { p: V(-.115, -.335, -.045).applyQuaternion(q).add(c.position), q }; }
+  private breast(): Spot { if (this.hunter.breast) return this.hunter.breast; const c = this.view.cam, y = new T.Euler().setFromQuaternion(c.quaternion, 'YXZ').y, q = Q(0, y / DEG, 0); return { p: V(-.115, -.335, -.045).applyQuaternion(q).add(c.position), q }; }
   private chestLamp() {
-    if (this.chest < 0) { if (this.cap?.hung) { this.cap.o.removeFromParent(); this.cap = null; } return; } if (!this.cap) { this.cap = { ...this.lamp(this.left, 'chestlamp'), hung: true }; this.view.world.add(this.cap.o); } const c = this.cap; for (const m of c.glass) m.emissiveIntensity = m.userData.full * Math.max(.002, this.chest); if (c.hung) { const b = this.breast(); c.o.position.copy(b.p); c.o.quaternion.copy(b.q).multiply(Q(-6, 0, 0)); }
+    if (this.chest < 0) { if (this.cap?.hung) { this.cap.o.removeFromParent(); this.cap = null; } return; } if (!this.cap) { this.cap = { ...this.lamp(this.left, 'chestlamp'), hung: true }; this.view.world.add(this.cap.o); } const c = this.cap; for (const m of c.glass) m.emissiveIntensity = m.userData.full * Math.max(.002, this.chest); if (c.hung) { const b = this.breast(); c.o.position.copy(b.p); c.o.quaternion.copy(b.q); }
   }
   async clip(first: boolean, now: () => void) {
     if (this.lit) await this.show(null); if (this.doing) return; const n = ++this.n, H = this.hunter, L = this.left; this.clear(); this.drop(); this.doing = true; H.put = 1; if (H.weapon === 'shotgun') await this.each(() => H.away > .5 || n !== this.n); if (n !== this.n) return;
