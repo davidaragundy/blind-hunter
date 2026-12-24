@@ -20,3 +20,12 @@ export function lift(bone: (n: string) => T.Object3D, goal: T.Vector3, w: number
   const a = bone('upperarm_r'), m = bone('lowerarm_r'), e = bone('hand_r'); a.updateWorldMatrix(true, true); const A = at(a), M = at(m), E = at(e), k = E.clone().lerp(goal, w), la = A.distanceTo(M), lb = M.distanceTo(E), d = k.sub(A), L = Math.min(d.length(), (la + lb) * .985); d.normalize(); const c = (la * la + L * L - lb * lb) / (2 * L), h = Math.sqrt(Math.max(0, la * la - c * c)), pole = M.clone().sub(A); pole.addScaledVector(d, -pole.dot(d)).normalize().lerp(new T.Vector3(0, -1, 0), w); pole.addScaledVector(d, -pole.dot(d)).normalize();
   const elbow = A.clone().addScaledVector(d, c).addScaledVector(pole, h), hand = A.clone().addScaledVector(d, L); swing(a, new T.Quaternion().setFromUnitVectors(M.clone().sub(A).normalize(), elbow.sub(A).normalize())); const M2 = at(m); swing(m, new T.Quaternion().setFromUnitVectors(at(e).sub(M2).normalize(), hand.sub(M2).normalize()));
 }
+/** Where something lies in his right hand: the middle of his fingers, y out of the palm, x along the fingers. */
+export function inHand(bone: (n: string) => T.Object3D, up = .016) {
+  const E = at(bone('hand_r')), f = at(bone('middle_01_r')).sub(E).normalize(), n = at(bone('index_01_r')).sub(E).cross(at(bone('pinky_01_r')).sub(E)).normalize(), tip = at(bone('middle_02_r')); n.addScaledVector(f, -n.dot(f)).normalize();
+  return { p: tip.addScaledVector(n, up), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f, n, new T.Vector3().crossVectors(f, n))), f, n };
+}
+/** After lift: he holds the open hand out to somebody, palm up. way: where the fingers point. */
+export function offer(bone: (n: string) => T.Object3D, way: T.Vector3, w: number) {
+  const h = inHand(bone), to = way.clone().normalize(), up = UP.clone().addScaledVector(to, -to.y).normalize(); swing(bone('hand_r'), part(frame(up, to).multiply(frame(h.n, h.f).invert()), w));
+}
