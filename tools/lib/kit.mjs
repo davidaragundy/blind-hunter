@@ -8,8 +8,8 @@ export const SIZE = new Proxy({ glass: 1, wax: 1, plain: 1, glow: 1, weathered_p
 let seed = 7; export const rnd = () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const gauss = (s) => s * Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.28318 * rnd());
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], sub = (a, b) => add(a, b, -1), dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = (a) => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
-const scan = (n) => n.split('@')[0], maps = {};
-async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain' || n === 'glow' || /^(text|image|cut|haze)\|/.test(n)) return () => 0;
+const scan = (n) => n.split('@')[0].replace(/^fade\|[\d.,]+\|/, ''), maps = {};
+async function height(n) { n = scan(n); if (n === 'glass' || n === 'wax' || n === 'plain' || n === 'glow' || /^(text|image|cut|haze|pic)\|/.test(n)) return () => 0;
   if (maps[n]) return maps[n]; const { data, info } = await sharp(`tools/relief/${n}.png`).resize(1024, 1024).greyscale().raw().toBuffer({ resolveWithObject: true });
   const s = Uint8Array.from(data).sort(), mid = s[s.length >> 1]; return (maps[n] = (u, v) => { const w = info.width, x = (u - Math.floor(u)) * w, y = (v - Math.floor(v)) * w, i = x | 0, j = y | 0, f = x - i, g = y - j, at = (a, b) => (data[(b % w) * w * info.channels + (a % w) * info.channels] - mid) / 255; return (at(i, j) * (1 - f) + at(i + 1, j) * f) * (1 - g) + (at(i, j + 1) * (1 - f) + at(i + 1, j + 1) * f) * g; });
 }
@@ -26,6 +26,7 @@ export class Shell {
   }
   pile(name, mat, origin = [0, 0, 0]) { const p = new Pile(name, mat, origin); this.parts.push(p); return p; }
   async write(file) {
+    this.parts = this.parts.filter((p) => p.F.length); for (const p of this.parts) if (p.N && p.N.length !== p.P.length) throw new Error(`${p.name}: ${p.P.length} corners, ${p.N.length} normals`);
     const d = new Document(), b = d.createBuffer(), sc = d.createScene(), mats = {};
     for (const { name, mat, P, UV, F, N, origin = [0, 0, 0] } of this.parts) {
       const n = P.map(() => [0, 0, 0]), T = []; for (const f of F) for (let k = 2; k < f.length; k++) { const t = [f[0], f[k - 1], f[k]], c = cross(sub(P[t[1]], P[t[0]]), sub(P[t[2]], P[t[0]])); T.push(t); for (const i of t) n[i] = add(n[i], c); }
