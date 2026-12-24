@@ -87,7 +87,7 @@ export class Thing {
   tick(you: T.Vector3, dt = 0) { this.creak -= dt; this.told(dt); this.glides(dt); if (this.guard) this.lean(you, dt);
     if (this.far && !this.moving) { const a = new T.Vector3(), flat = (o: T.Object3D) => { o.getWorldPosition(a); return Math.hypot(a.x - you.x, a.z - you.z); }; this.hand = flat(this.far) < flat(this.near) ? this.far : this.near; }
     if (!this.guard || this.broken || this.moving && (!this.mine || this.run)) return; // a leaf in the way of your body waits until you have stepped aside
-    const shut = this.k < .02, want = shut ? GROUP.shut : GROUP.bars; if (this.guard.collisionGroups() === want) return; const b = new T.Box3(); for (const m of this.meshes) b.expandByObject(m); if (b.distanceToPoint(you.clone().setY(1)) > .34) this.guard.setCollisionGroups(want);
+    const shut = this.k < .02, want = shut ? GROUP.shut : GROUP.bars; if (this.guard.collisionGroups() === want) return; const b = new T.Box3(); for (const m of this.meshes) b.expandByObject(m); if (b.distanceToPoint(you.clone().setY(1)) <= .34) return; /* nor does it get hard inside anybody else: he would hang in it */ const G = this.guard; if (this.level.phys.world.intersectionWithShape(G.translation(), G.rotation(), G.shape, undefined, GROUP.people)) return; G.setCollisionGroups(want);
   }
 }
 /** All of them, and which one you are looking at. */
