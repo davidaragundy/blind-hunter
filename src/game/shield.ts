@@ -26,6 +26,6 @@ export function inHand(bone: (n: string) => T.Object3D, up = .016) {
   return { p: tip.addScaledVector(n, up), q: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(f, n, new T.Vector3().crossVectors(f, n))), f, n };
 }
 /** After lift: he holds the open hand out to somebody, palm up. way: where the fingers point. */
-export function offer(bone: (n: string) => T.Object3D, way: T.Vector3, w: number) {
-  const h = inHand(bone), to = way.clone().normalize(), up = UP.clone().addScaledVector(to, -to.y).normalize(); swing(bone('hand_r'), part(frame(up, to).multiply(frame(h.n, h.f).invert()), w));
+export function offer(bone: (n: string) => T.Object3D, way: T.Vector3, w: number, down = false) {
+  const h = inHand(bone), to = way.clone().normalize(), up = UP.clone().addScaledVector(to, -to.y).normalize().multiplyScalar(down ? -1 : 1); swing(bone('hand_r'), part(frame(up, to).multiply(frame(h.n, h.f).invert()), w));
 }
