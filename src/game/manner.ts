@@ -49,4 +49,4 @@ export function lean(bones: Bones, axis: T.Vector3, deg: number, face: T.Vector3
   for (const [n, k] of [['spine_01', .16], ['spine_02', .22], ['spine_03', .24], ['spine_04', .24], ['spine_05', .14]] as const) { const b = bones.get(n)!; b.updateWorldMatrix(true, false); swing(b, new T.Quaternion().setFromAxisAngle(axis, deg * k * DEG)); }
   if (face) for (const [n, k] of [['neck_01', .5], ['head', 1]] as const) { const b = bones.get(n)!; b.updateWorldMatrix(true, false); const look = V(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())), q = new T.Quaternion().setFromUnitVectors(look, face.clone().sub(at(b)).normalize()); swing(b, new T.Quaternion().slerp(q, k * w)); }
 }
-export { UP, glide };
+export { UP, glide, swing };
