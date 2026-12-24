@@ -4,7 +4,7 @@ const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), CUT = V(-
 
 /** His double-barrelled shotgun, in both his hands. aim: on you, however he walks. lower: it sinks, and he cries. fire: one barrel. */
 export async function twelve(s: Stage, e: Enemy) {
-  const o = double(await s.game.assets.model('double.glb')); e.wield(o); e.K = { ...e.K, idle: 'Aim_Idle', walk: 'Aim_Walk', run: 'Aim_Walk' }; void s.each(() => { o.visible = !e.off; return !e.tool; });
+  const o = double(await s.game.assets.model('double.glb')); e.wield(o); e.K = { ...e.K, idle: 'Aim_Idle', walk: 'Aim_Walk', run: 'Aim_Walk' }; void s.each(() => { o.visible = !e.off && !o.userData.away; return !e.tool; });
   return { o, aim(fade = .5) { e.act('Aim_Idle', true, fade); }, lower() { const long = e.act('Lower', false, .3); void s.wait(long - .1).then(() => { if (e.clip === 'Lower') e.act('Cry', true, .2); }); }, muzzle: () => o.localToWorld(V(0, .794, .071)), fire() { e.act('Aim_Fire', false, .04); } };
 }
 /** Somebody drives in at the gate: two lamps that come through every gap between the boards. Made before the picture starts, because a new light would make it stop. */
