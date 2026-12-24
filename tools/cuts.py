@@ -104,7 +104,7 @@ CUTS['pstep'] = CUTS['stone']; CUTS['boot'] = CUTS['stoneHard']; CUTS['pwood'] =
 LOOPS = {
     'carInside': dict(db=-24, hp=50, takes=['581022@62+24']), 
     # the air of each place, always there: see src/engine/air.ts
-    'airOut': dict(db=-30, hp=50, takes=['546759@1.6+28']), 'airHouse': dict(db=-30, hp=35, takes=['591664@1.6+22']), 'airCellar': dict(db=-32, hp=35, takes=['351792@20+30']), 'airMine': dict(db=-30, hp=45, takes=['164785@20+30']),
+    'airOut': dict(db=-30, hp=50, takes=['546759@1.6+28']), 'airHouse': dict(db=-30, takes=[[('187292@60+46', 40, -30), ('716989@69+46', 200, -33)]]), 'airCellar': dict(db=-32, hp=35, takes=['351792@20+30']), 'airMine': dict(db=-30, hp=45, takes=['164785@20+30']),
     'stove': dict(db=-24, hp=130, takes=['770108@2+23']), 'wind': dict(db=-20, hp=70, takes=['573194@28+31']),
     'boiler': dict(db=-21, hp=50, takes=['854889@14+15']), 'breaker': dict(db=-22, takes=['677736@4+16']), 'winch': dict(db=-17, hp=40, takes=['841263@30+13']), 'drip': dict(db=-20, hp=100, takes=['554161@13.9+24']), 'bathTap': dict(db=-20, hp=200, takes=['452751@2+15']), 'dawnBirds': dict(db=-25, hp=300, takes=['846505@20+28']), 'rain': dict(db=-23, hp=70, takes=['637780@3+20'])}
 
