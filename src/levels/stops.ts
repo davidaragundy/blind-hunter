@@ -48,7 +48,7 @@ export const PARTS: Part[] = [
     { id: 'knocks', name: 'Two knocks', start: below, here: /^Get her out/ },
     { id: 'bolt', name: 'The rusted bolt', start: { ...below, from: 'bolt' }, here: /^Don’t let him find you/ },
     { id: 'hole', name: 'Four people in the dark', go: async (j) => { j.to(4.3, 7.1, 180); await j.press('Crawl in'); await j.until(() => j.you.bodiless); }, here: (j) => j.you.bodiless },
-    { id: 'fire', name: 'Put that fire out', start: { ...below, from: 'lock' }, go: async (j) => { j.to(5.75, 6.35, 270); await j.until(/^Put that fire out/, 60); }, here: /^Put that fire out/ },
+    { id: 'fire', name: 'Put that fire out', start: { ...below, from: 'lock' }, go: async (j) => { await j.until(/^Get her out/); j.to(5.75, 6.35, 270); await j.until(/^Put that fire out/, 60); }, here: /^Put that fire out/ },
     { id: 'mad', name: 'Be mad at me', start: { ...below, from: 'mad' }, here: /^Get that lock off/ },
   ] },
 ];
