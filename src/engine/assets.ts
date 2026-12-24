@@ -1,5 +1,5 @@
 /** Everything that comes over the network. Kept once, handed out as often as needed. */
-import * as T from 'three'; import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'; import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'; import { tier, weak } from '../settings'; import { lit } from './baked';
+import * as T from 'three'; import { thin } from './lean'; import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js'; import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'; import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'; import { MeshBVH, acceleratedRaycast } from 'three-mesh-bvh'; import { tier, weak } from '../settings'; import { lit } from './baked';
 T.Mesh.prototype.raycast = acceleratedRaycast;
 export const BASE = import.meta.env.BASE_URL + 'assets/';
 /** In the finished game, what is in every file, put there by vite.config.ts. */ declare const __FILES__: Record<string, string>;
@@ -34,7 +34,7 @@ export class Assets {
     for (const [k, m] of this.mats) if (!this.mark.has('m:' + k)) { this.mats.delete(k); m.dispose(); }
     for (const [k, p] of this.files) {
       if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver|gunbelt|backpack|people\/eric|props\/signal_flashlight)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
-      void p.then((g: any) => { const off = (t: T.Texture) => { const i = this.fresh.indexOf(t); if (i >= 0) this.fresh.splice(i, 1); t.dispose(); }; if (g?.isTexture) return off(g); g?.scene?.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.userData.plain?.dispose(); for (const v of Object.values(o.material)) if ((v as any)?.isTexture) off(v as T.Texture); o.material.dispose(); }); }, () => {});
+      void p.then((g: any) => { const ours = new Set<any>(this.mats.values()), off = (t: T.Texture) => { const i = this.fresh.indexOf(t); if (i >= 0) this.fresh.splice(i, 1); t.dispose(); }; if (g?.isTexture) return off(g); g?.scene?.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.userData.plain?.dispose(); if (ours.has(o.material)) return; /* a scanned surface it only borrowed: the place that is open now may be wearing it too */ for (const v of Object.values(o.material)) if ((v as any)?.isTexture) off(v as T.Texture); o.material.dispose(); }); }, () => {});
     }
   }
   private once<X>(key: string, make: () => Promise<X>): Promise<X> { this.mark.add(key); let p = this.files.get(key); if (!p) { this.total++; p = make().finally(() => { this.done++; this.onProgress(); }); this.files.set(key, p); } return p; }
@@ -47,7 +47,7 @@ export class Assets {
   /** Pictures the graphics card does not have yet. */ private fresh: T.Texture[] = [];
   /** Hands pictures over to the graphics card, for about this many milliseconds. In play one at a time, so that none has to go over in the moment it first comes into view. Comes back true when none are left. */
   hand(ms: number) { const end = performance.now() + ms; while (this.fresh.length) { const t = this.fresh.pop()!; if (t.mipmaps?.length && (t.mipmaps[0] as any).data) this.gl.initTexture(t); if (performance.now() >= end) break; } return !this.fresh.length; }
-  model = (f: string): Promise<GLTF> => this.once(f, async () => { const g = await this.gltf.parseAsync(await this.pull(f), BASE + f.slice(0, f.lastIndexOf('/') + 1)); (g as any).parser = null; /* or it would hold the whole file for as long as the model */ return this.tidy(g); });
+  model = (f: string): Promise<GLTF> => this.once(f, async () => { const g = await this.gltf.parseAsync(await this.pull(f), BASE + f.slice(0, f.lastIndexOf('/') + 1)); (g as any).parser = null; /* or it would hold the whole file for as long as the model */ this.tidy(g); if (f.startsWith('people/') && f !== 'people/eric.glb') await thin(g.scene); return g; });
   private tidy(g: GLTF) { g.scene.traverse((o: any) => { if (o.isSkinnedMesh) wide(o.geometry); if (o.isMesh) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap']) if (o.material[k] && !o.material[k].userData.ok) { o.material[k].userData.ok = true; this.sharp(o.material[k]); } }); return g; }
   tex = (f: string, color = true): Promise<T.Texture> => this.once(f, async () => { const t = await new T.TextureLoader().loadAsync(file(f)); t.colorSpace = color ? T.SRGBColorSpace : T.NoColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; return t; });
   scan = (f: string) => this.once('scan:' + f, async () => { const t = this.sharp(await this.ktx.loadAsync(file('surfaces/' + f + '.ktx2'))); t.wrapS = t.wrapT = T.RepeatWrapping; return t; });

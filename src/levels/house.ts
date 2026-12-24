@@ -1,5 +1,5 @@
 /** What every floor of the old man's house needs: people who speak in turn, doors that give way, a flame that is blown out and lit again. */
-import * as T from 'three'; import type { Stage } from '../game/stage'; import type { Voice } from '../engine/audio'; import { flat } from '../engine/maths';
+import * as T from 'three'; import type { Stage } from '../game/stage'; import type { Enemy, Kind } from '../game/enemy'; import type { Voice } from '../engine/audio'; import { flat } from '../engine/maths';
 export type Play = (n: string, at: T.Vector3 | null, v?: number, o?: object) => Voice;
 export function tell(s: Stage) {
   const sound = s.sound, light = s.game.light, you = s.you, play: Play = (n, at, v = 1, o = {}) => sound.play(n, at, v, o);
@@ -11,4 +11,12 @@ export function tell(s: Stage) {
   /** Somebody blows out what he carries. He lights it again: both hands, three seconds. */
   const blow = (after = 2.6) => { const had = light.kind; if (!light.flaming) return; light.take('none'); play('blow', you.eye.clone().addScaledVector(you.ahead, -.35), .9); void s.wait(after).then(() => s.until(() => !s.game.hands.busy)).then(() => { if (light.kind === 'none') light.take(had); }); };
   return { play, line, think, doors, blow };
+}
+export type Cast = { /** On stage, here, facing that way. */ on: (kind: Kind, x: number, z: number, yaw: number, floor?: number) => Enemy; /** Off it. */ off: (kind: Kind) => void; get: (kind: Kind) => Enemy; /** On the stage. */ here: (kind: Kind) => boolean };
+/** Everybody who can come in is there from the start, out of sight: a new face or a new lamp in the middle of a scene would make the picture stop. The story moves them; none of them hits or hunts by himself. lit: who carries a lantern. */
+export async function cast(s: Stage, kinds: Kind[], lit: Kind[] = []): Promise<Cast> {
+  const all = new Map<Kind, Enemy>(); const lamp = (e: Enemy, on: boolean) => { if (!e.lamp) return; e.lamp.power = on ? 1 : 1e-4; e.lamp.light.intensity = 0; e.lamp.o.traverse((o) => { if ((o as T.Mesh).isMesh) o.visible = on; }); };
+  const off = (k: Kind) => { const e = all.get(k)!; e.stand(); e.off = true; e.root.visible = false; e.raise.k = 0; e.place(6.6, -60); lamp(e, false); };
+  for (const k of kinds) { const e = s.spawn(6.6, 1.6, 90, k); if (!e) throw new Error('nobody: ' + k); e.tool?.removeFromParent(); e.tool = null; e.K = { ...e.K, friend: true, hound: false }; e.quiet = true; e.health = 1e5; all.set(k, e); if (lit.includes(k)) await s.game.lantern(e); off(k); }
+  return { get: (k) => all.get(k)!, here: (k) => !all.get(k)!.off, off, on: (k, x, z, yaw, floor = 0) => { const e = all.get(k)!; e.off = false; e.floor = floor; e.pos.y = floor; e.place(x, z); e.yaw = yaw; e.stand(); lamp(e, true); return e; } };
 }

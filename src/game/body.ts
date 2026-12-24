@@ -1,5 +1,5 @@
 /** The rest of him, for when you look down: chest, legs and boots. Nothing here is played back: his feet stay where they are put, and one lifts when the walk says so or when he has turned too far on it. */
-import * as T from 'three'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'; import type { View } from '../engine/view'; import type { Hunter } from './hunter'; import type { Assets } from '../engine/assets'; import { Revolver } from './revolver'; import { HOLSTER } from './gunbelt'; import { litAll } from '../engine/baked'; import { clamp, DEG, ease, flat, heading, lerp, turnTo } from '../engine/maths';
+import * as T from 'three'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js'; import type { View } from '../engine/view'; import type { Hunter } from './hunter'; import type { Assets } from '../engine/assets'; import { Revolver } from './revolver'; import { HOLSTER } from './gunbelt'; import { wrench } from './irons'; import { litAll } from '../engine/baked'; import { clamp, DEG, ease, flat, heading, lerp, turnTo } from '../engine/maths';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), UP = V(0, 1, 0), turned = (x: number, y = 0) => new T.Quaternion().setFromEuler(new T.Euler(x * DEG, y * DEG, 0, 'YXZ'));
 /** A frame with y along the bone and x as near to this as it goes. */ const along = (y: T.Vector3, x: T.Vector3) => { const Y = y.clone().normalize(), Z = x.clone().cross(Y).normalize(); return new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(Y.clone().cross(Z), Y, Z)); };
 type Bone = { o: T.Object3D; p: T.Vector3; q: T.Quaternion };
@@ -13,8 +13,9 @@ function strap(mat: T.Material) {
 }
 /** Up to his waist from the floor. */ const WAIST = .962, IN = { p: HOLSTER.p.clone().add(V(0, WAIST, .016)), q: HOLSTER.q };
 /** The shotgun flat on his back, the barrel up behind his right shoulder. */ const BACK = new T.Matrix4().makeRotationZ(27 * DEG).multiply(new T.Matrix4().makeRotationY(-90 * DEG)).setPosition(.075, .82, -.105);
+/** The lug wrench through his belt, on his left: the bar down his thigh, its arm over the belt and to the back. */ const LOOP = { p: V(.188, WAIST - .275, .030), q: turned(-6, 0) };
 export class Body {
-  private belt: T.Object3D | null = null; private colt: Revolver | null = null; private long12: T.Group | null = null; private asked = false; private fetching = false;
+  private belt: T.Object3D | null = null; private colt: Revolver | null = null; private long12: T.Group | null = null; private asked = false; private bar: T.Object3D | null = null; private asked2 = false; private fetching = false;
   root: T.Object3D; private torso: Bone[]; private feet: Foot[]; private yaw = 0; private fresh = true; private long: number; private L1: number; private L2: number; 
   constructor(file: GLTF, private view: View, private hunter: Hunter, private assets: Assets) {
     this.root = file.scene; let skin!: T.SkinnedMesh; this.root.traverse((o: any) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } if (o.isSkinnedMesh) skin = o; }); view.world.add(this.root);
@@ -29,13 +30,14 @@ export class Body {
   private guns() {
     const H = this.hunter; if (H.belt && !this.belt && !this.asked) { this.asked = true; void Promise.all([this.assets.model('gunbelt.glb'), this.assets.model('revolver.glb')]).then(([b, r]) => { const o = this.belt = b.scene; o.traverse((k: any) => { if (k.isMesh) { k.castShadow = k.receiveShadow = true; k.frustumCulled = false; } }); this.hang(0, o, new T.Matrix4().makeTranslation(0, WAIST, .016)); litAll(o); this.colt = new Revolver(r); this.colt.tick(0); this.hang(0, this.colt.root, new T.Matrix4().compose(IN.p, IN.q, V(1, 1, 1))); }).catch(() => { this.asked = false; }); }
     if (this.belt) this.belt.visible = H.belt; if (this.colt) { this.colt.root.visible = H.belt && H.owns('revolver') && !H.drawn; if (this.colt.root.visible) this.colt.fill(H.rounds); } H.hip = this.belt && H.belt ? this.worn(0, IN.p, IN.q) : null;
+    if (H.iron && !this.bar && !this.asked2) { this.asked2 = true; void this.assets.model('wrench.glb').then((g) => { const o = this.bar = wrench(g); this.hang(0, o, new T.Matrix4().compose(LOOP.p, LOOP.q, V(1, 1, 1))); litAll(o); }).catch(() => { this.asked2 = false; }); } if (this.bar) this.bar.visible = H.iron && !H.inFist; H.loop = H.iron ? this.worn(0, LOOP.p, LOOP.q) : null;
     const slung = H.slung === 'shotgun' && H.away > .9; if (slung && !this.long12 && !this.fetching) { this.fetching = true; void this.assets.surface('brown_leather@.62,.50,.42').then((m) => { this.fetching = false; const g = this.long12 = new T.Group(), gun = H.arms.loose(); gun.applyMatrix4(BACK); g.add(gun, strap(m)); this.hang(4, g, new T.Matrix4()); litAll(g); }, () => { this.fetching = false; }); }
     if (this.long12) { this.long12.visible = slung; if (H.slung !== 'shotgun') { this.long12.removeFromParent(); this.long12 = null; } } H.strap = this.worn(4, V(-.062, 1.385, .135));
   }
   /** Put somewhere else: his feet are simply there. */ reset() { this.fresh = true; this.long12?.removeFromParent(); this.long12 = null; /* its leather belongs to the place he left */ }
   private put(b: Bone, p: T.Vector3, q: T.Quaternion) { const P = b.o.parent!; P.matrixWorld.clone().invert().multiply(new T.Matrix4().compose(p, q, V(1, 1, 1))).decompose(b.o.position, b.o.quaternion, b.o.scale); b.o.updateMatrix(); b.o.matrixWorld.multiplyMatrices(P.matrixWorld, b.o.matrix); }
   tick(dt: number) {
-    const H = this.hunter, cam = this.view.cam, G = H.gait, low = H.sunk, on = H.health > 0 && !(H.held && H.rise < -.2) && !H.bodiless; this.root.visible = on; if (!on) { this.fresh = true; H.breast = H.hip = H.strap = null; return; }
+    const H = this.hunter, cam = this.view.cam, G = H.gait, low = H.sunk, on = H.health > 0 && !(H.held && H.rise < -.2) && !H.bodiless; this.root.visible = on; if (!on) { this.fresh = true; H.breast = H.hip = H.strap = H.loop = null; return; }
     const walks = G.v > .12 && !H.hop, away = turnTo(this.yaw, H.yaw), floor = H.rise; if (this.fresh || Math.abs(away) > 150) this.yaw = H.yaw; else { /* walking, his hips go where he looks; standing, they wait until his neck has had enough */ const slack = walks ? 0 : 28; this.yaw += Math.sign(away) * Math.max(0, Math.abs(away) - slack) * (1 - Math.exp(-(walks ? 9 : 6) * dt)); }
     const down = clamp(-H.pitch / 75), crouch = clamp(low), crawl = clamp(low - 1), f = heading(this.yaw), r = V(-f.z, 0, f.x), look = heading(H.yaw), back = .145 + .05 * down;
     // His neck is under his eyes, and his hips are where that leaves them.
