@@ -97,3 +97,5 @@ Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. B
 - **Memory.** Pictures go to the graphics card while loading, and one a frame for the next place (`assets.hand`). Phones and weak machines only put the next place on disk (`fetchOnly`).
 - **Downloads.** The build marks each file by its content, so browsers keep it until it changes. Always ask for files through `file()` or `Assets`, never by a path of your own.
 - Limits for new files: small thing 2,000 triangles, furniture 5,000 to 10,000, person 35,000; pictures 512, 1024, and 2048 only up close; one material per prop.
+- People further off than 4.5 m are drawn with about a third of their triangles (`src/engine/lean.ts`, worked out when they load).
+- `node tools/cost.mjs <place…>` says what a place costs to draw and which models are over the limits. Run it after a rebuild.
