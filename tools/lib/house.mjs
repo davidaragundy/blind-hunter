@@ -1,5 +1,5 @@
 /** Rooms of a lived-in house: walls with skirting and openings, doors with knobs, shuttered windows, furniture that opens. Metres; x east, y down the plan, z up. */
-import fs from 'node:fs'; import { Shell, rnd } from './kit.mjs'; import { Plan } from './place.mjs';
+import { opens } from './opens.mjs'; import fs from 'node:fs'; import { Shell, rnd } from './kit.mjs'; import { Plan } from './place.mjs';
 const man = JSON.parse(fs.readFileSync('public/assets/props/props.json')), e = [1, 0, 0], s = [0, 1, 0], up = [0, 0, 1], w = [-1, 0, 0], n = [0, -1, 0], down = [0, 0, -1], r4 = (v) => +v.toFixed(4), W = ([x, y, z]) => [r4(x), r4(z), r4(y)];
 export const BRASS = 'plain@.46,.33,.13,.34,1', IRON = 'plain@.09,.085,.08,.5,.9', STEEL = 'plain@.3,.31,.32,.42,1', DARK = 'plain@.02,.017,.014,.9';
 export { e, s, up, w, n, down };
@@ -62,5 +62,5 @@ export class House {
   loose(name, x, y, z = 0, yaw = 0, o = {}) { return this.a.loose(name, x * 100, y * 100, z * 100, -yaw, o) / 100; }
   /** Words on a flat thing: middle, N the way it faces. how: burn, ink, print, paint. */
   words(id, text, c, N, wide, high, how = 'burn') { const U = Math.abs(N[2]) > .5 ? e : [N[1], -N[0], 0], V = Math.abs(N[2]) > .5 ? n : up; this.k.pile(id, `text|${text}|${how}|${(wide / high).toFixed(2)}`).card(c.map((v, i) => v + N[i] * .002), U, V, wide, high); return this; }
-  async write(place, more) { await this.k.write(`public/assets/${place}.glb`); const walk = this.walk.map((r) => r.map((v) => r4(v))); fs.writeFileSync(`public/assets/${place}.json`, JSON.stringify({ shell: place + '.glb', light: place + '.light', rooms: this.walk.map((r) => r.room), walk, height: this.H, wet: [], posts: this.posts.map((p) => p.map(r4)), solid: this.solid.map((p) => p.map(r4)), doors: [], enemies: [], lamps: this.lamps, flames: this.flames, things: this.things, props: this.a.props, ...more }).replace(/},{"(n|id)"/g, '},\n{"$1"')); console.log(this.a.props.length, 'props', this.things.length, 'things'); }
+  async write(place, more) { await this.k.write(`public/assets/${place}.glb`); const walk = this.walk.map((r) => r.map((v) => r4(v))); fs.writeFileSync(`public/assets/${place}.json`, JSON.stringify({ shell: place + '.glb', light: place + '.light', rooms: this.walk.map((r) => r.room), walk, height: this.H, wet: [], posts: this.posts.map((p) => p.map(r4)), solid: this.solid.map((p) => p.map(r4)), doors: [], enemies: [], lamps: this.lamps, flames: this.flames, things: opens(this.things), props: this.a.props, ...more }).replace(/},{"(n|id)"/g, '},\n{"$1"')); console.log(this.a.props.length, 'props', this.things.length, 'things'); }
 }
