@@ -6,7 +6,7 @@ export function picture(id: string) { const f = h(`<span class="pic" aria-hidden
 /** Fetches the pictures of what he may find, so none pops in late. */ export const fetchPictures = () => { for (const id in ITEMS) if (!(id in PAPERS)) new Image().src = `/assets/items/${id}.webp`; };
 export const mood = (health: number) => health > 85 ? 'Fine' : health > 55 ? 'Hurt' : health > 25 ? 'Badly hurt' : 'Barely standing';
 export class BagPage {
-  el = h('<div class="screen over bag"><div class="own"><header><h2></h2><div class="health"><span></span><div class="life"><i></i></div></div></header><div class="grid" role="listbox" aria-label="What you carry"></div></div><div class="one"></div></div>'); private at = 0; private ids: string[] = [];  private onKey = (e: KeyboardEvent) => this.key(e); private off = new AbortController();
+  el = h('<div class="screen over bag"><div class="own"><header><h2></h2><div class="health"><span></span><div class="life"><i></i></div></div></header><p class="after"></p><div class="grid" role="listbox" aria-label="What you carry"></div></div><div class="one"></div></div>'); private at = 0; private ids: string[] = [];  private onKey = (e: KeyboardEvent) => this.key(e); private off = new AbortController();
   constructor(private game: Game, private touch: boolean, private shut: (then?: () => void) => void, start = '') {
     this.fill(start); addEventListener('keydown', this.onKey); const x = h(touch ? '<button class="pause sack" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' : '<button class="shut" aria-label="Close"><kbd>Tab</kbd><span>Close</span></button>'); x.onclick = () => this.close(); this.el.append(x); if (document.pointerLockElement) this.point();
   }
@@ -20,7 +20,7 @@ export class BagPage {
   private get grid() { return this.el.querySelector<HTMLElement>('.grid')!; }
   close(then?: () => void) { this.off.abort(); removeEventListener('keydown', this.onKey); this.shut(then); }
   private fill(id = '') {
-    const g = this.game.hunter, all = g.bag.all().filter(([i]) => i !== 'backpack' && i !== 'revolver' ); this.el.querySelector('h2')!.textContent = g.bag.has('backpack') ? ITEMS.backpack.name : 'Pockets'; this.ids = all.map(([i]) => i); this.el.querySelector('.health span')!.textContent = mood(g.health); const l = this.el.querySelector<HTMLElement>('.life')!; l.classList.toggle('low', g.health <= 25); (l.firstElementChild as HTMLElement).style.width = g.health + '%';
+    const g = this.game.hunter, all = g.bag.all().filter(([i]) => i !== 'backpack' && i !== 'revolver' ); this.el.querySelector('h2')!.textContent = g.bag.has('backpack') ? ITEMS.backpack.name : 'Pockets'; this.el.querySelector('.after')!.textContent = this.game.goal; this.ids = all.map(([i]) => i); this.el.querySelector('.health span')!.textContent = mood(g.health); const l = this.el.querySelector<HTMLElement>('.life')!; l.classList.toggle('low', g.health <= 25); (l.firstElementChild as HTMLElement).style.width = g.health + '%';
     this.grid.replaceChildren(...all.map(([i, n], k) => { const b = h(`<button role="option" data-id="${i}" aria-label="${ITEMS[i].name}${n > 1 ? ', ' + n : ''}">${n > 1 || i === 'shells' ? `<b>${n}</b>` : ''}</button>`); b.prepend(picture(i)); b.onclick = () => this.pick(k); b.ondblclick = () => { this.pick(k); this.act(); }; return b; })); this.pick(Math.max(0, this.ids.indexOf(id || (g.health < 99 ? g.bag.remedy(100 - g.health) : '')))); // hurt? Then what helps is already in his hand
   }
   private pick(k: number) {
@@ -28,7 +28,7 @@ export class BagPage {
     const I = ITEMS[id], g = this.game.hunter, well = I.heals && g.health > 99, about = id === 'shells' && g.weapon === 'shotgun' ? `${g.tube} in the gun, ${g.reserve} more.` : I.about, verb = I.verb ?? 'Use';
     const e = h(`<div class="about"><h3>${I.name}</h3><p>${about}</p>${I.heals ? `<p class="gain">${well ? 'You are not hurt.' : `Brings back ${I.heals < 20 ? 'a little' : I.heals < 50 ? 'some' : 'most'} of your health.`}</p>` : ''}${I.use ? `<button class="go"${well ? ' disabled' : ''}>${this.touch ? '' : '<kbd>E</kbd>'}${verb}</button>` : ''}</div>`), p = picture(id); one.replaceChildren(p, e); p.classList.add('big'); const go = e.querySelector<HTMLElement>('.go'); if (go) go.onclick = () => this.act();
   }
-  private act() { const id = this.ids[this.at], I = ITEMS[id]; if (!I?.use || (I.heals && this.game.hunter.health > 99)) return; this.close(() => { if (I.heals) void this.game.treat(id); else this.game.hunter.bag.onUse(id); }); }
+  private act() { const id = this.ids[this.at], I = ITEMS[id]; if (!I?.use || (I.heals && this.game.hunter.health > 99)) return; this.close(() => { if (I.heals) void this.game.treat(id); else if (I.use === 'read') this.game.hunter.bag.onRead(id, () => {}); else this.game.hunter.bag.onUse(id); }); }
   private key(e: KeyboardEvent) {
     const c = e.code; 
     if (e.repeat && !c.startsWith('Arrow')) return; const cols = getComputedStyle(this.grid).gridTemplateColumns.split(' ').length, to = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1, ArrowUp: -cols, KeyW: -cols, ArrowDown: cols, KeyS: cols }[c]; if (to) { e.preventDefault(); const n = this.at + to; if (n >= 0 && n < this.ids.length) this.pick(n); }
