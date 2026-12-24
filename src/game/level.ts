@@ -43,7 +43,7 @@ export class Level {
     P.apart(); const fell = P.settle(8, (l) => mine.has(l) ? .05 : .4), r = (v: number) => +v.toFixed(4); return { fell: fell.map((l) => l.name + ' at ' + l.b.toArray().map((v) => v.toFixed(2)) + (mine.has(l) ? ' (stays fixed)' : '')), rest: P.loose.filter((l) => !fell.includes(l)).map((l) => [at.get(l.mesh)!, l.b.toArray().map(r), l.qb.toArray().map(r), l.kilos, l.sound] as const) };
   }
   /** For tools/shapes.mjs. */ shapes = write;
-  private props: T.Group[] = [];
+  props: T.Group[] = [];
   private idOf(o: T.Object3D) { for (const [k, v] of this.items) if (v === o) return k; return ''; }
   /** Everything outside the walkable rectangles is solid. Boxes, so nothing ever catches on the relief of a wall. */
   private walls() {

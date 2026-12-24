@@ -128,7 +128,7 @@ function present() {
   const tag = paper('tag'); tag.scale.setScalar(.8); tag.rotation.set(-PI / 2, 0, .16); tag.position.set(.062, y + .003, .052); g.add(tag); return g;
 }
 
-const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
+const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, ringkeys: housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
 /** The pocket lamp that buttons to his shirt: a scanned one, with a light put behind its glass. Its glass is the origin, and it looks along -z. */
 export function pocketlamp(parts: T.Mesh[]) {
   also('chestlamp', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); }
