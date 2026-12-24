@@ -369,7 +369,7 @@ export class Father implements Hands {
   }
   /** The heavy pull: the drum turns and the hammer rises with the finger, then falls. */
   private shoot(dt: number) {
-    const g = this.gun; if (!g) return; const H = this.hunter; if (this.pulling >= 0) { this.pulling += dt; const k = clamp(this.pulling / .2); if (!this.fell) { g.pull = k; g.cock = k * k; g.index(ease(k)); if (k >= 1) { this.fell = true; g.next(); g.cock = 0; if (H.rounds > 0) { H.rounds--; this.hunter.play('revolverFire', g.world(MUZZLE)); this.bang(); g.jolt(); this.fire(); } else this.hunter.play('revolverClick', g.world(V())); this.right.shape('pistol', .22); } } else { g.pull = 1 - clamp((this.pulling - .24) / .16); if (this.pulling > .46) this.pulling = -1; } }
+    const g = this.gun; if (!g) return; const H = this.hunter; if (this.pulling >= 0) { this.pulling += dt; const k = clamp(this.pulling / .2); if (!this.fell) { g.pull = k; g.cock = k * k; g.index(ease(k)); if (k >= 1) { this.fell = true; g.next(); g.cock = 0; if (H.rounds > 0 && !H.old) { H.rounds--; this.hunter.play('revolverFire', g.world(MUZZLE)); this.bang(); g.jolt(); this.fire(); } else this.hunter.play('revolverClick', g.world(V())); this.right.shape('pistol', .22); } } else { g.pull = 1 - clamp((this.pulling - .24) / .16); if (this.pulling > .46) this.pulling = -1; } }
     g.tick(dt); const aim = H.aimT > .35 && !this.doing && !this.lit && this.look <= 0; if (aim && this.left.idle) { void this.left.go(this.under, 'cup', .26); this.two = 1; } else if (!aim && this.two) { this.two = 0; if (!this.doing && !this.lit) void this.left.home(.3); }
   }
   /** Fire and smoke are drawn through the longer lens, so its mouth is moved to where that lens would see it. */
