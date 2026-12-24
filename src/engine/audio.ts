@@ -40,6 +40,8 @@ export class Sound {
   /** A new place begins: what was loaded before the first one stays for good. */ begin() { this.always ??= new Set(this.asked); this.asked.clear(); }
   /** These are his own, and go with him everywhere. */ stay(names: string[]) { for (const n of names) (this.always ?? this.asked).add(n); }
   /** Lets go of the voices and noises only other places use. */ sweep() { const need = new Set<string>(); for (const n of [...this.always ?? [], ...this.asked]) for (const t of this.list[n] ?? []) need.add(t.f); for (const f of this.bufs.keys()) if (!need.has(f)) this.bufs.delete(f); }
+  /** Lets go of one long track as soon as nothing plays it any more: decoded, four minutes take a hundred megabytes. */
+  drop(name: string) { this.asked.delete(name); this.always?.delete(name); const free = () => { if (this.live.some((v) => v.name === name)) { setTimeout(free, 500); return; } if (!this.asked.has(name)) for (const t of this.list[name] ?? []) this.bufs.delete(t.f); }; free(); }
   async load(names?: string[]) {
     for (const n of names ?? []) this.asked.add(n);
     this.list = { ...await this.assets.json('sounds/sounds.json'), ...await this.assets.json('sounds/voices.json') }; if (!this.ears.ready) { await this.ears.load(this.assets); if (!this.walls) { this.walls = new Walls(this.ears); this.echo = new Echo(this.ears); this.air = new Air(this.ears, (n) => { const t = this.list[n]?.[0], b = t && this.bufs.get(t.f); return b ? { b, from: (b as any).skip, len: t.len } : null; }); this.room.connect(this.echo.in); let had = -1; const e = () => { if (settings.ears !== had) this.ears.use(had = settings.ears); }; e(); onSettings(e); } }
