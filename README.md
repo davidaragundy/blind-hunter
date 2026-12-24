@@ -31,6 +31,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 | `tools/enemy/` | builds the people: `build.py` shapes and paints them, `living.py` skin, wrinkles, beard and glasses of the living, `hair.py`, `motion.py` how they move, `pack.mjs` writes `public/assets/people/` |
 | `tools/revolver.py`, `tools/revolver.mjs` | the .38, from the Detective Special in CREDITS.md (`pip install bpy`): takes it apart into the parts `src/game/revolver.ts` moves, then packs it |
 | `tools/backpack.mjs`, `tools/backpack.py` | Kayla's backpack, from the scan in CREDITS.md: `backpack.mjs light`, `backpack.py`, `backpack.mjs`. `src/game/backpack.ts` opens it |
+| `tools/irons.py`, `tools/irons.mjs` | the lug wrench and the bolt cutters, from the models in CREDITS.md; `src/game/irons.ts` opens and shuts the cutters, `src/game/stroke.ts` holds the swings and punches |
 | `tools/gunbelt.py`, `tools/gunbelt.mjs` | the gun belt and holster, from the model in CREDITS.md: bends it round his hips, then packs it for `src/game/gunbelt.ts` |
 | `tools/enemy/eric.py` | the father's own body, for looking down (`src/game/body.ts`) |
 | `tools/gun.mjs`, `tools/arms.py` | gun and arms. `gun.mjs rig` writes the bones, `arms.py raw/arms` fits a MakeHuman body to them and paints skin and shirt (`-m` for shapes only, `MAKEHUMAN` is its data folder), `gun.mjs` packs both. `tools/fx.py` draws smoke and fire |
