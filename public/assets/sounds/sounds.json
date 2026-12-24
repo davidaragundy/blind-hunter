@@ -195,7 +195,7 @@
 "ratchet":[{"f":"ratchet_01","len":2.7188,"first":0.004},{"f":"ratchet_02","len":2.2225,"first":0.004},{"f":"ratchet_03","len":1.8718,"first":0.004},{"f":"ratchet_04","len":2.3978,"first":0.004}],
 "toolDown":[{"f":"toolDown_01","len":0.6349,"first":0.004},{"f":"toolDown_02","len":1.2771,"first":0.004}],
 "hood":[{"f":"hood_01","len":2.9779,"first":0.004}],
-"boltCut":[{"f":"boltCut_01","len":1.055,"first":0.004},{"f":"boltCut_02","len":1.0704,"first":0.004},{"f":"boltCut_03","len":1.2,"first":0.0003}],
+"boltCut":[{"f":"boltCut_01","len":1.055,"first":0.004},{"f":"boltCut_02","len":0.4704,"first":0.004},{"f":"boltCut_03","len":1.2,"first":0.0003}],
 "pry":[{"f":"pry_01","len":2.1968,"first":0.004},{"f":"pry_02","len":2.0,"first":0.0007}],
 "pryCrack":[{"f":"pryCrack_01","len":1.5964,"first":0.004}],
 "pipeKnock":[{"f":"pipeKnock_01","len":1.625,"first":0.0004},{"f":"pipeKnock_02","len":1.6666,"first":0.0005},{"f":"pipeKnock_03","len":1.625,"first":0.0004},{"f":"pipeKnock_04","len":1.6883,"first":0.0005}],
