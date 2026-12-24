@@ -258,4 +258,6 @@
 "heavyDrag":[{"f":"heavyDrag_01","len":1.7,"first":0.0006},{"f":"heavyDrag_02","len":1.8,"first":0.0003},{"f":"heavyDrag_03","len":1.5,"first":0.0016}],
 "wallSlide":[{"f":"wallSlide_01","len":2.0,"first":0.2033}],
 "tumble":[{"f":"tumble_01","len":1.9015,"first":0.004},{"f":"tumble_02","len":1.7,"first":0.0016},{"f":"tumble_03","len":1.8631,"first":0.004}],
-"call":[{"f":"call","len":248.1516,"first":1.0188}]}
+"call":[{"f":"call","len":248.1516,"first":1.0188}],
+"wrenchWood":[{"f":"wrenchWood_01","len":0.2969,"first":0.0039},{"f":"wrenchWood_02","len":0.2929,"first":0.0038},{"f":"wrenchWood_03","len":0.2948,"first":0.0033},{"f":"wrenchWood_04","len":0.2903,"first":0.0035},{"f":"wrenchWood_05","len":0.2809,"first":0.0039}],
+"fist":[{"f":"fist_01","len":0.2791,"first":0.0022},{"f":"fist_02","len":0.3146,"first":0.0011},{"f":"fist_03","len":0.2181,"first":0.0007},{"f":"fist_04","len":0.3128,"first":0.0009},{"f":"fist_05","len":0.3005,"first":0.0013},{"f":"fist_06","len":0.3202,"first":0.0024}]}
