@@ -30,7 +30,7 @@ export class Hunter {
   arm(on = this.inHands === 'none') { this.wish = { t: this.time + 2.5, on }; }
   private change(game: Game) {
     const w = this.wish, H = game.hands; if (this.time > w.t) return; if (w.on ? this.slung === 'none' : this.inHands === 'none') { w.t = 0; return; } if (this.health <= 0 || this.held || this.jam || this.state === 'pumping' || game.treating || H.holding) return; if (this.state === 'reloading') { this.handsFree = true; this.eased = true; return; }
-    if (H.busy) return; if (this.eased) { this.handsFree = this.eased = false; } w.t = 0; const g = w.on ? this.slung : this.inHands; this.sound.play('takeCloth', this.chest(), .5, { pitch: .06 });
+    if (H.busy) return; if (this.eased) { this.handsFree = this.eased = false; } w.t = 0; const g = w.on ? this.slung : this.inHands;
     if (g === 'revolver') { if (w.on) void H.arm?.('revolver', { rounds: this.rounds }); else { const kept = () => { if (this.inHands === 'none') this.slung = 'revolver'; }; void H.arm?.('none').then(kept); kept(); } return; }
     if (!w.on) { this.sling(); void H.shoulder?.(true); return; } const take = async () => { await H.shoulder?.(); if (this.slung === 'shotgun') this.weapon = 'shotgun'; }; if (H.light) void H.show?.(null).then(take); else void take();
   } private eased = false;
