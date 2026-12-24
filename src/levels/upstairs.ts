@@ -5,7 +5,7 @@ const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), LAND = [5
 const inside = (r: number[], p: { x: number; z: number }) => p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3];
 
 async function story(s: Stage) {
-  const you = s.you, t = tell(s), { play } = t, met = STEPS.indexOf(s.from) > 0; s.game.flames!.set(1, true); t.doors(); s.loop('wind', V(11, 2, -1.6), .32); s.loop('wind', V(-1.6, 2, 7), .32); s.loop('chime', V(8, -.9, 12.2), .45); if (s.sound.length('tractor')) s.loop('tractor', V(-4.7, -1.6, -3.4), 3);
+  const you = s.you, t = tell(s), { play } = t, met = STEPS.indexOf(s.from) > 0; s.game.flames!.set(1, true); t.doors(); s.loop('wind', V(11, 2, -1.6), .32); s.loop('wind', V(-1.6, 2, 7), .32); s.loop('chime', V(8, -.9, 12.2), .45); if (s.sound.length('tractor')) s.loop('tractor', V(-4.7, -1.6, -3.4), 1.3);
   for (const n of ['UnderSew', 'UnderBed', 'TapWater', 'Apple', 'EyeWhite', 'EyeIris']) { const o = s.level.named.get(n); if (o) o.visible = false; } for (const id of ['WardL', 'WardR', 'case', 'caseLid', 'letter', 'Nailed']) { const x = s.game.things.all.get(id); if (x) { x.off = true; if (id === 'letter') x.pivot.visible = false; } }
   if (s.sound.length('clock')) s.loop('clock', V(5.38, -1.25, 6.98), 1);
   /* he is stropping his razor, right under the floor of her room. When it stops he isn't in there any more */ let strop = true; { let n = 3; void s.each(() => { if (strop && s.time > n) { n = s.time + 5.5 + Math.random() * 4; play('strop', SHOP, 1); } return false; }); }

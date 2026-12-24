@@ -23,7 +23,7 @@ export class Trip {
 }
 /** Kayla on the water pipe: two knocks, heard all over the house because the pipe goes all over the house. pipes: points along it; it rings at the one nearest him, and more softly at the next. strength: 1 when she hits it hard, down to 0 when she can hardly lift her hand. Then the second one comes later and is weaker than the first. once: she only manages one. Needs 'pipeKnock'. */
 export function knock(sound: Sound, ear: T.Vector3, pipes: T.Vector3[], strength = 1, once = false) {
-  const near = [...pipes].sort((a, b) => a.distanceToSquared(ear) - b.distanceToSquared(ear)).slice(0, 2), v = .3 + 1.1 * strength, gap = .62 + .9 * (1 - strength);
+  const near = [...pipes].sort((a, b) => a.distanceToSquared(ear) - b.distanceToSquared(ear)).slice(0, 2), v = .22 + .75 * strength, gap = .62 + .9 * (1 - strength);
   for (let i = 0; i < (once ? 1 : 2); i++) near.forEach((p, k) => sound.play('pipeKnock', p, v * (k ? .4 : 1) * (i ? .65 + .3 * strength : 1), { pitch: .012, delay: i * gap + k * .012 }));
 }
 /** Randy's tractor behind the house: one engine, from one recording, so that starting, running and stopping are the same machine. While it runs he is out there; what it does when it doesn't is the story's business. Needs 'tractorStart', 'tractor' and 'tractorStop'. */
