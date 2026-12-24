@@ -7,6 +7,6 @@ let ready = false; game.view.gl.domElement.addEventListener('webglcontextlost', 
 const want = new URLSearchParams(location.search).get('place') ?? ''; if (!want) game.recall(); game.load(want in PLACES ? want : FIRST).then(() => { ready = true; if (meter && location.search.includes('lit')) { game.hunter.lit = 4; game.view.feel.exposure = 2; } if (meter && location.search.includes('flat')) game.view.gl.shadowMap.enabled = false; ui.ready(); }, (e) => { console.error(e); note = String(e?.message ?? e); ui.broke(e instanceof Error ? e : new Error(String(e))); });
 if (meter) { addEventListener('error', (e) => { note = e.message + ' ' + String(e.error?.stack).slice(0, 300); }); addEventListener('unhandledrejection', (e) => { note = 'promise ' + String(e.reason?.stack ?? e.reason).slice(0, 300); }); }
 let last = performance.now(); const loop = (now: number) => {
-  requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if ((window as any).manual) return; game.tick(dt); ui.tick(dt);
+  requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if ((window as any).manual || game.jumping) return; game.tick(dt); ui.tick(dt);
   if (meter && (frames++, now - since > 1000)) { meter.textContent = `${Math.round(frames * 1000 / (now - since))} fps ${game.view.gl.domElement.width}x${game.view.gl.domElement.height} ${game.sound.ctx.state} ${game.playing ? 'playing ' + game.hunter.tube : 'menu'} ${note}`; frames = 0; since = now; }
 }; requestAnimationFrame(loop);
