@@ -8,7 +8,8 @@ export const QUALITY = { low: { ratio: 1, max: 0.75e6, msaa: 0, ao: false, shado
 type Q = { ratio: number; max: number; msaa: number; ao: boolean; shadow: number; flash: number; glow: number };
 /** What Auto comes down by when a machine cannot keep up, a step at a time: first sharpness nobody misses, then contact shade, then edges. max is how many dots are drawn. */
 const step = (q: Q, max: number, msaa = q.msaa, shadow = q.shadow, ao = false): Q => ({ ...q, max, msaa, ao, shadow, flash: Math.min(q.flash, shadow / 2), glow: max < 1e6 ? 4 : 5 });
-const STEPS: Record<'low' | 'medium' | 'high', Q[]> = { low: [QUALITY.low, step(QUALITY.low, .5e6), step(QUALITY.low, .33e6)], medium: [QUALITY.medium, step(QUALITY.medium, 1.1e6), step(QUALITY.medium, .8e6, 2), step(QUALITY.medium, .55e6, 0, 512), step(QUALITY.medium, .38e6, 0, 512)], high: [QUALITY.high, step(QUALITY.high, 2.8e6, 4, 2048, true), step(QUALITY.high, 2e6, 4, 1024), step(QUALITY.high, 1.3e6, 2, 1024), step(QUALITY.high, .85e6, 0, 512), step(QUALITY.high, .5e6, 0, 512), step(QUALITY.high, .33e6, 0, 512)] };
+const STEPS: Record<'low' | 'medium' | 'high', Q[]> = { low: [QUALITY.low, step(QUALITY.low, .5e6), step(QUALITY.low, .33e6)], medium: [QUALITY.medium, step(QUALITY.medium, 1.1e6), step(QUALITY.medium, .8e6, 2), step(QUALITY.medium, .55e6, 0, 512), step(QUALITY.medium, .38e6, 0, 512)], high: [QUALITY.high, { ...QUALITY.high, max: 2.2e6 }, step(QUALITY.high, 1.8e6, 4, 1024), step(QUALITY.high, 1.3e6, 2, 1024), step(QUALITY.high, .85e6, 0, 512), step(QUALITY.high, .5e6, 0, 512), step(QUALITY.high, .33e6, 0, 512)] };
+/** Auto never goes above this: drawing every dot of a sharp laptop screen doubles the work for a difference nobody sees in the dark, and sets the fans going. Who picks High himself still gets every dot. */ const top = () => settings.quality === 'auto' && tier() === 'high' ? 1 : 0;
 /** Where to begin on a machine that was never here before, by the name of its graphics. A wrong guess is put right within seconds. */
 const guess = (gl: T.WebGLRenderer) => { if (navigator.webdriver) return 0; try { const c = gl.getContext(), x = c.getExtension('WEBGL_debug_renderer_info'), n = String(c.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : c.RENDERER)); return /swiftshader|llvmpipe|basic render|software/i.test(n) ? 9 : /intel.*\b(hd|uhd)\b|adreno.*\b[2-5]\d\d\b|mali-(t|g5)|powervr/i.test(n) ? 3 : /iris|radeon.*graphics|geforce.*\b(mx|[6-9]\d\dm)/i.test(n) ? 2 : 0; } catch { return 0; } };
 export class View {
@@ -43,7 +44,7 @@ export class View {
   }
   private draw(p: FullScreenQuad, to: T.WebGLRenderTarget | null) { this.gl.setRenderTarget(to); p.render(this.gl); }
   render() {
-    const g = this.gl, q = this.q, a = this.a, U = u(this.last); g.info.reset(); this.frame++; this.stale = false; g.setRenderTarget(a); g.clear(); g.render(this.world, this.cam);
+    const g = this.gl, q = this.q, a = this.a, U = u(this.last); g.info.reset(); this.frame++; this.stale = false; /* a flame throws its shadows six ways, so they are drawn anew every other time */ if (this.frame & 1) for (const { l } of this.shades) if (l instanceof T.PointLight && l.shadow.map) l.shadow.autoUpdate = false; g.setRenderTarget(a); g.clear(); g.render(this.world, this.cam);
     if (q.ao) {
       const s = u(this.shade), px = [1 / this.ao.width, 1 / this.ao.height] as const; s.d.value = a.depthTexture; s.ip.value.copy(this.cam.projectionMatrixInverse); s.p.value.copy(this.cam.projectionMatrix); s.px.value.set(1 / a.width, 1 / a.height); this.draw(this.shade, this.ao);
       const k = u(this.soft); k.t.value = this.ao.texture; k.d.value = a.depthTexture; k.px.value.set(...px); this.draw(this.soft, this.ao2); g.setRenderTarget(this.b); g.clear(); g.render(this.hands, this.near); U.o.value = this.ao2.texture; U.b.value = this.b.texture;
@@ -56,7 +57,7 @@ export class View {
   fine(l: T.Light, size: (q: Q) => number) { this.shades.push({ l, size }); }
   /** This many steps down from the best this kind of machine starts with. */
   private set(n: number) {
-    const all = STEPS[tier()]; this.at = clamp(n, 0, all.length - 1); this.q = all[this.at]; this.size(); this.took = []; this.wait = 20;
+    const all = STEPS[tier()]; this.at = clamp(n, top(), all.length - 1); this.q = all[this.at]; this.size(); this.took = []; this.wait = 20;
     for (const { l, size } of this.shades) { const s = (l as T.SpotLight).shadow, k = size(this.q); if (s.mapSize.x === k) continue; s.mapSize.set(k, k); s.map?.dispose(); s.map = null; s.needsUpdate = true; }
   }
   /** Keeps it smooth. When most frames come late it goes a step down, and stays there; after a good while it tries one up again. If going down does not help, the picture was not what held it up, and it goes back. */
@@ -64,6 +65,6 @@ export class View {
     const dt = (now - this.before) / 1000; this.before = now; if (this.wait-- > 0 || dt > .4) return; this.took.push(dt); if (this.took.length < 40) return; const ms = this.took.sort((a, b) => a - b)[20] * 1000; this.took = []; const auto = settings.quality === 'auto', last = STEPS[tier()].length - 1;
     if (this.fell && ms > 19.5 && ms > this.fell.ms * .93 && (this.at - this.fell.from >= 2 || this.at === last)) { const back = this.fell.from; this.fell = null; this.good = 0; if (auto) { this.set(back); weak.keep(tier(), back); } this.wait = Infinity; return; }
     if (ms > 19.5) { this.good = 0; if (!auto) { if (this.scale > .56) { this.scale = Math.max(.55, this.scale - .15); this.size(); this.wait = 20; } return; } if (this.at >= last) return; this.failed.set(this.at, (this.failed.get(this.at) ?? 0) + 1); this.fell ??= { from: this.at, ms }; this.set(this.at + (ms > 60 ? 3 : ms > 38 ? 2 : 1)); weak.keep(tier(), this.at); return; }
-    this.fell = null; if (ms > 17.6 || ++this.good < 24) return; this.good = 0; if (!auto) { if (this.scale < 1) { this.scale = Math.min(1, this.scale + .15); this.size(); this.wait = 20; } } else if (this.at > 0 && (this.failed.get(this.at - 1) ?? 0) < 2) { this.set(this.at - 1); weak.keep(tier(), this.at); }
+    this.fell = null; if (ms > 17.6 || ++this.good < 24) return; this.good = 0; if (!auto) { if (this.scale < 1) { this.scale = Math.min(1, this.scale + .15); this.size(); this.wait = 20; } } else if (this.at > top() && (this.failed.get(this.at - 1) ?? 0) < 2) { this.set(this.at - 1); weak.keep(tier(), this.at); }
   }
 }
