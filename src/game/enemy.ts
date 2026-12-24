@@ -122,7 +122,7 @@ export class Enemy {
   private flee(you: T.Vector3) { let far = -1; for (let i = 0; i < 16; i++) { const a = i * .785, r = i < 8 ? 3.5 : 6, q = { x: this.pos.x + Math.cos(a) * r, z: this.pos.z + Math.sin(a) * r }; if (!this.level.nav.open(q)) continue; const d = flat(q, you); if (d > far) { far = d; this.heard.set(q.x, 0, q.z); } } this.enter('retreat'); }
   /** What he drags behind him, and lifts when he swings. */
   private carry(dt: number, first = false) {
-    const o = this.tool; if (!o) return; const h = this.bone('hand_r').getWorldPosition(new T.Vector3()), e = this.bone('lowerarm_r').getWorldPosition(new T.Vector3()), f = heading(this.yaw), dir = new T.Vector3(); if (this.doll) dir.set(f.z, -clamp((h.y - .04) / 1.1), -f.x); else if (this.state === 'attack') dir.copy(h).sub(e).normalize().addScaledVector(f, .35); else { const L = this.long, y = Math.min(h.y - this.floor - .02, L * .98), s = Math.sqrt(L * L - y * y); dir.set(-f.x * s - f.z * .12, -y, -f.z * s + f.x * .12); }
+    const o = this.tool; if (!o) return; if (this.armed) { const b = this.bone('hand_r'); b.updateWorldMatrix(true, false); b.matrixWorld.decompose(o.position, o.quaternion, new T.Vector3()); o.position.add(new T.Vector3().fromArray(this.armed.at).applyQuaternion(o.quaternion)); o.quaternion.multiply(new T.Quaternion().fromArray(this.armed.turn)); return; } const h = this.bone('hand_r').getWorldPosition(new T.Vector3()), e = this.bone('lowerarm_r').getWorldPosition(new T.Vector3()), f = heading(this.yaw), dir = new T.Vector3(); if (this.doll) dir.set(f.z, -clamp((h.y - .04) / 1.1), -f.x); else if (this.state === 'attack') dir.copy(h).sub(e).normalize().addScaledVector(f, .35); else { const L = this.long, y = Math.min(h.y - this.floor - .02, L * .98), s = Math.sqrt(L * L - y * y); dir.set(-f.x * s - f.z * .12, -y, -f.z * s + f.x * .12); }
     const q = new T.Quaternion().setFromUnitVectors(new T.Vector3(0, -1, 0), dir.normalize()); if (first) this.grip.copy(q); else this.grip.slerp(q, 1 - Math.exp(-11 * dt)); o.quaternion.copy(this.grip); o.position.copy(h); if (this.doll) o.position.y = Math.max(.04, h.y);
   }
   /** Moves while nobody can see it. */ place(x: number, z: number) { this.pos.x = x; this.pos.z = z; this.body.setTranslation({ x, y: this.mid, z }); this.kick.setTranslation({ x, y: SHIN, z }, true); }
@@ -143,6 +143,9 @@ export class Enemy {
   private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.bone('head').getWorldPosition(this.mouth); this.anim.update(dt); this.root.updateMatrixWorld(true); if (this.raise.k > .001) lift(this.bone, this.raise.at, this.raise.k); this.hang(dt); }
   get arrived() { return this.state === 'led' && !this.lead.going; }
   private long = 1.12;
+  private armed: { at: number[]; turn: number[] } | null = null;
+  /** A long gun, held as his Aim_ clips hold it (see tools/enemy/moves.py). null: it is gone from his hands; the caller has it. */
+  wield(o: T.Object3D | null) { if (this.tool && this.tool !== o && !this.armed) this.tool.removeFromParent(); this.tool = o; const g = (this.facts as unknown as Record<string, { at: number[]; turn: number[] } | undefined>).gun; this.armed = o && g ? g : null; if (o) { this.level.root.add(o); this.root.updateMatrixWorld(true); this.carry(0, true); } }
   /** Into his right hand; long: metres from there to the end that drags. */
   give(o: T.Object3D, long = 1.12) { this.long = long; this.tool = o; this.level.root.add(o); this.root.updateMatrixWorld(true); this.carry(0, true); }
   /** Lindsey's lantern: hangs from her right hand by its ring, swings as she walks, and lights her from below. lit: 0 is out. */
@@ -185,8 +188,8 @@ export class Enemy {
   }
   /** What he held falls by itself. Arlie keeps his: he gets up again. */
   private dropped: Loose | null = null;
-  private letGo(dir: T.Vector3) {
-    const o = this.tool; if (!o || this.kind === 'pa') return; this.tool = null; o.updateWorldMatrix(true, true); const inv = o.matrixWorld.clone().invert(), k = new T.Matrix4(), v = new T.Vector3(), shapes: R.ColliderDesc[] = []; let r = 0; o.traverse((m: any) => { if (!m.isMesh) return; const a = m.geometry.getAttribute('position'), n = Math.max(1, Math.floor(a.count / 600)), p: number[] = []; k.multiplyMatrices(inv, m.matrixWorld); for (let i = 0; i < a.count; i += n) { v.fromBufferAttribute(a, i).applyMatrix4(k).multiply(o.scale); r = Math.max(r, v.length()); p.push(v.x, v.y, v.z); } shapes.push(...Physics.blocks(boxed([p]))); });
+  /** It falls from his hands. dir: metres a second. */ letGo(dir = new T.Vector3()) {
+    const o = this.tool; if (!o || this.kind === 'pa' && !this.armed) return; this.tool = this.armed = null; o.updateWorldMatrix(true, true); const inv = o.matrixWorld.clone().invert(), k = new T.Matrix4(), v = new T.Vector3(), shapes: R.ColliderDesc[] = []; let r = 0; o.traverse((m: any) => { if (!m.isMesh) return; const a = m.geometry.getAttribute('position'), n = Math.max(1, Math.floor(a.count / 600)), p: number[] = []; k.multiplyMatrices(inv, m.matrixWorld); for (let i = 0; i < a.count; i += n) { v.fromBufferAttribute(a, i).applyMatrix4(k).multiply(o.scale); r = Math.max(r, v.length()); p.push(v.x, v.y, v.z); } shapes.push(...Physics.blocks(boxed([p]))); });
     if (!shapes.length) return; const l = this.level.phys.add([], o, 'tool', 1.9, 'wood', GROUP.light, shapes); this.dropped = l; l.r = r; l.live = true; l.body.setLinvel({ x: dir.x * .8, y: .2, z: dir.z * .8 }, true); l.body.setAngvel({ x: dir.z * 1.5, y: .8, z: -dir.x * 1.5 }, true);
   }
   /** Nothing holds him up any more. */ drop(push = new T.Vector3()) { this.hurt = 0; this.kneel = 0; this.health = Math.min(this.health, 1); this.struck(9, push, this.chest(), this.bone('spine_04')); }
