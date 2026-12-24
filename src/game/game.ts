@@ -22,7 +22,7 @@ export class Game {
   get here() { const p = this.places[this.place]; if (!p) throw new Error('no place called ' + this.place); return p; }
   /** Fetches a body the game does not start with (kayla, dustin, jeremy, bragg, drema). Call it before the scene that needs it, then spawn. */
   async meet(kind: Kind) { const g = await this.assets.model(`people/${body(kind)}.glb`); this.bodies.set(kind, g); }
-  private folk = (p: Place): Kind[] => p.people ?? ['randy', 'ricky', 'crawler', 'pa', 'mimic'];
+  private folk = (p: Place): Kind[] => { const out = p.skips?.((at, id) => !!(this.past[at]?.includes(id) || this.saved?.past?.[at]?.includes(id) || (this.place === at && this.stage?.picked?.includes(id)))) ?? []; return (p.people ?? ['randy', 'ricky', 'crawler', 'pa', 'mimic']).filter((k) => !out.includes(k)); };
   spawn(p: number[], yaw: number, kind: Kind = this.enemies.some((e) => e.kind === 'randy') ? 'ricky' : 'randy') {
     const l = this.level, spot = l.nav.path({ x: p[0], z: p[1] }, { x: p[0], z: p[1] })?.[0], e = new Enemy(this.bodies.get(kind)!, l, this.sound, spot ? [spot.x, spot.z] : p, yaw, kind, this.facts[kind]); e.onSpeak = (t, s) => this.onSay(t, s); const spade = (kind === 'pa' || kind === 'randy') && this.tools.get('rusted_spade_01'); if (spade) { const g = new Group(); for (const m of spade) { const k = new Mesh(m.geometry, m.material); k.castShadow = k.receiveShadow = true; k.position.y = -1.12 - m.geometry.boundingBox.min.y; /* held near the end, so the blade reaches the floor */ g.add(k); } e.give(g); } else if (kind === 'randy' || kind === 'ricky') e.give(handle(), .8);
     e.onFall = (at) => { if (this.level === l) this.fx.pool2(at); }; this.enemies.push(e); litAll(e.root); return e; }

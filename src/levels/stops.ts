@@ -10,6 +10,9 @@ const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: HIS }
 const inside = { place: 'ground', way: 'door', taken: ['lighter'], light: 'lighter' as const, bag: [...HIS, ['lighter', 1]] as [string, number][] };
 const below = { ...inside, place: 'cellar', way: 'key' };
 
+/** After Randy: his keys, the den's shotgun, the wrench on his belt. Cody is alive, and still under the house. */ const his = { ...below, way: 'siege', light: 'none' as const, iron: true, weapon: 'shotgun' as const, tube: 3, reserve: 4, taken: ['lighter'], past: { yard: ['split'], cellar: ['cody'], ground: ['wall1', 'told'] }, bag: [...inside.bag, ['ringkeys', 1]] as [string, number][] };
+const last = { ...his, place: 'ground', way: 'cellar', light: 'flashlight' as const, past: { ...his.past, cellar: ['cody', 'pins'] }, bag: [...inside.bag, ['flashlight', 1]] as [string, number][] };
+
 export const PARTS: Part[] = [
   { name: 'The road', stops: [
     { id: 'call', name: 'The phone call', start: road, here: () => true },
@@ -55,5 +58,17 @@ export const PARTS: Part[] = [
     { id: 'barn', name: 'The barn', start: { ...inside, place: 'yard', way: 'cellar', iron: true }, here: /^Get that lock off/ },
     { id: 'door', name: 'Send him home', start: { ...inside, way: 'barn', iron: true }, here: /^Send him home/ },
     { id: 'siege', name: 'Keep him out', start: { ...inside, way: 'barn', from: 'in', iron: true, past: { yard: ['split'] } }, here: /^Keep him out/ },
+  ] },
+  { name: 'The cellar again', stops: [
+    { id: 'lock', name: 'Randy’s keys', start: his, here: /^Get that lock off/ },
+    { id: 'stairs', name: 'Get her up the stairs', start: { ...his, from: 'open' }, here: /^Get her out/ },
+    { id: 'present', name: 'Her present, in the dark', start: { ...his, from: 'shut', light: 'none' as const }, here: /^Open it/ },
+    { id: 'pins', name: 'Three ways up', start: { ...his, from: 'lit', light: 'flashlight' as const }, here: /^Get her some air/ },
+  ] },
+  { name: 'The way out', stops: [
+    { id: 'breath', name: 'Air', start: { ...last, from: '' }, here: /^Get her out of this house/ },
+    { id: 'air', name: 'Which one is he now', start: { ...last, from: 'air' }, here: /^Get her out of this house/ },
+    { id: 'comb', name: 'The comb', start: { ...last, from: 'comb' }, here: /^Get her back/ },
+    { id: 'threshold', name: 'The doorstep', start: { ...last, place: 'sundays', way: 'home', from: '' }, here: /^Take her home/ },
   ] },
 ];
