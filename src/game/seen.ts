@@ -4,7 +4,7 @@ import * as T from 'three';
 /** Pieces of a mesh that lie together, as [first triangle, how many]. The search tree already sorted them so. */
 function lumps(g: T.BufferGeometry): [number, number][] {
   const all: { depth: number; from: number; n: number }[] = []; (g as any).boundsTree.traverse((depth: number, leaf: boolean, _: unknown, from: number, n: number) => { all.push({ depth, from: leaf ? from : -1, n: leaf ? n : 0 }); });
-  const out: [number, number][] = []; let i = 0; const walk = (): [number, number] => { const me = all[i++]; if (me.from >= 0) return [me.from, me.n]; const kept: [number, number][] = []; while (i < all.length && all[i].depth > me.depth) kept.push(walk()); const n = kept.reduce((a, k) => a + k[1], 0); if (n <= LUMP) return [kept.find((k) => k[1])?.[0] ?? 0, n]; for (const k of kept) if (k[1]) out.push(k); return [0, 0]; };
+  const out: [number, number][] = []; let i = 0; const walk = (): [number, number] => { const me = all[i++]; if (me.from >= 0) return [me.from, me.n]; const kept: [number, number][] = []; while (i < all.length && all[i].depth > me.depth) kept.push(walk()); const n = kept.reduce((a, k) => a + k[1], 0); if (n <= LUMP && kept.every((k) => k[1])) /* only what lies side by side: with a neighbour already cut off, the rest is not one run */ return [kept.find((k) => k[1])?.[0] ?? 0, n]; for (const k of kept) if (k[1]) out.push(k); return [0, 0]; };
   const last = walk(); if (last[1]) out.push(last); return out.sort((a, b) => a[0] - b[0]);
 }
 /** Everything that gets drawn by itself: whole meshes, and lumps of the big ones. The lumps hang on their mesh, look like it and go where it goes; the mesh itself is kept for shots and for light, but not drawn. */
