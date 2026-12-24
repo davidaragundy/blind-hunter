@@ -1,5 +1,6 @@
 /** Rapier, with what the game needs around it: solid places, loose things that make noise when they land, and rays. */
 import R from '@dimforge/rapier3d-compat'; import * as T from 'three';
+import { inside, pieces } from './shapes';
 export { R }; export const STEP = 1 / 60;
 const g = (member: number, meets: number) => (member << 16) | meets;
 /** 1 walls, 64 furniture as people bump into it, 1024 posts, 2 loose things, 4 you, 8 bodies that walk, 16 ragdolls, 32 doors held shut, 128 doors standing open or barred, which sound and sight pass, 256 the surfaces you see, 512 doors and drawers as you see them, 4096 the floor people walk on, 2048 what lies just under it, 8192 loose things too small to stop anybody: shins kick them aside. Things meet what you see; people, standing or fallen, meet simpler shapes, so nobody catches on a nail and a body costs little. */
@@ -24,12 +25,9 @@ export class Physics {
     const c = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3()), R0 = Math.min(size.x, size.z) / 2, far = (v: T.Vector3) => Math.hypot(v.x - c.x, v.z - c.z), low = box.min.y + size.y * .3, sets: T.Vector3[][] = [P.filter((v) => far(v) < R0 * .75 && v.y < low)]; for (let i = 0; i < 8; i++) sets.push(P.filter((v) => { const a = ((Math.atan2(v.z - c.z, v.x - c.x) / Math.PI * 4 - i) % 8 + 8) % 8; return a < 1.15 && far(v) > R0 * .5; }));
     return sets.filter((q) => q.length > 5).flatMap((q) => { const d = R.ColliderDesc.convexHull(new Float32Array(q.flatMap((v) => v.toArray()))); return d ? [d] : []; });
   }
-  /** A table is a top and legs, with room below for whoever crawls. */
-  private table(ms: T.Mesh[], o: T.Object3D, groups: number) {
-    const s = o.scale.x, P: T.Vector3[] = [], all = new T.Box3(); for (const m of ms) { const a = m.geometry.getAttribute('position'); for (let i = 0; i < a.count; i++) { const v = new T.Vector3().fromBufferAttribute(a, i).multiplyScalar(s); P.push(v); all.expandByPoint(v); } } const cloth = /cloth/.test(o.name), c = all.getCenter(new T.Vector3()), put = (b: T.Box3) => { const m = b.getCenter(new T.Vector3()).applyQuaternion(o.quaternion).add(o.position), h = b.getSize(new T.Vector3()).multiplyScalar(.5); this.world.createCollider(R.ColliderDesc.cuboid(Math.max(h.x, .01), Math.max(h.y, .01), Math.max(h.z, .01)).setTranslation(m.x, m.y, m.z).setRotation(o.quaternion).setCollisionGroups(groups).setFriction(.7)); };
-    const top = all.clone(); top.min.y = all.max.y - (cloth ? .015 : .08); put(top); if (cloth) return; for (const x of [-1, 1]) for (const z of [-1, 1]) { const b = new T.Box3(); for (const v of P) if (v.y < all.max.y * .45 && (v.x - c.x) * x >= 0 && (v.z - c.z) * z >= 0) b.expandByPoint(v); if (!b.isEmpty()) { b.max.y = top.min.y; put(b); } }
-  }
-  still(ms: T.Mesh[], o: T.Object3D, groups = GROUP.thing) { if (/^(dining_table|wooden_table_02)/.test(o.name)) return this.table(ms, o, groups); const d = this.hull(ms, o.scale.x); if (d) this.world.createCollider(d.setTranslation(o.position.x, o.position.y, o.position.z).setRotation(o.quaternion).setCollisionGroups(groups).setFriction(.7)); }
+  firm(ps: Float32Array[], groups: number) { for (const p of ps) { const d = R.ColliderDesc.convexHull(p); if (d) this.world.createCollider(d.setCollisionGroups(groups).setFriction(.7)); } }
+  /** Furniture as it looks: see shapes.ts. A flat one, such as a rug or a cloth, is only as thick as it is. */
+  still(ms: T.Mesh[], o: T.Object3D, groups = GROUP.thing) { const all = new T.Box3().setFromObject(o); if (all.max.y - all.min.y > 2.6) { /* a tree: nobody walks into its crown */ all.max.y = Math.min(all.max.y, 2.1); this.firm(inside(ms, [all], 10), groups); return; } for (const p of pieces(ms, o.scale.x)) { const d = R.ColliderDesc.convexHull(p); if (d) this.world.createCollider(d.setTranslation(o.position.x, o.position.y, o.position.z).setRotation(o.quaternion).setCollisionGroups(groups).setFriction(.7)); } }
   /** The real surfaces within r of here. Costs a millisecond or so the first time, nothing after that. */
   near(p: { x: number; y: number; z: number }, r: number) {
     for (let i = this.movers.length - 1; i >= 0; i--) if (this.movers[i].reach.distanceToPoint(p as T.Vector3) < r + .3) this.movers.splice(i, 1)[0].make();
