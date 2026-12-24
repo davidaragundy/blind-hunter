@@ -71,6 +71,7 @@ export const PARTS: Part[] = [
     { id: 'air', name: 'Which one is he now', start: { ...last, from: 'air' }, here: /^Get her out of this house/ },
     { id: 'comb', name: 'The comb', start: { ...last, from: 'comb' }, here: /^Get her back/ },
     { id: 'threshold', name: 'The doorstep', start: { ...last, place: 'sundays', way: 'home', from: '' }, here: /^Take her home/ },
+    { id: 'fetch', name: 'Back in for the old man', start: { ...last, place: 'cellar', way: 'home', from: '', past: { ...last.past, sundays: ['back', 'codyout'] } }, here: /^Bring him out/ },
     { id: 'drive', name: 'The deputy’s car', start: { ...last, place: 'sundays', way: 'home', from: 'car' }, here: /^Take her home/ },
   ] },
 ];
