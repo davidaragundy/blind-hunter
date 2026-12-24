@@ -48,7 +48,7 @@ export class Level {
     for (const p of this.data.solid ?? []) this.phys.box(p[0], 0, p[1], p[2], p[4], p[3], GROUP.thing);
     this.air = new Nav(r, () => false, .24); this.phys.world.step(); const body = new R.Capsule(.5, .33); this.nav = new Nav(r, (x, z) => !!this.phys.world.intersectionWithShape({ x, y: .85, z }, { x: 0, y: 0, z: 0, w: 1 }, body, undefined, GROUP.solid, undefined, undefined, (c) => !c.parent()));
   }
-  /** You, for whatever swings into you. shove moves you, as far as the walls let it. */ mover: { pos: T.Vector3; shove: (by: T.Vector3) => void } | null = null;
+  /** You, for whatever swings into you. shove moves you, as far as the walls let it. */ mover: { pos: T.Vector3; /** Where he is trying to go, metres a second. */ want: T.Vector3; /** Another way to put his feet for a moment, round something. */ steer: T.Vector3 | null; shove: (by: T.Vector3) => void } | null = null;
   ear: P2 & { y: number } = { x: 0, y: 1.6, z: 0 }; /** Told about every noise, so things that hunt can hear it. */ onNoise: (at: T.Vector3, radius: number) => void = () => {}; noise(at: T.Vector3, radius: number) { this.onNoise(at, radius); }
   /** Which walk rectangle this is in, or -1. */ room(p: P2) { return this.data.walk.findIndex((r) => p.x >= r[0] && p.x <= r[2] && p.z >= r[1] && p.z <= r[3]); }
   /** Can anything standing there be seen from where you are? */ seen(p: P2) { const s = this.data.sees, k = this.room(p); return !s || this.at < 0 || k < 0 || s[this.at].includes(k); }

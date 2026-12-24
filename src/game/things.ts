@@ -63,9 +63,17 @@ export class Thing {
   /** quiet: it was already broken when he got here. */ smash(point: T.Vector3, dir: T.Vector3, quiet = false) { if (this.d.kind !== 'glass' || this.broken) return; this.broken = true; for (const m of this.meshes) { m.visible = false; const i = this.level.targets.indexOf(m); if (i >= 0) this.level.targets.splice(i, 1); } if (this.guard) this.guard.setCollisionGroups(0); shatter(this.level, this.box, (this.meshes[0].material as T.Material), point, dir); if (quiet) return; this.sound.play(this.d.sound?.open ?? 'glass', point, 1); this.level.noise(point, 14); this.tell('break'); }
   /** Half open, and you walk into it: he pushes it all the way open. A door that stands open stays open, however close he passes. */
   private lean(you: T.Vector3, dt: number) {
-    const went = Math.hypot(you.x - this.saw.x, you.z - this.saw.z); this.saw.copy(you); if (this.d.kind !== 'turn' || this.moving || this.run || this.locked || this.k < .03 || this.k > .97 || went < .2 * dt || this.gap(you, this.k) > .37) return;
+    const went = Math.hypot(you.x - this.saw.x, you.z - this.saw.z); this.saw.copy(you); if (this.d.kind === 'turn' && this.k > .97 && !this.moving && !this.run) return this.skirt(you, went, dt); this.round = null;
+    if (this.d.kind !== 'turn' || this.moving || this.run || this.locked || this.k < .03 || this.k > .97 || went < .2 * dt || this.gap(you, this.k) > .37) return;
     this.go(1, .5 + 1.2 * (1 - this.k)); this.v = .35; if (this.creak <= 0) { this.creak = 1.6; if (this.sings) this.level.noise(this.at, 2); else this.noise(this.d.sound?.open, .3, 2); }
   }
+  /** It stands open in the room and he walks into the flat of it: he steps round its edge, as anybody would, for as long as he keeps walking. */
+  private skirt(you: T.Vector3, went: number, dt: number) {
+    const m = this.level.mover; if (!m || dt <= 0) return; const w = m.want, fast = w.length(); if (fast < .4) { this.round = null; return; } const out = this.at.sub(this.pivot.position).setY(0), long = out.length() + .1; out.normalize(); const p = you.clone().sub(this.pivot.position).setY(0), n = new T.Vector3(-out.z, 0, out.x);
+    if (!this.round) { this.tired -= dt; if (this.tired > 0 || went > fast * dt * .7 || this.gap(you, this.k) > .34) return; if (p.dot(n) > 0) n.negate(); if (w.dot(n) < .35 * fast || p.dot(out) < 0) return; this.round = { n, t: 0 }; }
+    const r = this.round, side = p.dot(r.n), along = p.dot(out); r.t += dt; if (side > .34 || w.dot(r.n) < -.2 * fast || r.t > 2.5) { if (r.t > 2.5) this.tired = 1.5; this.round = null; return; } m.steer = along < long + .34 && side < .1 ? out.addScaledVector(r.n, side < -.36 ? .3 : 0).normalize() : r.n.clone();
+  }
+  private round: { n: T.Vector3; t: number } | null = null; private tired = 0;
   private saw = new T.Vector3(); /** How far into the pull he lets go, 0 to 1: the rest it swings by itself. */ lets: number;
   /** On its way, and how fast it goes. u: how far along, part: how much of the time only the knob turns, held: how long somebody has been in the way. */ private run: { from: number; to: number; u: number; s: number; part: number; rate: number; held: number } | null = null; private v = 0;
   /** Sets it going. However it was moving before, it goes on from there. */ private go(to: number, s: number, part = 0) { this.run = { from: this.k, to, u: 0, s: Math.max(s, .05), part, rate: 1, held: 0 }; }
