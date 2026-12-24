@@ -27,7 +27,7 @@ export class Physics {
   }
   firm(ps: Float32Array[], groups: number) { for (const p of ps) { const d = R.ColliderDesc.convexHull(p); if (d) this.world.createCollider(d.setCollisionGroups(groups).setFriction(.7)); } }
   /** Furniture as it looks: see shapes.ts. A flat one, such as a rug or a cloth, is only as thick as it is. */
-  still(ms: T.Mesh[], o: T.Object3D, groups = GROUP.thing) { const all = new T.Box3().setFromObject(o); if (all.max.y - all.min.y > 2.6) { /* a tree: nobody walks into its crown */ all.max.y = Math.min(all.max.y, 2.1); this.firm(inside(ms, [all], 10), groups); return; } for (const p of pieces(ms, o.scale.x)) { const d = R.ColliderDesc.convexHull(p); if (d) this.world.createCollider(d.setTranslation(o.position.x, o.position.y, o.position.z).setRotation(o.quaternion).setCollisionGroups(groups).setFriction(.7)); } }
+  still(ms: T.Mesh[], o: T.Object3D, groups = GROUP.thing) { const cs: R.Collider[] = []; const all = new T.Box3().setFromObject(o); if (all.max.y - all.min.y > 2.6) { /* a tree: nobody walks into its crown */ all.max.y = Math.min(all.max.y, 2.1); this.firm(inside(ms, [all], 10), groups); return cs; } for (const p of pieces(ms, o.scale.x)) { const d = R.ColliderDesc.convexHull(p); if (d) cs.push(this.world.createCollider(d.setTranslation(o.position.x, o.position.y, o.position.z).setRotation(o.quaternion).setCollisionGroups(groups).setFriction(.7))); } return cs; }
   /** The real surfaces within r of here. Costs a millisecond or so the first time, nothing after that. */
   near(p: { x: number; y: number; z: number }, r: number) {
     for (let i = this.movers.length - 1; i >= 0; i--) if (this.movers[i].reach.distanceToPoint(p as T.Vector3) < r + .3) this.movers.splice(i, 1)[0].make();
