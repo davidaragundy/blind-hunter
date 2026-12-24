@@ -25,7 +25,7 @@ export class BagPage {
   }
   private pick(k: number) {
     this.at = k; const id = this.ids[k], one = this.el.querySelector<HTMLElement>('.one')!; this.grid.querySelectorAll('button').forEach((b, i) => { b.setAttribute('aria-selected', String(i === k)); if (i === k) b.scrollIntoView({ block: 'nearest' }); }); if (!id) { one.replaceChildren(h('<p>Nothing in it yet.</p>')); return; }
-    const I = ITEMS[id], g = this.game.hunter, well = I.heals && g.health > 99, about = id === 'shells' && g.weapon === 'shotgun' ? `${g.tube} in the gun, ${g.reserve} more.` : I.about, verb = I.verb ?? 'Use';
+    const I = ITEMS[id], g = this.game.hunter, well = I.heals && g.health > 99, about = id === 'shells' && g.weapon === 'shotgun' ? `${g.tube} in the gun, ${g.reserve} more.` : I.about, verb = I.off && this.game.light.kind === id ? I.off : I.verb ?? 'Use';
     const e = h(`<div class="about"><h3>${I.name}</h3><p>${about}</p>${I.heals ? `<p class="gain">${well ? 'You are not hurt.' : `Brings back ${I.heals < 20 ? 'a little' : I.heals < 50 ? 'some' : 'most'} of your health.`}</p>` : ''}${I.use ? `<button class="go"${well ? ' disabled' : ''}>${this.touch ? '' : '<kbd>E</kbd>'}${verb}</button>` : ''}</div>`), p = picture(id); one.replaceChildren(p, e); p.classList.add('big'); const go = e.querySelector<HTMLElement>('.go'); if (go) go.onclick = () => this.act();
   }
   private act() { const id = this.ids[this.at], I = ITEMS[id]; if (!I?.use || (I.heals && this.game.hunter.health > 99)) return; this.close(() => { if (I.heals) void this.game.treat(id); else this.game.hunter.bag.onUse(id); }); }
