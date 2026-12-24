@@ -7,7 +7,7 @@ type Part = { name: string; stops: Stop[] };
 
 /** What he has by then. */
 const LIGHTS: [string, number][] = [['lighter', 1], ['candle', 1]], NOTE: [string, number][] = [['poster', 1], ['dellanote', 1]], IN: string[] = ['lighter', 'spareCandle'];
-/** From her car on: the backpack, and what she kept in it. */ const HIS: [string, number][] = [...POCKETS, ['backpack', 1], ['bandaid', 2]];
+/** From her car on: the backpack, and what she kept in it. */ const HIS: [string, number][] = [...POCKETS, ['present', 1], ['backpack', 1], ['bandaid', 2]];
 const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: HIS }, ground = { place: 'ground', way: 'door', bag: HIS }, up = { place: 'upstairs', way: 'ground', light: 'candle' as const, bag: [...HIS, ...LIGHTS] };
 const again = { place: 'ground', taken: IN, light: 'candle' as const, bag: [...HIS, ...LIGHTS, ...NOTE, ['housekeys', 1]] as [string, number][] }, revolver = { weapon: 'revolver' as const, rounds: 3 };
 const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 4, light: 'flashlight' as const, bag: [...HIS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
@@ -16,19 +16,18 @@ const dawn = { place: 'dawn', way: 'named', bag: [] };
 export const PARTS: Part[] = [
   { name: 'The road', stops: [
     { id: 'call', name: 'The phone call', start: road, here: () => true },
-    { id: 'car', name: 'Kayla’s car', start: { ...road, used: ['call'] }, here: /^Go to Kayla’s car/ },
-    { id: 'tire', name: 'The flat tire', go: (j) => { j.to(.5, 1.7); return j.press('Look inside'); }, here: /^Look at the flat tire/ },
-    { id: 'pack', name: 'Kayla’s backpack', go: (j) => { j.to(-.2, -.6); return j.press('Look'); }, here: /^Take her backpack/ },
-    { id: 'nails', name: 'The nail board', go: (j) => { j.to(1.2, 1.7); return j.press('Take her backpack'); }, here: /^See what she drove over/ },
-    { id: 'help', name: 'His last call', go: (j) => { j.to(4.3, 6.1, 0); return j.press('Look'); }, here: /^Call for help/ },
-    { id: 'hill', name: 'The way up the hill', start: { ...road, from: 'called', bag: HIS }, here: /^Go up the hill/ },
+    { id: 'car', name: 'Kayla’s car', start: { ...road, used: ['call'] }, here: /^Find Kayla/ },
+    { id: 'nails', name: 'With her backpack', go: async (j) => { j.to(1.2, 1.7); await j.press('Take her things'); await j.until(() => j.has('backpack') && !j.game.hands.busy && !j.you.held); }, here: /Something tore/ },
+    { id: 'help', name: 'His last call', go: (j) => { j.to(4.3, 6.1, 0); return j.press('Look closer'); }, here: (j) => j.game.hands.busy && !j.game.goal },
+    { id: 'hill', name: 'The way up the hill', start: { ...road, from: 'called', bag: HIS }, here: /^Get into the house/ },
   ] },
   { name: 'Outside the house', stops: [
-    { id: 'yard', name: 'Knock on the front door', start: yard, here: /^Knock/ },
-    { id: 'other', name: 'Find another way in', go: (j) => { j.to(6.6, 11.6, 270); return j.press('Knock'); }, here: /another way in/ },
-    { id: 'pick', name: 'Pick the back door lock', go: async (j) => { j.to(-6.85, 4.6); await j.use('wiper'); await j.until(() => j.has('lockpick')); j.to(6.6, -1.3, 90); }, here: /^Pick the back door/ },
-    { id: 'throw', name: 'Throw the stone', start: yard, go: async (j) => { await j.until(/^Knock/); j.to(15, 7.45); await j.use('whitestone'); await j.until(() => j.has('stone')); j.to(16, 7.6, 180); }, here: /^Break the dining/ },
-    { id: 'climb', name: 'Climb in through the window', go: async (j) => { await j.press('Get ready to throw'); await j.until(() => !!j.game.hands.holding && !j.game.hands.busy); await j.shoot([13.45, 1.6, 7.6]); await j.until(() => j.thing('dinpane').broken); j.to(14.6, 7.6, 180); }, here: /Climb in/ },
+    { id: 'yard', name: 'Through the gate', start: yard, here: /^Get into the house/ },
+    { id: 'knock', name: 'Somebody opens the front door', go: (j) => { j.to(6.6, 11.6, 270); return j.press('Knock'); }, here: (j) => !j.game.hands.busy && j.game.stage.marked('knocked') },
+    { id: 'pick', name: 'Pick the back door lock', start: yard, go: async (j) => { await j.until(/^Get into/); j.to(-6.85, 4.6); await j.use('wiper'); await j.until(() => j.has('lockpick')); j.to(6.6, -1.3, 90); }, here: (j) => j.has('lockpick') },
+    { id: 'pry', name: 'Pry the back door open', start: { ...yard, past: { road: ['wrench'] } }, go: async (j) => { await j.until(/^Get into/); j.to(6.6, -1.3, 90); }, here: (j) => j.game.stage.time > 5 },
+    { id: 'throw', name: 'Throw the stone', start: yard, go: async (j) => { await j.until(/^Get into/); j.to(15, 7.45); await j.use('whitestone'); await j.until(() => j.has('stone')); j.to(16, 7.6, 180); }, here: (j) => j.has('stone') },
+    { id: 'climb', name: 'Climb in through the window', go: async (j) => { await j.press('Get ready to throw'); await j.until(() => !!j.game.hands.holding && !j.game.hands.busy); await j.shoot([13.45, 1.6, 7.6]); await j.until(() => j.thing('dinpane').broken); j.to(14.6, 7.6, 180); }, here: (j) => j.thing('dinpane').broken },
   ] },
   { name: 'The ground floor', stops: [
     { id: 'dark', name: 'In by the back door', start: ground, here: /Get to the lamp/ },

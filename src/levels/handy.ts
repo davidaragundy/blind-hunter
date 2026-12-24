@@ -23,3 +23,10 @@ export function stutter(s: Stage) {
   const blow = (n: number) => { if (works >= n) return; works = n; s.sound.play('torchHit', s.you.eye, n > 1 ? .8 : .6); const flick = s.time, on = n > 1 ? [.1, .9, .2, 1, .4, 1, .15, 1] : [.5, 0, .35, .1, .2, 0, 0, 0], long = n > 1 ? 1.4 : .5; light.dim = 0; light.take('flashlight'); void s.each(() => { if (works !== n) return true; const q = s.time - flick; light.dim = q > long ? (n > 1 ? 1 : 0) : on[Math.floor(q / .18) % 8]; return q > long; }); };
   return { blow, works: s.until(() => works > 1) };
 }
+
+/** The lug wrench: from the bed of his truck, or from the bench in the barn if he came without. It hangs on his belt, never in the bag. */
+export function wrench(s: Stage) {
+  const o = s.level.named.get('LugWrench'), has = () => s.marked('wrench') || s.had('road', 'wrench');
+  if (o) { if (has()) o.visible = false; else { const at = new T.Object3D(); new T.Box3().setFromObject(o).getCenter(at.position); at.up.set(-1, 0, 0); at.lookAt(at.position.clone().add(new T.Vector3(0, 1, 0))); void s.use(at.position, 'Take the lug wrench', 2).then(async () => { await s.game.hands.act({ grip: 'grab', at, seconds: .3, reach: .3, carry: o, move: () => {}, held: () => { s.sound.play('clank', at.position, .5); o.visible = false; } }); s.mark('wrench'); s.found(); }); } }
+  return { has };
+}
