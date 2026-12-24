@@ -8,8 +8,7 @@ type Part = { name: string; stops: Stop[] };
 /** From her car on: the backpack, and what she kept in it. */ const HIS: [string, number][] = [...POCKETS, ['present', 1], ['backpack', 1], ['bandaid', 2]];
 const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: HIS }, ground = { place: 'ground', way: 'door', bag: HIS }, up = { place: 'upstairs', way: 'ground', light: 'lighter' as const, bag: [...HIS, ['lighter', 1]] as [string, number][] };
 const inside = { place: 'ground', way: 'door', taken: ['lighter'], light: 'lighter' as const, bag: [...HIS, ['lighter', 1]] as [string, number][] };
-const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 4, light: 'flashlight' as const, bag: [...HIS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
-const dawn = { place: 'dawn', way: 'named', bag: [] };
+const below = { ...inside, place: 'cellar', way: 'key' };
 
 export const PARTS: Part[] = [
   { name: 'The road', stops: [
@@ -46,33 +45,10 @@ export const PARTS: Part[] = [
     { id: 'down', name: 'Unlock the steel door', start: { ...inside, way: 'upstairs', from: 'key', bag: [...inside.bag, ['padkey', 1]] }, here: /^Get her out/ },
   ] },
   { name: 'The cellar', stops: [
-    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, reserve: 0, light: 'chestlamp', bag: [...HIS, ['lighter', 1], ['poster', 1], ['chestlamp', 1]] }, here: /dead man’s flashlight/ },
-    { id: 'knocks', name: 'Find Kayla by her knocks', go: (j) => { j.to(4.95, 14.8, 45); return j.use('flashlight'); }, here: /^Find Kayla/ },
-    { id: 'power', name: 'Turn the power on', start: { ...below, from: 'breaker' }, here: /^Turn the power on/ },
-    { id: 'back', name: 'Back to Kayla’s cage', start: { ...below, from: 'back' }, here: /^Go back to Kayla/ },
-    { id: 'lift', name: 'Call the lift', start: { ...below, from: 'lift' }, here: /^Bring the lift/ },
-    { id: 'wave', name: 'Stay alive until it comes', go: (j) => j.press('Call the lift'), here: /Stay alive/ },
-    { id: 'ride', name: 'The lift is here', go: (j) => j.until(/^Get in the lift/, 80), here: /^Get in the lift/ },
-    { id: 'name', name: 'The voice in the lift', go: (j) => { j.to(25, 4.4, 180); }, here: /^Say her name/ },
-  ] },
-  { name: 'The mine', stops: [
-    { id: 'wake', name: 'Wake up in the mine', start: { ...mine, light: 'none' }, here: /^Pick up your flashlight/ },
-    { id: 'tags', name: 'The brass tags', go: async (j) => { j.to(5.2, 21.1, 60); await j.use('torch'); await j.until(/^Find where he took/); j.to(3.6, 14, 180); }, here: /^Find the key to/ },
-    { id: 'rails', name: 'Jeremy in the tunnel', start: { ...mill, from: 'key' }, here: /^Follow the rails/ },
-    { id: 'pipe', name: 'The voices in the pipe', start: { ...mill, from: 'store' }, here: /^Listen at the pipe/ },
-    { id: 'table', name: 'The table is laid', go: (j) => j.until(/^Go in to Kayla/, 90).then(() => j.to(28.4, 6.4, 270)), here: /^Go in to Kayla/ },
-    { id: 'mill', name: 'The fight in the mill', start: { ...mill, from: 'mill' }, here: (j) => !j.you.held && j.game.stage.time > .7 },
-    { id: 'eyes', name: 'The fight in the dark', go: (j) => j.until(/^Shine your light/, 120), here: /^Shine your light/ },
-    { id: 'flour', name: 'Get to the cage', start: { ...mill, from: 'flour', weapon: 'none' }, here: /^Run to the cage/ },
-    { id: 'drop', name: 'Drop the lighter', go: (j) => { j.to(31.35, -4.6, 0); return j.until(/^Drop the lighter/); }, here: /^Drop the lighter/ },
-  ] },
-  { name: 'Morning', stops: [
-    { id: 'kitchen', name: 'Wake up in the kitchen', start: dawn, here: /^Get Kayla out/ },
-    { id: 'chair', name: 'He is at the table', start: { ...dawn, from: 'chair' }, here: (j) => j.game.stage.time > .5 },
-    { id: 'quilt', name: 'The quilt on the window', go: (j) => { j.to(10.7, 6.1, 90); return j.until(/quilt/, 40); }, here: /quilt/ },
-    { id: 'shell', name: 'The last shell', go: async (j) => { j.to(12.5, 6.4, 45); await j.use('quilt'); }, here: /One shell/ },
-    { id: 'home', name: 'Unchain the front door', go: async (j) => { const p = j.game.enemies.find((e) => e.kind === 'pa')!.chest(); await j.shoot([p.x, p.y, p.z]); }, here: /^Unchain the front door/ },
-    { id: 'gate', name: 'Walk her to the gate, Lindsey alive', start: { place: 'morning', way: 'named', bag: [] }, here: /^Walk Kayla/ },
-    { id: 'alone', name: 'Walk her to the gate, Lindsey shot', start: { place: 'morning', way: 'shot', bag: [] }, here: /^Walk Kayla/ },
+    { id: 'knocks', name: 'Two knocks', start: below, here: /^Get her out/ },
+    { id: 'bolt', name: 'The rusted bolt', start: { ...below, from: 'bolt' }, here: /^Don’t let him find you/ },
+    { id: 'hole', name: 'Four people in the dark', go: async (j) => { j.to(4.3, 7.1, 180); await j.press('Crawl in'); await j.until(() => j.you.bodiless); }, here: (j) => j.you.bodiless },
+    { id: 'fire', name: 'Put that fire out', start: { ...below, from: 'lock' }, go: async (j) => { j.to(5.75, 6.35, 270); await j.until(/^Put that fire out/, 60); }, here: /^Put that fire out/ },
+    { id: 'mad', name: 'Be mad at me', start: { ...below, from: 'mad' }, here: /^Get that lock off/ },
   ] },
 ];
