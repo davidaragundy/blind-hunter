@@ -94,7 +94,7 @@ export class Enemy {
     if (this.from.length) this.blend(); this.dazzle(you, d, dt);
     this.gait.tick(dt, this.root, this.yaw, real, this.state === 'search' || run || this.state === 'windup' ? this.heard : null, this.floor, this.state !== 'leap' && this.state !== 'rise' && this.kneel < .02); if (this.kneel > .01) this.onKnees(real, dt);
     const f = this.flinch; for (const k of ['x', 'y', 'z'] as const) { const s = ('v' + k) as 'vx'; f[s] += (-f[k] * 210 - f[s] * 17) * dt; f[k] += f[s] * dt; } if (Math.abs(f.x) + Math.abs(f.y) + Math.abs(f.z) > .002) for (const [n, w] of [['spine_02', .35], ['spine_04', .4], ['neck_01', .5]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), q = new T.Quaternion().setFromEuler(new T.Euler(f.x * w, f.y * w, f.z * w)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
-    if (this.raise.k > .001) lift(this.bone, this.raise.at, this.raise.k);
+    if (this.bow > .1 || this.bent > .1) this.stoop(dt); if (this.raise.k > .001) lift(this.bone, this.raise.at, this.raise.k);
     this.carry(dt); this.hang(dt);
   }
   /** The story does the talking. */ quiet = false; /** A light he can't look away from: the sun. */ sun: T.Vector3 | null = null; /** On his knees, 0 to 1. */ kneel = 0; private shuffle = 0; /** Your light is in his eyes, 0 to 1. */ get blinded() { return this.dazzled; }
@@ -148,6 +148,8 @@ export class Enemy {
     const flame = new T.Mesh(new T.LatheGeometry([[0, -.012], [.0055, -.007], [.0075, 0], [.0055, .010], [.002, .022], [0, .030]].map(([x, y]) => new T.Vector2(x, y)), 12), new T.MeshBasicMaterial({ color: new T.Color(9, 4.6, 1.5) })); flame.position.y = -tall + .083; o.add(flame);
     this.lamp = { o, light, flame, warm, lit: 1, power: 1, x: 0, z: 0, vx: 0, vz: 0, was: this.bone('hand_r').getWorldPosition(new T.Vector3()), t: 0, v: new T.Vector3() }; return this.lamp;
   }
+  /** How far he bends down over somebody from the hips, in degrees. */ bow = 0; private bent = 0;
+  private stoop(dt: number) { this.bent += (this.bow - this.bent) * Math.min(1, dt * 2.6); const a = new T.Vector3(Math.sin(this.yaw * DEG), 0, -Math.cos(this.yaw * DEG)); for (const [n, w] of [['spine_01', .3], ['spine_02', .3], ['spine_03', .3], ['spine_04', .2], ['neck_01', .1], ['head', -.35]] as const) { const b = this.bones.get(n); if (!b) continue; b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), q = new T.Quaternion().setFromAxisAngle(a, this.bent * w * DEG); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); } this.root.updateMatrixWorld(true); this.bone('head').getWorldPosition(this.mouth); }
   /** Her lantern hand held up at this point, 0 to 1. */ raise = { at: new T.Vector3(), k: 0 };
   lamp: { /** Stood down here instead of hanging from the hand. */ put?: T.Vector3 | null; o: T.Group; light: T.PointLight; flame: T.Mesh; warm: T.MeshStandardMaterial[]; /** 0 is out, 1 is burning. */ lit: number; /** How bright, next to Lindsey's. */ power: number; x: number; z: number; vx: number; vz: number; was: T.Vector3; v: T.Vector3; t: number } | null = null;
   private hang(dt: number) {

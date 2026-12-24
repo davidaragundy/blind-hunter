@@ -56,7 +56,7 @@ export async function supper(s: Stage, H: Home) {
 
 /** He lights the stove for her. */
 export async function behind(s: Stage, H: Home, hide: Awaited<ReturnType<typeof supper>> | null) {
-  const { line, think, play, folk } = H, you = s.you, shelf = s.thing('shelf'), door = s.thing('Cellar'), kd = s.thing('KitchenPantry'); let over = false, caught = false; if (!hide) { folk.on('pa', 9.3, 8.4, 0); you.pos.set(10.8, 0, 7.62); hide = hideout(s); you.yaw = 180; void s.until(() => false); }
+  const { line, think, play, folk } = H, you = s.you, shelf = s.thing('shelf'), door = s.thing('Cellar'), kd = s.thing('KitchenPantry'); let over = false, caught = false; if (!hide) { folk.on('pa', 9.3, 8.4, 0); hide = hideout(s); hide.enter(); }
   const he = folk.get('pa'), H2 = hide; s.goal('Find her', 'Where is he going with that?');
   /* seen by the old man, he calls; and out on the step sits the one with the gun */ void s.each(() => { if (over || caught || you.health <= 0) return true; if (H2.in || !spots(s, he, 4.5)) return false; caught = true; void (async () => { he.stand(you.pos); await line('A52', 'You’re not Randy. Who’s that? Who are you? RANDY! Randy, there’s a man in the house!', he.mouth, { follow: true, volume: 1.5 }); const e = folk.on('randy', 6.6, .6, 90); play('doorSlam', V(6.6, 1, 0), 1); await H.taken(e); })(); return true; });
   const free = async <X,>(p: Promise<X>) => { const x = await p; if (caught) await s.until(() => false); return x; };
@@ -73,5 +73,5 @@ export async function behind(s: Stage, H: Home, hide: Awaited<ReturnType<typeof 
   // He comes up with her hair in his hand.
   play('key', STEEL, .8); door.locked = false; folk.on('pa', 7.66, 5.85, 270); play('steelOpen', STEEL, 1); H.hair(he, true); await free(door.swing(1, 1.2, s.each)); he.act('Walk_C', true, .2); z = 5.85; await free(s.each((dt) => { z -= dt * .75; he.place(7.66, z); return z < 4.75; })); he.stand(); await free(door.swing(0, .9, s.each)); play('steelShut', STEEL, 1.1); door.locked = true;
   void free(s.wait(.4)).then(() => line('A69', 'Mm-hm. We’ll keep that. Her mother’ll want to keep that.', he.mouth, { follow: true })); void kd; await free(s.walk(he, 9.0, 4.05, .7)); await free(s.walk(he, 10.1, 3.4, .7, KTABLE)); await free(s.wait(2.4)); H.hair(he, false); await free(s.walk(he, 9.6, 5.8, .75)); await free(s.walk(he, 8.9, 9.0, .75)); await free(s.walk(he, 5.7, 8.2, .75)); await free(s.walk(he, 2.6, 8.1, .7));
-  over = true; s.thing('HallParlour').swing(0, 1.2, s.each).then(() => play('doorShut', V(5.08, 1, 8.2), .7)); H.parlour(); if (s.marked('step')) await s.wait(1); play('barrelShut', STEP, .5); await s.wait(1.4); H.tractor(true); H2.close(); s.checkpoint('hair');
+  over = true; s.thing('HallParlour').swing(0, 1.2, s.each).then(() => play('doorShut', V(5.08, 1, 8.2), .7)); H.parlour(); if (s.marked('step')) await s.wait(1); play('barrelShut', STEP, .5); await s.wait(1.4); H.tractor(true); void s.until(() => !H2.in).then(() => H2.close()); s.checkpoint('hair');
 }
