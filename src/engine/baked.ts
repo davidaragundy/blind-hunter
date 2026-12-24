@@ -1,5 +1,9 @@
 /** Light that was worked out beforehand: how much arrives at every corner of the place, and mostly from where, so bumps and gloss still answer to it. Two sets: one that never changes, and one from open flames, which flickers. */
 import * as T from 'three';
+// A light that is out, or that does not reach this spot, costs nothing: three works its shine out anyway, five times over for every pixel.
+T.ShaderChunk.lights_fragment_begin = T.ShaderChunk.lights_fragment_begin.replaceAll('RE_Direct( directLight,', 'if ( directLight.visible ) RE_Direct( directLight,');
+/** Roughness, metal and contact shade come packed in one picture. Read it once instead of three times. */
+const packed = (m: T.MeshStandardMaterial) => { const r = m.roughnessMap, same = (t: T.Texture | null) => !!r && t === r; return r ? (same(m.metalnessMap) ? 'm' : '') + (same(m.aoMap) && m.aoMap!.channel === r.channel ? 'a' : '') : ''; };
 export type Sky = { zenith: number[]; horizon: number[]; /** How high the black hills stand, 0 for none. */ hills?: number; /** Where the last light is, x y z, and its colour. */ glow?: { dir: number[]; color: number[]; tight: number } };
 /** Shared by every material: how bright the flames are right now, 1 on average. */
 export const flame = { value: 1 }; /** How much of the light that never flickers is on. */ export const steady = { value: 1 };
@@ -14,6 +18,7 @@ export function lit(m: T.MeshStandardMaterial) {
   m.onBeforeCompile = (s, r) => {
     before?.call(m, s, r); Object.assign(s.uniforms, { flame, steady, air, airAt, airSize, airOn });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + HEAD).replace('#include <begin_vertex>', '#include <begin_vertex>\nvL0 = light0; vL1 = light1; vW0 = way0.xyz; vW1 = way1.xyz; vAir = vec4(0.);').replace('#include <project_vertex>', `#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.); \n#ifdef USE_INSTANCING\n q = instanceMatrix * q; \n#endif\n vAir = vec4((modelMatrix * q).xyz, way0.w); }`);
+    const one = packed(m); if (one) s.fragmentShader = s.fragmentShader.replace('#include <roughnessmap_fragment>', T.ShaderChunk.roughnessmap_fragment.replace('float roughnessFactor', 'vec4 texelRoughness = vec4( 1.0 );\nfloat roughnessFactor').replace('vec4 texelRoughness = texture2D', 'texelRoughness = texture2D')); if (one.includes('m')) s.fragmentShader = s.fragmentShader.replace('#include <metalnessmap_fragment>', 'float metalnessFactor = metalness * texelRoughness.b;'); if (one.includes('a')) s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', T.ShaderChunk.aomap_fragment.replace('texture2D( aoMap, vAoMapUv )', 'texelRoughness'));
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform float flame, steady, airOn; uniform highp sampler3D air; uniform vec4 airAt, airSize; varying vec3 vL0; varying vec3 vL1; varying vec3 vW0; varying vec3 vW1; varying vec4 vAir;`).replace('void main() {', `
       void baked(vec3 root, vec3 way, float k, vec3 n, vec3 flatN, vec3 view, PhysicalMaterial mat, inout vec3 E, inout vec3 S) {
         vec3 e = root * root * 16. * k; float a = length(way); if (e.r + e.g + e.b < 1e-6) return; vec3 d = (viewMatrix * vec4(way, 0.)).xyz;
@@ -24,7 +29,7 @@ export function lit(m: T.MeshStandardMaterial) {
         E += e * max(1. + 2. * dot(d, n), .08); if (a < .05) return; vec3 l = d / a; PhysicalMaterial q = mat; q.roughness = clamp(mat.roughness + (1. - a) * .45, .2, 1.); S += e * 4. * a * saturate(dot(n, l)) * BRDF_GGX(l, view, n, q); }
 void main() {`)
       .replace('#include <lights_fragment_maps>', '#include <lights_fragment_maps>\nif (vAir.w > .5) { if (airOn > .5) { floating(0., steady, normal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); floating(2., flame, normal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); } } else { baked(vL0, vW0, steady, normal, nonPerturbedNormal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); baked(vL1, vW1, flame, normal, nonPerturbedNormal, geometryViewDir, material, irradiance, reflectedLight.directSpecular); }');
-  }; m.customProgramCacheKey = () => key + '+lit'; m.needsUpdate = true; return m;
+  }; m.customProgramCacheKey = () => key + '+lit' + packed(m); m.needsUpdate = true; return m;
 }
 /** The file: "BHL1", mesh count, vertices of each, then per vertex 3 half-size roots and 4 small directions for each set; then the grid of light in the air. */
 export class Baked {
