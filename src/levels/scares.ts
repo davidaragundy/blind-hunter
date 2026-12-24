@@ -16,7 +16,6 @@ export async function scares(s: Stage, night: Pick<Night, 'calm' | 'heard' | 're
       void s.each((dt) => { t += dt; turn -= dt; if (turn < 0 && s.level.phys.ray(low(at), dir, .4) < .3) { const a = V(-dir.z, 0, dir.x), b = a.clone().negate(); dir.copy(s.level.phys.ray(low(at), a, 5) > s.level.phys.ray(low(at), b, 5) ? a : b); turn = .12; }
         face.lerp(dir, 1 - Math.exp(-14 * dt)).normalize(); at.addScaledVector(dir, dt * 2.7); g.position.set(at.x, .012 + .012 * Math.abs(Math.sin(t * 26)), at.z); g.rotation.y = Math.atan2(face.x, face.z) + .1 * Math.sin(t * 26); return t > 9 || (t > 1 && (flat(you.pos, at) > 6.5 || turned(at) > 70 || !s.level.phys.clear(you.eye, low(at)))); }).then(() => g.removeFromParent()); });
     return true; };
-  const doors = (ids: string[]) => { const t = ids.map((n) => s.thing(n)).find((t) => t.open && !t.locked && away(t.at) && flat(you.pos, t.at) < 7); if (!t) return false; play('doorShut', t.at, .8); void t.swing(0, .5, s.each); return true; };
   const hungry = (spots: T.Vector3[]) => { if (!real('J10')) return false; const p = spots.find((p) => away(p) && flat(you.pos, p) < 9 && !s.level.phys.clear(you.eye, p)); if (!p) return false; play('J10', p, 1, { pitch: 0 }); s.say('You hungry, sweetheart?', 2.6); return true; };
   /** Steps on another floor, going somewhere. */
   const steps = (n: string, a: T.Vector3, b: T.Vector3, count: number, every: number, v: number) => { let i = 0; const at = s.time; void s.each(() => { if (s.time < at + i * every) return false; play(n, a.clone().lerp(b, i / count), v); return ++i > count; }); return true; };
@@ -26,7 +25,6 @@ export async function scares(s: Stage, night: Pick<Night, 'calm' | 'heard' | 're
     { id: 'creak', go: () => { const p = behind(1.9, 0); if (!s.level.nav.open(p)) return false; play(real('floorCreak') ? 'floorCreak' : 'pwood', p, .8); return true; } },
   ];
   const lists: Record<Floor, Fright[]> = { ground: [
-    { id: 'door', go: () => doors(['MudHall', 'MudKitchen', 'DiningHall', 'HallParlour', 'KitchenPantry']) },
     { id: 'piano', loud: true, go: () => sounds('pianoKey', V(1.4, .8, 9.5), 9) },
     { id: 'phone', loud: true, go: () => { if (!real('phoneBell') || flat(you.pos, { x: 5.4, z: 9.4 }) > 6) return false; play('phoneBell', V(5.38, .75, 9.4), 1); return true; } },
     { id: 'jar', loud: true, go: () => sounds('jarRoll', V(7.4, .05, 3.8), 7) },
@@ -46,7 +44,6 @@ export async function scares(s: Stage, night: Pick<Night, 'calm' | 'heard' | 're
       for (const k of o) { if (!k) continue; const g = (k.children[0] as T.Mesh).geometry; g.computeBoundingBox(); const b = g.boundingBox!, long = b.max.x - b.min.x > b.max.z - b.min.z, side = Math.abs(k.position.z - 7.6) > .2; k.rotation.set(0, (side === long ? 1 : 0) * Math.PI / 2 + (k.position.z > 7.6 && side ? Math.PI : 0), 0); if (side) k.position.z = k.position.z < 7.6 ? 7.17 : 8.03; k.updateMatrixWorld(true); } return true; } },
     { id: 'rat', loud: true, go: rat },
   ], upstairs: [
-    { id: 'door2', go: () => doors(['BathDoor', 'SewDoor', 'ConDoor']) },
     { id: 'below', go: () => steps('floorCreak', V(11, -2.6, 7), V(6.4, -2.6, 8.6), 6, .9, .9) },
     { id: 'piano', loud: true, go: () => { if (!real('pianoKey')) return false; play('pianoKey', V(1.4, -1.9, 9.5), 1.2); return true; } },
     { id: 'hungry', loud: true, go: () => hungry([V(6.6, 1.4, 1.2), V(10.8, 1.4, 1.6), V(2.4, 1.4, 7.6)]) },
