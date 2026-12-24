@@ -11,7 +11,7 @@ const inside = { place: 'ground', way: 'door', taken: ['lighter'], light: 'light
 const below = { ...inside, place: 'cellar', way: 'key' };
 
 /** After Randy: his keys, the den's shotgun, the wrench on his belt. Cody is alive, and still under the house. */ const his = { ...below, way: 'siege', light: 'none' as const, iron: true, weapon: 'shotgun' as const, tube: 3, reserve: 4, taken: ['lighter'], past: { yard: ['split'], cellar: ['cody'], ground: ['wall1', 'told'] }, bag: [...inside.bag, ['ringkeys', 1]] as [string, number][] };
-const last = { ...his, place: 'ground', way: 'cellar', light: 'flashlight' as const, past: { ...his.past, cellar: ['cody', 'pins'] }, bag: [...inside.bag, ['flashlight', 1]] as [string, number][] };
+const last = { ...his, weapon: 'none' as const, slung: 'shotgun' as const, place: 'ground', way: 'cellar', light: 'flashlight' as const, past: { ...his.past, cellar: ['cody', 'pins'] }, bag: [...inside.bag, ['flashlight', 1]] as [string, number][] };
 
 export const PARTS: Part[] = [
   { name: 'The road', stops: [

@@ -1,6 +1,6 @@
 # Blind Hunter
 
-A first person horror shooter where you are blind, for any browser, on a computer or a phone. A small lamp shows you the shotgun and little else. You find them by ear, and the muzzle flash is the only time you really see. Wear headphones.
+A first person horror story for any browser, on a computer or a phone. Eric Hostetler's daughter never came home. He follows her last call to a farmhouse in the hills, and the family in it has reasons of its own. Realistic, slow and dark; every place is a real one, and there is more than one way through. Wear headphones.
 
 ## Run it
 

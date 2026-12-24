@@ -1,5 +1,5 @@
 /** Under the house for the second time: nobody knocks any more. He gets the lock off, drags her to the stairs, and the steel door shuts above them. In the dark he opens what she wrapped for him, and there are three ways up. */
-import * as T from 'three'; import type { Stage } from '../game/stage'; import { knock } from '../game/foley'; import { DEG, clamp, ease, flat } from '../engine/maths'; import type { Home } from './cellar';
+import * as T from 'three'; import type { Stage } from '../game/stage'; import { knock } from '../game/foley'; import { DEG, clamp, ease, flat } from '../engine/maths'; import type { Home } from './cellar'; import { sling } from './house';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), TOP = V(7.66, 3.7, 5.5), FOOT = { x: 6.8, z: 8.35 }, MOUTH = V(3.56, 1.32, 7.12), FLOOR = 1.0, HATCH2 = V(6.6, 1.72, 1.5), PIPE = [V(6.9, 1.86, 5.5)];
 /** Checkpoints of the second time. */ export const AIR = ['open', 'shut', 'lit'];
 type Pt = { x: number; z: number };
@@ -10,6 +10,8 @@ export async function air(s: Stage, H: Home, wake: () => void) {
   const lies = (x: number, z: number, yaw: number, floor = 0) => folk.on('kayla', x, z, yaw, floor);
   /* her eyes stay shut */ her.asleep = true;
   /* he left the boy in the hole, one way or the other */ if (boy || dead) { const b = folk.on('crawler', dead ? 2.3 : 6.35, dead ? 6.0 : 1.86, dead ? 60 : 0, FLOOR); b.act('Laying_Idle_A', true, .1); if (dead) b.rate(0); }
+
+  /* a light in his hand, not a gun in the dark */ if (step < 3) sling(you); if (step < 2 && light.kind === 'none' && you.bag.has('lighter')) light.take('lighter');
 
   // Two knocks. Nobody knocks back.
   if (step < 1) {
@@ -48,7 +50,7 @@ async function haul(s: Stage, her: Home['her'], label: string, way: Pt[], there:
 async function up(s: Stage, H: Home, boy: boolean, dead: boolean) {
   const you = s.you, { play, line, think, her, folk } = H, view = s.game.view, wrench = you.iron || you.weapon === 'wrench', poster = s.had('road', 'poster'), offers: T.Vector3[] = [], away = () => { for (const o of offers.splice(0)) o.y = -50; }, offer = (p: T.Vector3, label: string, reach = 1.6) => { const at = p.clone(); offers.push(at); return s.use(at, label, reach); }; let out = '', t = 0, cough = 9, left = 330;
   s.goal('Get her some air', wrench ? 'That door hangs on three pins, on this side. And that hole goes somewhere.' : 'That hole in the wall goes somewhere.');
-  /* it comes in from the edges, slowly, and it only kills after minutes */ void s.each((dt) => { if (out || you.health <= 0) return true; t += dt; const k = clamp(t / left); view.feel.pain = Math.max(view.feel.pain, k * k * .8 * (.8 + .2 * Math.sin(s.time * 1.7))); if (k > .5) view.feel.fade = Math.max(view.feel.fade, (k - .5) * .7 * (.6 + .4 * Math.sin(s.time * .9))); if ((cough -= dt) < 0) { cough = 13 + Math.random() * 9; if (s.sound.length('cough')) play('cough', her.mouth, .7); } if (k >= 1) { you.struck(200, you.pos.clone().add(V(.1, 0, 0)), 'air' as never); return true; } return false; });
+  /* it comes in from the edges, slowly, and it only kills after minutes */ void s.each((dt) => { if (out || you.health <= 0) return true; t += dt; const k = clamp(t / left); view.feel.pain = Math.max(view.feel.pain, k * k * .8 * (.8 + .2 * Math.sin(s.time * 1.7))); if (k > .5) view.feel.fade = Math.max(view.feel.fade, (k - .5) * .7 * (.6 + .4 * Math.sin(s.time * .9))); if ((cough -= dt) < 0) { cough = 13 + Math.random() * 9; if (s.sound.length('cough')) play('cough', her.mouth, .7); } if (k >= 1) { you.struck(200, you.pos.clone().add(V(.1, 0, 0)), 'air'); return true; } return false; });
   const steel = s.game.things.all.get('TopDoor'), leave = async (way: string) => { out = way; s.mark(way); s.goal(''); you.held = true; let k = 0; await s.each((dt) => { k = Math.min(1, k + dt / .9); view.feel.fade = Math.max(view.feel.fade, k); return k >= 1; }); s.leave('ground', 'cellar'); };
 
   // By the stairs: the pins, or the girl behind the door.
