@@ -1,6 +1,6 @@
 /** The small things he can carry, at real size in metres, built here so they cost no download. The origin is where fingers hold them, and the long way is up. The inventory shows pictures of these same models: tools/items.js takes them. */
 import * as T from 'three'; import { litAll } from '../engine/baked'; import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'; import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { backpack } from './backpack'; import { PAPERS, pages } from './papers';
+import { PAPERS, pages } from './papers';
 type Pen = CanvasRenderingContext2D; let seed = 1; const r = (a = 0, b = 1) => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return a + seed / 4294967296 * (b - a); }; const PI = Math.PI;
 const sheet = (w: number, h: number, draw: (g: Pen) => void) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); return c; };
 const tex = (c: HTMLCanvasElement, color = true, again: [number, number] = [1, 1]) => { const t = new T.CanvasTexture(c); if (color) t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(...again); return t; };
@@ -128,7 +128,7 @@ function present() {
   const tag = paper('tag'); tag.scale.setScalar(.8); tag.rotation.set(-PI / 2, 0, .16); tag.position.set(.062, y + .003, .052); g.add(tag); return g;
 }
 
-const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present, backpack: () => backpack(), openpack: () => backpack(true) };
+const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
 /** The pocket lamp that buttons to his shirt: a scanned one, with a light put behind its glass. Its glass is the origin, and it looks along -z. */
 export function pocketlamp(parts: T.Mesh[]) {
   also('chestlamp', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); }
