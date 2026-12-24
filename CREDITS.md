@@ -2,6 +2,7 @@
 
 - **Shotgun and how it is handled:** ["FPS Arms remington (shotgun)"](https://sketchfab.com/3d-models/fps-arms-remington-shotgun-e68ef617fe8a48cca8610d016ffd5881) by Cransh on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Animated arms by bumstrum, Remington 870 by tris09. Changed: the arms' skin and clothes are replaced by our own on the same bones, textures packed and compressed.
 - **The old revolver:** ["Detective Special Revolver"](https://opengameart.org/content/detective-special-revolver) from OpenGameArt, CC0. Taken apart into moving pieces and made smaller by `tools/revolver.py`.
+- **Kayla's backpack:** ["Backpack Scan - Free Game assets"](https://sketchfab.com/3d-models/708a2854348b46c7aa0fd9af55fe76a5) by Sebastian.BA on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: brand taken off, cloth faded, cut along its zip so that it opens, fewer triangles, by `tools/backpack.py`.
 - **The gun belt and holster:** ["leather belt"](https://sketchfab.com/3d-models/8cba1fb2d0b6442cb0b7aa903025676c) by Cyril43 on Sketchfab, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changed: bent round his hips, holster set apart, fewer triangles, by `tools/gunbelt.py`.
 - **His pocket lamp and the leather of his gun strap:** Signal Flashlight and Brown Leather from [Poly Haven](https://polyhaven.com), CC0.
 - **His body, shirt, jeans and boots:** from [MakeHuman](http://www.makehumancommunity.org), CC0, by `tools/enemy/eric.py`.
