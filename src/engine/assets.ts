@@ -28,7 +28,7 @@ export class Assets {
   sweep() {
     for (const [k, m] of this.mats) if (!this.mark.has('m:' + k)) { this.mats.delete(k); m.dispose(); }
     for (const [k, p] of this.files) {
-      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver|people\/eric|props\/signal_flashlight)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
+      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver|gunbelt|people\/eric|props\/signal_flashlight)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
       void p.then((g: any) => { if (g?.isTexture) return g.dispose(); g?.scene?.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.userData.plain?.dispose(); for (const v of Object.values(o.material)) if ((v as any)?.isTexture) (v as T.Texture).dispose(); o.material.dispose(); }); }, () => {});
     }
   }

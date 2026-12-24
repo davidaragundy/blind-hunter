@@ -32,7 +32,7 @@ export class Hunter {
     const w = this.wish, H = game.hands; if (this.time > w.t) return; if (w.on ? this.slung === 'none' : this.inHands === 'none') { w.t = 0; return; } if (this.health <= 0 || this.held || this.jam || this.state === 'pumping' || game.treating || H.holding) return; if (this.state === 'reloading') { this.handsFree = true; this.eased = true; return; }
     if (H.busy) return; if (this.eased) { this.handsFree = this.eased = false; } w.t = 0; const g = w.on ? this.slung : this.inHands; this.sound.play('takeCloth', this.chest(), .5, { pitch: .06 });
     if (g === 'revolver') { if (w.on) void H.arm?.('revolver', { rounds: this.rounds }); else { const kept = () => { if (this.inHands === 'none') this.slung = 'revolver'; }; void H.arm?.('none').then(kept); kept(); } return; }
-    if (!w.on) { this.sling(); return; } const take = () => { if (this.slung === 'shotgun') this.weapon = 'shotgun'; }; if (H.light) void H.show?.(null).then(take); else take();
+    if (!w.on) { this.sling(); void H.shoulder?.(true); return; } const take = async () => { await H.shoulder?.(); if (this.slung === 'shotgun') this.weapon = 'shotgun'; }; if (H.light) void H.show?.(null).then(take); else void take();
   } private eased = false;
   /** The gun goes over his shoulder: he still has it. */ sling() { if (this.inHands !== 'none') { const g = this.inHands; this.inHands = 'none'; this.slung = g; } }
   /** Holding a gun with both hands. */ get armed() { return this.weapon !== 'none'; }
@@ -58,6 +58,7 @@ export class Hunter {
   play(n: string, at: T.Vector3 | null = null, v = 1) { this.sound.play(n, at, v); }
   private set(s: State) { this.state = s; this.t = 0; this.marked = this.shut = false; if (s === 'ready') { this.moving = false; this.arms.anim.play('Idle', .22); } else if (s === 'pumping') this.length = this.arms.anim.play('Shot', .03, false); else { this.frame = 1; this.leaving = false; this.arms.anim.play('Reload', .18, false, 0); } }
   reload() { this.wantLoad = this.state === 'pumping'; if (this.state === 'ready' && this.weapon === 'shotgun' && !this.put && this.tube < TUBE && this.reserve > 0) this.set('reloading'); }
+  /** He wears the gun belt that came with the .38. */ belt = false; /** The .38 is in his hand, not in its holster. */ drawn = false; /** The .38 in its holster, and the strap on his chest, as his body stands now. */ hip: { p: T.Vector3; q: T.Quaternion } | null = null; strap: { p: T.Vector3; q: T.Quaternion } | null = null;
   private nearest = .5; /** Where a lamp hangs on his shirt, as his body stands now. */ breast: { p: T.Vector3; q: T.Quaternion } | null = null;
   /** The flashlight is up in his left hand, not on the gun. */ lamped = false; /** The light is the pocket lamp on his shirt. */ capped = false; private chested = 0; private torched = 0; /** How hard he is speeding up or slowing down, and how his head goes with it. */ private heave = new T.Vector3(); private tilt = { x: 0, y: 0 };
   /** His hands shake, 0 to 1: the gun trembles, he loads slowly and misses the port with the first shells. Fades by itself once the gun is loaded. */ shaken = 0; private missed = 0; private slip = 0;
