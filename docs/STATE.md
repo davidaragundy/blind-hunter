@@ -64,6 +64,9 @@ The fight uses `wrestle` (pressing fire heaves the gun towards him) and `spill`;
 
 Rapier, in `src/engine/physics.ts`. Two sets of shapes stand side by side, told apart by `GROUP`:
 
+- **Doors** (`src/game/things.ts`): every swing by hand goes through `go()` and `glides()`, one curve followed by a soft spring, so nothing jumps when somebody was in the way. An open door never closes by itself: walking into a half-open one (`lean`) opens it all the way, and walking into the flat of an open one takes him round its edge (`skirt`, through `level.mover.steer`). He ends on the side he pulled it shut from (`side`).
+- **Reach**: an action is offered only if `level.sight(eye, at)` says his eyes can reach it. Walls and shut doors always hide; furniture hides past .3 to .45 m. A new offer whose point lies deeper inside something than that will never show.
+- **His size**: `hunter.shape(tall)` (1.72, 1.15, .66). Tables have a top and legs (`Physics.table`), so he can crawl under. `duck` lowers his eyes under low rock. Doorways get a floor board (`Sill`) in `Level.load`.
 - **What you see** (`real`, `leaf`): the surfaces themselves, turned into shapes a cubic metre at a time by `near()`, only where something falls, and ahead of the player by `ahead()`. Loose things land on these. Doors and drawers get theirs the first time something loose comes close.
 - **Simple shapes** (`place`, `thing`, `post`, `floor`, `shut`, `bars`): what people bump into, standing or fallen, so nobody catches on a nail and a body stays cheap.
 
