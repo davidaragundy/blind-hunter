@@ -270,7 +270,7 @@ export class Father implements Hands {
     if (on && !gun && !this.lit && this.left.idle && !this.doing) { if (!t) { const l = this.torch = this.lamp(this.left), L = this.left, r = fist(V(.05, .14, -1), V(.6, .5, -.25), L.side), up: Where = () => { const back = this.short; return ({ p: V(-.20 - .03 * back, -.215 - .03 * back, -.33 + .21 * back).applyQuaternion(this.view.cam.quaternion).add(this.view.cam.position), q: this.view.cam.quaternion.clone().multiply(r), give: { at: PALM, frame: this.view.cam.quaternion, turn: [5 + 40 * back, 5 + 40 * back, 5 + 40 * back] } }); }; l.up = up; L.hold(l.o, 'grab', 'wrap', Q(0, 180, 0)); void this.left.go(up, 'grab', .45); } }
     else if (t && (!on || gun || this.lit || (this.doing && !this.left.at(t.up)))) { t.o.removeFromParent(); this.torch = null; if (this.left.at(t.up)) void this.left.home(.3); }
   }
-  /** The miner's lamp on his shirt: -1 while there is none. */ chest = -1; private cap: { o: T.Object3D; glass: T.MeshStandardMaterial[]; hung: boolean } | null = null;
+  /** The pocket lamp on his shirt: -1 while there is none. */ chest = -1; private cap: { o: T.Object3D; glass: T.MeshStandardMaterial[]; hung: boolean } | null = null;
   /** The left of his chest, where a pocket flap would be: it turns with him and not with his eyes. */
   private breast(): Spot { const c = this.view.cam, y = new T.Euler().setFromQuaternion(c.quaternion, 'YXZ').y, q = Q(0, y / DEG, 0); return { p: V(-.115, -.335, -.045).applyQuaternion(q).add(c.position), q }; }
   private chestLamp() {
