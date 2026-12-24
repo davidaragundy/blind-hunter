@@ -20,3 +20,5 @@ export async function cast(s: Stage, kinds: Kind[], lit: Kind[] = []): Promise<C
   for (const k of kinds) { const e = s.spawn(6.6, 1.6, 90, k); if (!e) throw new Error('nobody: ' + k); e.tool?.removeFromParent(); e.tool = null; e.K = { ...e.K, friend: true, hound: false }; e.quiet = true; e.health = 1e5; all.set(k, e); if (lit.includes(k)) await s.game.lantern(e); off(k); }
   return { get: (k) => all.get(k)!, here: (k) => !all.get(k)!.off, off, on: (k, x, z, yaw, floor = 0) => { const e = all.get(k)!; e.off = false; e.floor = floor; e.pos.y = floor; e.place(x, z); e.yaw = yaw; e.stand(); lamp(e, true); return e; } };
 }
+/** Whatever is in his hands goes over his shoulder or through his belt, before anybody sees him. */
+export function sling(you: Stage['you']) { const g = you.weapon; if (g === 'none') return; you.weapon = 'none'; you.slung = g; }
