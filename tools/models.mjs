@@ -26,7 +26,6 @@ export const MODELS = {
   teddy: { id: '6d523d60eaf14b4097bcc953db69f8d2', tall: .46, to: 3000, err: .05, flags: ['Permissive'], size: 512, tint: [.8, .74, .66] },
   books_stack: { id: 'c6ca6667fd7d4381bd184874dcf44075', long: .52, to: 900 },
   alarm_clock: { id: 'fd5b1428b91c47f1a74d98bb92c9fbe1', turn: 180, tall: .125, to: 1500, size: 512, tint: [.8, .8, .78] },
-  lamp_desk: { id: '11bcb1c2e9264457814bcfdca6860ad8', tall: .40, to: 2500, size: 512 },
   boot_work: { id: 'e1b7301d26ca4a82bc8b58d70d485d13', keep: /Object_4/, long: .31, to: 1800, err: .05, flags: ['Permissive'], size: 512, tint: [.75, .62, .48] },
   slippers: { id: 'ac25fc96e7ff4c138d8503b1072b7ea3', long: .30, to: 1500, size: 512 },
   bible_open: { id: 'c847a6d2912643cd96e1ada74beea902', long: .30, to: 1500, err: .3, size: 512, tint: [.8, .76, .66] },
