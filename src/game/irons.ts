@@ -1,0 +1,9 @@
+/** His lug wrench and the bolt cutters: downloaded ones, made ready by tools/irons.py. */
+import { Group, Mesh, type MeshStandardMaterial, type Object3D } from 'three'; import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
+const solid = (o: Object3D, metal: number) => { o.traverse((m) => { if (m instanceof Mesh) { m.castShadow = m.receiveShadow = true; m.frustumCulled = false; const k = m.material as MeshStandardMaterial; /* bare metal shows nothing but black in a dark room */ k.metalness = Math.min(k.metalness, metal); k.color.setScalar(.5); } }); return o; };
+/** Its origin is where a fist closes on the rubber, +y along the bar to the neck, the socket towards -z, the flat tip at the bottom. */ export const wrench = (g: GLTF) => solid(g.scene.clone(true), .65);
+/** Where each part of the cutters turns: the bolt its jaw sits on, and the one both arms share. */ const AT: Record<string, [number, number, number]> = { JawR: [.031, .0745, 0], JawL: [-.0294, .0745, 0], ArmR: [0, -.0513, 0], ArmL: [0, -.0513, 0] };
+/** +y to the jaws, flat in z, his right +x. */
+export function cutters(g: GLTF) { const o = g.scene.clone(true); o.updateMatrixWorld(true); for (const n in AT) { const m = o.getObjectByName(n)!, p = new Group(); m.name = n + '_'; p.name = n; p.position.set(...AT[n]); m.parent!.add(p); o.updateMatrixWorld(true); p.attach(m); } solid(o, .65); nip(o, 1); return o; }
+/** k: 0 wide open, 1 shut. */ export function nip(o: Object3D, k: number) { for (const [s, n] of [[1, 'R'], [-1, 'L']] as const) { o.getObjectByName('Jaw' + n)!.rotation.z = s * .085 * k; o.getObjectByName('Arm' + n)!.rotation.z = -s * .66 * k; } }
+/** Where the end of a handle is by then. */ export const grips = (k: number, side: number): [number, number] => { const a = Math.PI / 4 - .66 * k; return [side * Math.sin(a) * .375, -.0513 - Math.cos(a) * .375]; };
