@@ -29,7 +29,7 @@ export function knock(sound: Sound, ear: T.Vector3, pipes: T.Vector3[], strength
 /** Randy's tractor behind the house: one engine, from one recording, so that starting, running and stopping are the same machine. While it runs he is out there; what it does when it doesn't is the story's business. Needs 'tractorStart', 'tractor' and 'tractorStop'. */
 export class Tractor {
   on = false; private run: Voice | null = null; private first: Voice | null = null;
-  constructor(private sound: Sound, private at: T.Vector3, /** Loud enough to be heard in every room. */ private volume = 5) {}
+  constructor(private sound: Sound, private at: T.Vector3, /** Loud enough to be heard in every room, and still under a razor. */ private volume = 3) {}
   /** cold: he has to crank it. Otherwise it has been running all along. */
   start(cold = true) { if (this.on) return; this.on = true; const S = this.sound; if (cold) this.first = S.play('tractorStart', this.at, this.volume, { pitch: 0 }); this.run = S.play('tractor', this.at, this.volume, { loop: true, pitch: 0, delay: cold ? S.length('tractorStart') - 1.4 : 0 }); }
   /** It coughs and dies, and then it is quiet out there. */
