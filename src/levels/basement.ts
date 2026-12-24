@@ -29,7 +29,7 @@ async function story(s: Stage) {
   const bragg = s.spawn(5.66, 14.5, 180, 'bragg'); bragg?.place(5.66, 14.5); const main = lever(s, V(1.3, 1.36, 4.768), 1, -1, step >= 2), call = lever(s, V(25.72, 1.31, 7.232), -1, 1);
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
-    if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = belt(s);
+    if (you.bag.has('chestlamp')) void dies(s); else if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = belt(s);
     await s.wait(1.2); sound.play('steelShut', STAIRS, 1.3); await s.wait(1.7); s.goal('Take the dead man’s flashlight', 'On his belt'); await s.speak('A17', 'Where’d you go? The soup’s getting cold. Where’d everybody go?', STAIRS, { volume: 1.5 }); await torch; you.bag.take('candle', you.bag.count('candle')); if (you.bag.add('shells', 4)) { sound.play('takeShells', V(5.66, .75, 14.4), .8); s.say('Four shells on his belt.', 2.4); } void s.seen(V(5.66, .75, 14.4), 2.6, 30, () => went < 1).then(() => { if (went < 1) void s.speak('D32', 'Bragg. They sent you already.', you.eye); }); await s.wait(.8); s.goal('Find Kayla', 'Follow the knocking. Two knocks');
     const first = son(15.2, 16.4, 90, false); calls(5, () => went > 0 || atCage(2.6), [['N9', 'Hello? Is... is somebody there?'], ['N10', 'Please. Please, I’m not Connie. I’m not her.'], ['N11', 'Dad? DAD! Over here! I’m over HERE!']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 11.4 || !first.asleep || !first.alive); if (!first.alive || !first.asleep) return; first.wake(you.pos); })();
@@ -145,3 +145,9 @@ export const basement: Place = {
   people: ['dustin', 'kayla', 'bragg', 'randy', 'ricky', 'mimic', 'pa'], carries: true, pockets: [['lighter', 1]],
   next: 'mine', sounds: ['shellIn', 'torchHit', 'cableSnap', 'cageRattle', 'takeMetal', 'bareStep', 'fleshHit', 'grate', 'D40', 'rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
 };
+/** The old lamp on his shirt has had its last battery: it falters as the door shuts above him, and is gone. */
+async function dies(s: Stage) {
+  const L = s.game.light, you = s.you; await s.until(() => L.kind === 'chestlamp' || s.time > 2.5); if (L.kind !== 'chestlamp') { you.bag.take('chestlamp'); if (you.bag.has('lighter')) L.take('lighter'); return; }
+  await s.until(() => s.time > 2.6); const t = s.time; await s.each(() => { const k = (s.time - t) / 2.6; L.dim = k > 1 ? 0 : Math.max(.04, (1 - k * .75) * (Math.sin(s.time * 23) + Math.sin(s.time * 37) > .5 - k ? 1 : .12)); return k > 1; });
+  await s.wait(.5); you.bag.take('chestlamp'); L.take('none'); L.dim = 1; if (you.bag.has('lighter')) L.take('lighter');
+}

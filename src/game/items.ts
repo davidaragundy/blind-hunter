@@ -121,6 +121,11 @@ function flashlight() {
 }
 
 const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, backpack: () => backpack(), openpack: () => backpack(true) };
+/** The pocket lamp that buttons to his shirt: a scanned one, with a light put behind its glass. Its glass is the origin, and it looks along -z. */
+export function pocketlamp(parts: T.Mesh[]) {
+  also('chestlamp', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); }
+    const t = new T.CanvasTexture(sheet(64, 64, (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#fff1d0'); r.addColorStop(.75, '#b98a4a'); r.addColorStop(1, '#2a1c0c'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); })), glow = mesh(new T.CircleGeometry(.0185, 28), mat({ color: 0x0a0a0a, roughness: .3, emissive: 0xffd9a0, emissiveMap: t, emissiveIntensity: 5 }), 0, .0300, .0190); glow.castShadow = false; b.add(glow); b.rotation.y = PI; b.position.set(0, -.0305, .0155); g.add(b); return g; });
+}
 const kept = new Map<string, T.Object3D>();
 /** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { MADE[id] ??= f; }
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;
