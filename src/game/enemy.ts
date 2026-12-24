@@ -145,6 +145,7 @@ export class Enemy {
   sit(x: number, z: number, yaw: number) { if (!this.alive) return; this.stand(); this.seat = { x, z, yaw, from: { x: this.pos.x, z: this.pos.z }, t: 0 }; this.act('Sit_A', true, .9); /* the chair comes out from the table, and takes his weight */ if (Math.hypot(this.pos.x - x, this.pos.z - z) > .3) { this.sound.play('chairScrape', new T.Vector3(x, this.floor + .05, z), .7); this.sound.play('chairSit', new T.Vector3(x, this.floor + .45, z), .9, { delay: .75 }); } }
   /** Up: the chair goes back. */ unseat() { const s = this.seat; this.seat = null; if (s && s.t > .5) this.sound.play('chairScrape', new T.Vector3(s.x, this.floor + .05, s.z), .8); }
   private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.bone('head').getWorldPosition(this.mouth); this.anim.update(dt); this.root.updateMatrixWorld(true); if (this.raise.k > .001) { lift(this.bone, this.raise.at, this.raise.k); if (this.raise.give) offer(this.bone, this.raise.give, this.raise.k, this.raise.down); } this.hang(dt); }
+  /** On his way somewhere, how fast, and which way he goes. */ get walking() { return this.state === 'led' && this.lead.going; } get pace() { return this.lead.speed ?? 0; } get route(): readonly P2[] { return this.way; }
   get arrived() { return this.state === 'led' && !this.lead.going; }
   private long = 1.12;
   private armed: { at: number[]; turn: number[] } | null = null;
