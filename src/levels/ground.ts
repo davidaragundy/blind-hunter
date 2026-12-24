@@ -56,7 +56,7 @@ async function key(s: Stage, H: Home, met: boolean) {
 /** He has it. Whatever it cost. */
 async function down(s: Stage, H: Home) {
   const you = s.you, cellar = s.thing('Cellar'), { play } = H; H.knocks.k = .8; H.knocks.gap = 28; cellar.locked = true; cellar.off = false; s.goal('Get her out', 'That steel door. Behind the shelf.'); if (!you.bag.has('padkey')) you.bag.add('padkey', 1);
-  await s.when('Cellar', 'open'); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / .8); s.game.view.feel.fade = Math.max(s.game.view.feel.fade, dark); }); { const at = V(you.pos.x, .02, you.pos.z); for (let i = 0; i < 6; i++) { play('stairs', at, .7); await s.wait(.5); } } s.game.input.enabled = true; s.leave('basement', 'key'); s.carry(['stairs', 'stairs', 'stairs', 'stairs'], .52, .7, .02);
+  await s.when('Cellar', 'open'); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / .8); s.game.view.feel.fade = Math.max(s.game.view.feel.fade, dark); }); { const at = V(you.pos.x, .02, you.pos.z); for (let i = 0; i < 6; i++) { play('stairs', at, .7); await s.wait(.5); } } s.game.input.enabled = true; s.leave('cellar', 'key'); s.carry(['stairs', 'stairs', 'stairs', 'stairs'], .52, .7, .02);
 }
 /** Down again from Lindsey, or from a checkpoint after that. */
 async function again(s: Stage, H: Home, wake: () => void) {

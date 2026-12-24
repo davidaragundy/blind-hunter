@@ -1,0 +1,7 @@
+/** Works out what the things in a place are like to walk into (src/engine/shapes.ts) and writes it down, so that nobody waits for it: node tools/shapes.mjs <place>... Needs pnpm dev running. Run it after settle, or whenever a model or a place changed; without it, or with an old one, the game works it out while it loads. */
+import { chromium } from 'playwright-core'; import fs from 'node:fs'; import zlib from 'node:zlib';
+const b = await chromium.launch({ executablePath: process.env.CHROMIUM ?? '/opt/pw-browsers/chromium', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--ignore-gpu-blocklist', '--mute-audio'] });
+for (const place of process.argv.slice(2)) {
+  const f = `public/assets/${place}.shapes`, p = await b.newPage(); p.on('pageerror', (e) => console.log(place, 'PAGE', e.message)); await p.route('**/*.shapes*', (r) => r.fulfill({ status: 404 })); await p.goto(`http://localhost:5180/?place=${place}&unlit`); await p.waitForFunction(() => window.game?.level?.still.length && !window.game.busy && document.querySelector('#go'), null, { timeout: 90000 });
+  const s = await p.evaluate(() => { window.manual = true; const u = new Uint8Array(game.level.shapes().buffer); let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return btoa(s); }); await p.close(); const z = zlib.gzipSync(Buffer.from(s, 'base64'), { level: 9 }); fs.writeFileSync(f, z); console.log(place, (z.length / 1024) | 0, 'KB');
+} await b.close();
