@@ -28,7 +28,7 @@ export class Assets {
   sweep() {
     for (const [k, m] of this.mats) if (!this.mark.has('m:' + k)) { this.mats.delete(k); m.dispose(); }
     for (const [k, p] of this.files) {
-      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
+      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver|gunbelt|people\/eric|props\/signal_flashlight)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
       void p.then((g: any) => { if (g?.isTexture) return g.dispose(); g?.scene?.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.userData.plain?.dispose(); for (const v of Object.values(o.material)) if ((v as any)?.isTexture) (v as T.Texture).dispose(); o.material.dispose(); }); }, () => {});
     }
   }
@@ -43,9 +43,11 @@ export class Assets {
   /** A wall, floor or wood scan, dirtied unevenly so the repeat never shows. wet: puddles where the floor dips. */
   async surface(full: string, wet = false) {
     const [name, tint] = full.split('@');
-    const key = full + (wet ? '+wet' : ''), had = this.mats.get(key); this.mark.add('m:' + key); if (had) { for (const c of 'cna') this.mark.add(`scan:${name}_${c}`); return had; }
+    const key = full + (wet ? '+wet' : ''), had = this.mats.get(key); this.mark.add('m:' + key); if (had) { for (const c of 'cna') this.mark.add(`scan:${name.split('|').at(-1)}_${c}`); return had; }
     if (name === 'glass') { const g = new T.MeshStandardMaterial({ name: key, color: 0x20261f, roughness: .06, metalness: 0, transparent: true, opacity: .3, side: T.DoubleSide, depthWrite: false }); this.mats.set(key, g); return lit(g); }
     if (name === 'glow') { const [r, g, b] = (tint ?? '1,1,1').split(',').map(Number), w = new T.MeshBasicMaterial({ name: key, color: new T.Color(r, g, b) }); this.mats.set(key, w as any); return w as any as T.MeshStandardMaterial; }
+    if (/^(cut|haze)\|/.test(name)) { /* leaves, grass, trees far off: a picture with holes. haze: only a shape in the damp air, lit by nothing */
+      const [r, g, b, rough = .8] = (tint ?? '1,1,1').split(',').map(Number), t = await this.scan(name.split('|')[1] + '_c'), o = { name: key, map: t, color: new T.Color(r, g, b), alphaTest: .4, side: T.DoubleSide }; t.colorSpace = T.SRGBColorSpace; const w = name.startsWith('haze') ? new T.MeshBasicMaterial(o) : new T.MeshStandardMaterial({ ...o, roughness: rough }); if (name.startsWith('haze')) { w.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', 'diffuseColor.a *= texture2D(map, vMapUv).a;'); }; w.customProgramCacheKey = () => 'haze'; } else { /* thin things have no dark side */ w.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal); nonPerturbedNormal = normal;'); }; w.customProgramCacheKey = () => 'cut'; } this.mats.set(key, w as any); return name.startsWith('haze') ? w as any : lit(w as T.MeshStandardMaterial); }
     if (name.startsWith('image|')) { /* a picture out of public/assets, on a card */ const t = await new T.TextureLoader().loadAsync(BASE + name.slice(6)); t.colorSpace = T.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; const w = new T.MeshStandardMaterial({ name: key, map: t, roughness: .45 }); this.mats.set(key, w); return lit(w); }
     if (name.startsWith('text|')) { if (/\|scrawl\|/.test(full)) await document.fonts.load('40px "Homemade Apple"', 'Abc').catch(() => {}); const w = written(full); this.mats.set(key, w); return lit(w); }
     if (name === 'plain' || name === 'wax') { const [r, g, b, rough = .8, metal = 0] = (tint ?? '.8,.8,.8').split(',').map(Number), w = new T.MeshStandardMaterial({ name: key, color: new T.Color(r, g, b), roughness: rough, metalness: metal }); if (name === 'wax') w.emissive.setRGB(r * .16, g * .07, b * .02); this.mats.set(key, w); return lit(w); }
@@ -70,7 +72,7 @@ export class Assets {
   async prop(name: string): Promise<T.Mesh[]> {
     const i = this.props[name]; if (!i) throw new Error('no prop ' + name); const g = await this.model(`props/${i.file}.glb`), out: T.Mesh[] = [];
     const main = g.scene.getObjectByName(T.PropertyBinding.sanitizeNodeName(name)); main?.traverse((o: any) => { if (o.isMesh) out.push(o); }); g.scene.traverse((k: any) => { if (k !== main && k.userData.name === name) k.traverse((o: any) => { if (o.isMesh && !out.includes(o)) { o.userData.extra = true; out.push(o); } }); }); /* some props are several pieces of one name; only the first is in the baked light */ if (!out.length) throw new Error('empty prop ' + name);
-    g.scene.updateMatrixWorld(true);
+    g.scene.updateMatrixWorld(true); for (const o of out) { /* a downloaded shape that wears one of our own scanned surfaces */ const w = (o.material as T.Material).name; if (w.includes('@')) o.material = await this.surface(w); }
     return out.map((o) => { if (!o.userData.baked) { o.geometry = plain(o.geometry, o.matrixWorld); o.userData.baked = true; (o.material as T.MeshStandardMaterial).side = (o.material as T.MeshStandardMaterial).alphaTest ? T.DoubleSide : T.FrontSide; const k = o.material as T.MeshStandardMaterial; if (k.transparent && !(k as any).transmission && /glass/i.test(k.name)) { k.opacity = .16; k.depthWrite = false; k.metalness = 0; k.roughness = .12; } lit(k); } const m = new T.Mesh(o.geometry, o.material); m.userData.extra = o.userData.extra; return m; });
   }
 }
