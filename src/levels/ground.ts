@@ -51,7 +51,7 @@ async function clock(s: Stage, night: Night, play: Play) {
 }
 /** Healing where a house would have it, and his keys behind the bars. */
 async function finds(s: Stage, think: Think) {
-  void s.find('bandaid', 2, V(2.35, .3, 9), undefined, 30); void s.find('bandage', 1, V(9.36, .2, .3)); const vest = s.thing('vest'); vest.off = s.marked('vest'); void s.when('vest', 'press').then(() => { s.mark('vest'); vest.off = true; s.you.bag.add('shells', 3); s.sound.play('shellIn', null, .7); s.say('Three shells in the pocket.', 2.2); }); void think;
+  void s.find('bandaid', 2, V(2.35, .3, 9), undefined, 30); void s.find('bandage', 1, V(9.36, .2, .3), undefined, 0, { behind: 'kcup0' }); const vest = s.thing('vest'); vest.off = s.marked('vest'); void s.when('vest', 'press').then(() => { s.mark('vest'); vest.off = true; s.you.bag.add('shells', 3); s.sound.play('takeShells', vest.at, .8); s.say('Three shells in the pocket.', 2.2); }); void think;
 }
 
 /** He left his lamp burning by the rocker, on the last of the oil. It is the only light in the house you can see from the door, and it goes out the moment you have the lighter in your hand. */
@@ -122,11 +122,11 @@ function cloth(s: Stage) {
 async function face(s: Stage, girl: Enemy, play: Play) {
   const you = s.you; play('bump', V(11.1, .05, 7.1), .5); await s.wait(.8); girl.act('Sit_Under', false, .35); await s.glide({ x: 10.95, z: 7.58, yaw: -86, pitch: -6 }, 1.3); you.held = true; girl.look.only('wide', .55); await s.wait(4.6); girl.act('Sit_A', true, .9); girl.look.only(''); await s.wait(1);
 }
-async function after(s: Stage, line: Line) { if (s.you.rise > -.5) s.you.held = false; /* or he is still down there, and comes out when he likes */ s.checkpoint('supper'); s.goal('Look for Kayla by the back door', 'Coats hang there'); void line; }
+async function after(s: Stage, line: Line) { if (s.you.rise > -.5) s.you.held = false; /* or he is still down there, and comes out when he likes */ s.checkpoint('supper'); coats(s); void line; }
 
 /** Her raincoat, and what her phone has been listening to for four hours. */
 async function coat(s: Stage, night: Night, line: Line, think: Think, nudge: Nudge, play: Play) {
-  const you = s.you, t = s.thing('raincoat'); night.calm = true; let done = false; void nudge; s.goal('Look for Kayla by the back door', 'Coats hang there'); if (s.game.light.kind === 'none' && !s.game.hands.busy && you.bag.has('lighter')) s.game.light.take('lighter');
+  const you = s.you, t = s.thing('raincoat'); night.calm = true; let done = false; void nudge; coats(s); if (s.game.light.kind === 'none' && !s.game.hands.busy && you.bag.has('lighter')) s.game.light.take('lighter');
   void s.seen(t.box.getCenter(V(0, 0, 0)).setX(5.55), 2.6, 24, () => !done).then(() => { if (done) return; s.goal('Search her raincoat', 'On the hook that says CONNIE'); void think('D18', 'That’s her coat. It’s still wet.'); });
   await s.when('raincoat', 'press'); done = true; let over = () => {}; const end = new Promise<void>((f) => { over = f; }); let phone: T.Object3D | null = null; void s.until(() => !s.game.hands.busy).then(() => s.game.hands.listen?.('coatphone', (o) => { phone = o; return end; })); night.calm = false; t.off = true; play('takeCloth', t.at.clone(), .9); you.bag.add('coatphone', 1); s.goal('Listen', 'Her phone has been recording for hours'); const ear = V(0, 0, 0); let on = true; void s.each(() => { if (phone?.parent) phone.getWorldPosition(ear); else ear.set(-Math.sin(you.yaw * DEG) * -.13, 0, Math.cos(you.yaw * DEG) * -.13).add(you.eye); return !on; }); await s.wait(2.9);
   const tape = (n: string, v = .4) => play(n, ear, v, { follow: true, pitch: 0, phone: true }), say = (id: string, text: string) => line(id, text, ear, { volume: .8, follow: true, phone: true });
@@ -237,3 +237,5 @@ async function end(s: Stage, think: Think, play: Play) {
 }
 
 export const ground: Place = { file: 'ground.json', sounds: [...PHONE, 'chime', 'O1', 'D6', 'drag', 'pwood', 'rush', 'stairs', 'gate', 'bodyFall', 'dryClick', 'doorOpen', 'doorShut', 'doorLocked', 'doorSlam', 'steelOpen', 'steelShut', 'drawerOpen', 'drawerShut', 'cupboardOpen', 'cupboardShut', 'lighterFlick', 'latch', 'stairsRun', 'bolt', 'glass', 'padlock', 'lock', 'key', 'clockTick', 'clockStop', 'stoneDrag', 'woodSplit', 'pianoKey', 'supperBell', 'phoneBell', 'lighterFlick', 'lighterShut', 'blow', 'sockStep', 'bareStep', 'floorCreak', 'boot', 'spoons', 'jarRoll', 'wallScratch', 'rat', 'curtain', 'leaves', 'stove', 'rocker', 'wind', ...'N1 N2 N3 N4 N5 N6 N7 N8 D1 D2 D3 D4 D16 D17 D18 D19 D20 D21 D22 D22 D23 J1 A13 A15 A16 A17 A38 D29 D30 D31 A1 A2 A3 A4 A5 A6 A7 A8 A9 A10 A11 A12 A14 A18 A19 A20 A21 A40 A41 J10 C1'.split(' ')], props: ['rusted_spade_01', 'Lantern_01'], people: ['dustin', 'pa', 'mimic', 'crawler'], carries: true, unarmed: true, pockets: POCKETS, next: 'upstairs', story };
+/** Where her coat is, and the way there open, whoever shut it. */
+function coats(s: Stage) { s.goal('Look for Kayla by the back door', 'Coats hang there, past the kitchen side of the hall'); const d = s.thing('MudHall'); if (d.k < .8) { s.sound.play('doorCreak', d.at, .8); void d.swing(.87, 1.6, s.each); } }

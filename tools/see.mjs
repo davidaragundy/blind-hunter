@@ -12,6 +12,6 @@ for (const place of process.argv.slice(2)) {
     }
     return { mark: mark(l.pieces), pieces: out, walk: l.data.walk, open: l.made === 'open' };
   }); await p.close(); fs.writeFileSync(tmp + '.json', JSON.stringify(meta)); const out = `public/assets/${place}.seen`, r = spawnSync('python3', [new URL('./see.py', import.meta.url).pathname, tmp, out], { stdio: 'inherit' }); if (r.status !== 0) { process.exitCode = 1; continue; }
-  const z = zlib.gzipSync(fs.readFileSync(out), { level: 9 }); fs.writeFileSync(out, z); const f = `public/assets/${place}.json`, d = JSON.parse(fs.readFileSync(f)); if (d.seen !== place + '.seen') { const s = fs.readFileSync(f, 'utf8').replace(/^\{/, `{"seen":"${place}.seen",`); JSON.parse(s); fs.writeFileSync(f, s); } console.log(place, (z.length / 1024) | 0, 'KB');
+  const z = zlib.gzipSync(fs.readFileSync(out), { level: 9 }); fs.writeFileSync(out, z); console.log(place, (z.length / 1024) | 0, 'KB');
 }
 await b.close();

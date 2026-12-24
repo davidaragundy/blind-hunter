@@ -40,6 +40,7 @@ export class Assets {
   private once<X>(key: string, make: () => Promise<X>): Promise<X> { this.mark.add(key); let p = this.files.get(key); if (!p) { this.total++; p = make().finally(() => { this.done++; this.onProgress(); }); this.files.set(key, p); } return p; }
   json = (f: string) => this.once(f, () => fetch(file(f)).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }));
   bytes = (f: string) => this.once('b:' + f, () => this.pull(f));
+  /** Is there such a file? While building the game nobody keeps count, so it may be asked for in vain. */ has = (f: string) => import.meta.env.DEV || f in __FILES__;
   private pull = (f: string) => fetch(file(f)).then((r) => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.arrayBuffer(); }).then(open);
   /** Not needed again until it is asked for: the browser still has it on disk. */ forget(f: string) { this.files.delete('b:' + f); }
   private sharp(t: T.Texture) { t.anisotropy = Math.min(tier() === 'high' ? 8 : 4, this.gl.capabilities.getMaxAnisotropy()); if (t.mipmaps?.length) t.onUpdate = () => { for (const m of t.mipmaps!) (m as any).data = null; }; /* once the graphics card has it, the page need not keep it as well */ if (this.near && t.mipmaps && t.mipmaps.length > 3) { t.mipmaps = t.mipmaps.slice(1); (t as any).image = { width: (t as any).image.width >> 1, height: (t as any).image.height >> 1 }; } this.fresh.push(t); return t; }
@@ -77,8 +78,8 @@ export class Assets {
     }; m.customProgramCacheKey = () => wet ? 'wet' : 'dry'; return lit(m);
   }
   /** Brings the files of a place onto this device without unpacking any: small machines have no room for two places at once. */
-  async fetchOnly(d: { shell: string; light?: string; seen?: string }, props: string[], people: string[]) {
-    const had = (k: string) => this.files.has(k), get = async (f: string) => { try { return await (await fetch(file(f), { priority: 'low' } as RequestInit)).arrayBuffer(); } catch { return null; } }, list = [d.light && !had('b:' + d.light) && d.light, d.seen, ...[...new Set(props.map((n) => `props/${this.props[n]?.file}.glb`)), ...people.map((n) => `people/${n}.glb`)].filter((f) => !had(f))].filter(Boolean) as string[];
+  async fetchOnly(d: { shell: string; light?: string }, seen: string, props: string[], people: string[]) {
+    const had = (k: string) => this.files.has(k), get = async (f: string) => { try { return await (await fetch(file(f), { priority: 'low' } as RequestInit)).arrayBuffer(); } catch { return null; } }, list = [d.light && !had('b:' + d.light) && d.light, this.has(seen) && seen, ...[...new Set(props.map((n) => `props/${this.props[n]?.file}.glb`)), ...people.map((n) => `people/${n}.glb`)].filter((f) => !had(f))].filter(Boolean) as string[];
     const b = await get(d.shell); if (b) { const g = await open(b), j = JSON.parse(new TextDecoder().decode(new Uint8Array(g, 20, new DataView(g).getUint32(12, true)))), names = new Set<string>(j.materials?.map((m: any) => m.name.split('@')[0]) ?? []); for (const n of names) if (!/[|]|^(glass|glow|plain|wax|paint|carglass|lens|chrome|shard)$/.test(n)) for (const c of 'cna') if (!had(`scan:${n}_${c}`)) list.push(`surfaces/${n}_${c}.ktx2`); }
     for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map(get));
   }
