@@ -14,7 +14,7 @@ export class Jump {
   look(at: Vector3) { const h = this.you; h.yaw = yawOf({ x: at.x - h.pos.x, z: at.z - h.pos.z }); h.pitch = Math.atan2(at.y - h.eye.y, flat(at, h.pos)) / DEG; }
   private async moment() { const g = this.game; while (g.busy) await new Promise((r) => setTimeout(r, 15)); this.you.health = 100; g.playing = true; g.tick(STEP); g.playing = false; await turn(); }
   /** A goal, or a test. Gives up after so many seconds of the story. */
-  async until(what: Stop['here'], seconds = 60) { const s = this.game.stage, end = s.time + seconds, met = () => what instanceof RegExp ? what.test(this.game.goal) : what(this); while (!met()) { if (this.game.stage !== s || s.time > end) throw new Error(`still at “${this.game.goal}”, waiting for ${what}`); await this.moment(); } }
+  async until(what: Stop['here'], seconds = 60) { const s = this.game.stage, end = s.time + seconds, met = () => what instanceof RegExp ? what.test(this.game.goal + '\n' + this.game.more) : what(this); while (!met()) { if (this.game.stage !== s || s.time > end) throw new Error(`still at “${this.game.goal}”, waiting for ${what}`); await this.moment(); } }
   /** With his hands: opens it, takes it, tries it. */
   async use(id: string) { const h = this.game.hands; await this.until(() => !h.busy); const t = this.thing(id); this.look(t.at); let done = false; void t.use(h).then(() => { done = true; }); await this.until(() => done || t.taken); /* what he takes can start a scene that needs his hands at once */ }
   /** What the button would say. */

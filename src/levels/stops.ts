@@ -2,14 +2,14 @@
     A stop with `start` begins from the state given there. One without goes on from the stop above it: `go` does what the player would do in between, and the real story runs, only fast and in the dark. `here` says when it has arrived.
     When a step of the story changes, change its stop, then run: node tools/test/play.mjs /tmp/stops tools/test/checks/stops.js --place=yard */
 import type { Saved } from '../game/game'; import type { Jump } from '../game/jump'; import { POCKETS } from '../game/bag';
-export type Stop = { id: string; /** What it is, as a player would say it. */ name: string; start?: Partial<Saved> & { place: string }; go?: (j: Jump) => Promise<unknown> | unknown; /** The goal on screen, or a test. */ here: RegExp | ((j: Jump) => boolean); /** Shown when the story itself says nothing at this point. */ goal?: string };
+export type Stop = { id: string; /** What it is, as a player would say it. */ name: string; start?: Partial<Saved> & { place: string }; go?: (j: Jump) => Promise<unknown> | unknown; /** The goal on screen with its second line, or a test. */ here: RegExp | ((j: Jump) => boolean); /** Shown when the story itself says nothing at this point. */ goal?: string };
 type Part = { name: string; stops: Stop[] };
 
 /** What he has by then. */
 const LIGHTS: [string, number][] = [['lighter', 1], ['candle', 1]], NOTE: [string, number][] = [['poster', 1], ['dellanote', 1]], IN: string[] = ['lighter', 'spareCandle'];
 const road = { place: 'road', bag: POCKETS }, yard = { place: 'yard', bag: POCKETS }, ground = { place: 'ground', way: 'door', bag: POCKETS }, up = { place: 'upstairs', way: 'ground', light: 'candle' as const, bag: [...POCKETS, ...LIGHTS] };
 const again = { place: 'ground', taken: IN, light: 'candle' as const, bag: [...POCKETS, ...LIGHTS, ...NOTE, ['housekeys', 1]] as [string, number][] }, revolver = { weapon: 'revolver' as const, rounds: 3 };
-const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 10, light: 'flashlight' as const, bag: [...POCKETS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
+const below = { place: 'basement', way: '', weapon: 'shotgun' as const, tube: 5, reserve: 4, light: 'flashlight' as const, bag: [...POCKETS, ['lighter', 1], ['poster', 1], ['flashlight', 1]] as [string, number][] }, mine = { ...below, place: 'mine', way: 'named' }, mill = { ...mine, bag: [...mine.bag, ['cagekey', 1]] as [string, number][] };
 const dawn = { place: 'dawn', way: 'named', bag: [] };
 
 export const PARTS: Part[] = [
@@ -21,43 +21,47 @@ export const PARTS: Part[] = [
     { id: 'hill', name: 'The way up the hill', start: { ...road, from: 'called' }, here: /up that hill/ },
   ] },
   { name: 'Outside the house', stops: [
-    { id: 'yard', name: 'Find a way in', start: yard, here: /Find a way in/ },
-    { id: 'pick', name: 'Pick the back door lock', go: async (j) => { j.to(-6.85, 4.6); await j.use('wiper'); await j.until(() => j.has('lockpick')); j.to(6.6, -1.3, 90); }, here: /Pick it/ },
-    { id: 'throw', name: 'Throw the stone', start: yard, go: async (j) => { await j.until(/Find a way in/); j.to(15, 7.45); await j.use('whitestone'); await j.until(() => j.has('stone')); j.to(16, 7.6, 180); }, here: /Throw it/ },
+    { id: 'yard', name: 'Knock on the front door', start: yard, here: /^Knock/ },
+    { id: 'other', name: 'Find another way in', go: (j) => { j.to(6.6, 11.6, 270); return j.press('Knock'); }, here: /another way in/ },
+    { id: 'pick', name: 'Pick the back door lock', go: async (j) => { j.to(-6.85, 4.6); await j.use('wiper'); await j.until(() => j.has('lockpick')); j.to(6.6, -1.3, 90); }, here: /^Pick the back door/ },
+    { id: 'throw', name: 'Throw the stone', start: yard, go: async (j) => { await j.until(/^Knock/); j.to(15, 7.45); await j.use('whitestone'); await j.until(() => j.has('stone')); j.to(16, 7.6, 180); }, here: /^Break the dining/ },
     { id: 'climb', name: 'Climb in through the window', go: async (j) => { await j.press('Get ready to throw'); await j.until(() => !!j.game.hands.holding && !j.game.hands.busy); await j.shoot([13.45, 1.6, 7.6]); await j.until(() => j.thing('dinpane').broken); j.to(14.6, 7.6, 180); }, here: /Climb in/ },
   ] },
   { name: 'The ground floor', stops: [
-    { id: 'dark', name: 'In by the back door', start: ground, here: /Find a light/ },
-    { id: 'glass', name: 'In through the window', start: { ...ground, way: 'window', past: { yard: ['dinpane'] } }, here: /Find a light/ },
-    { id: 'lit', name: 'With the lighter', start: ground, go: async (j) => { await j.until(/Find a light/); j.to(2.35, 8, 180); await j.use('lighter'); }, here: /Look for Kayla/ },
-    { id: 'supper', name: 'Hide at supper', go: (j) => { j.to(9.4, 8.9, 0); }, here: /Hide/ },
-    { id: 'coat', name: 'Kayla’s raincoat', start: { ...ground, from: 'supper', taken: IN, light: 'candle', bag: [...POCKETS, ...LIGHTS] }, here: (j) => j.game.stage.time > .5, goal: 'Look for any sign of her.' },
-    { id: 'shelf', name: 'The pantry shelf', start: { ...ground, from: 'coat', taken: IN, light: 'candle', bag: [...POCKETS, ...LIGHTS] }, here: /The clock/ },
-    { id: 'steel', name: 'The steel door, locked', go: async (j) => { j.to(7.35, 4.2, 180); await j.use('shelf'); await j.until(() => j.thing('shelf').k > .95); j.to(7.6, 4.4, 270); }, here: () => true },
-    { id: 'stairs', name: 'Her voice from upstairs', go: (j) => j.use('Cellar'), here: /Up the stairs/ },
+    { id: 'dark', name: 'In by the back door', start: ground, here: /Get to the lamp/ },
+    { id: 'glass', name: 'In through the window', start: { ...ground, way: 'window', past: { yard: ['dinpane'] } }, here: /Get to the lamp/ },
+    { id: 'lit', name: 'With the lighter', start: ground, go: async (j) => { await j.until(/Get to the lamp/); j.to(2.35, 8, 180); await j.use('lighter'); }, here: /in the dining room/ },
+    { id: 'supper', name: 'Hide at supper', go: (j) => { j.to(9.4, 8.9, 0); }, here: /^Hide under/ },
+    { id: 'coat', name: 'Kayla’s raincoat', start: { ...ground, from: 'supper', taken: IN, light: 'candle', bag: [...POCKETS, ...LIGHTS] }, here: /by the back door/ },
+    { id: 'shelf', name: 'The pantry shelf', start: { ...ground, from: 'coat', taken: IN, light: 'candle', bag: [...POCKETS, ...LIGHTS] }, here: /door on the recording/ },
+    { id: 'steel', name: 'The steel door, locked', go: async (j) => { j.to(7.35, 4.2, 180); await j.use('shelf'); await j.until(() => j.thing('shelf').k > .95); j.to(7.6, 4.4, 270); }, here: /^Open the steel door/ },
+    { id: 'stairs', name: 'Her voice from upstairs', go: (j) => j.use('Cellar'), here: /^Go up the stairs/ },
   ] },
   { name: 'Upstairs', stops: [
-    { id: 'voice', name: 'Follow her voice', start: up, here: /voice/ },
+    { id: 'voice', name: 'Follow her voice', start: up, here: /Kayla’s voice/ },
     { id: 'bath', name: 'The bathroom', go: async (j) => { j.to(7.2, 3.5, 0); await j.use('SewDoor'); j.to(10.6, 2, 0); await j.until(/bathroom/); j.to(8.9, 3.4, 180); }, here: /bathroom/ },
-    { id: 'across', name: 'The room across the stairs', go: (j) => { j.to(6.4, 1.7, 0); return j.until(/Across/); }, here: /Across/ },
-    { id: 'wardrobe', name: 'The wardrobe', go: (j) => { j.to(3.2, 7.4, 180); }, here: /in here/ },
+    { id: 'across', name: 'The room across the stairs', go: (j) => { j.to(6.4, 1.7, 0); return j.until(/across the stairs/); }, here: /across the stairs/ },
+    { id: 'wardrobe', name: 'The wardrobe', go: (j) => { j.to(3.2, 7.4, 180); }, here: /wardrobe/ },
+    { id: 'paper', name: 'What she dropped', go: (j) => j.use('WardL'), here: /^Pick up what she dropped/ },
     { id: 'bed', name: 'His bedroom', start: { ...up, from: 'lindsey', bag: [...up.bag, ['poster', 1]] }, go: async (j) => { await j.until(/Find his keys/); j.to(6, 7.4, 60); await j.until(() => !j.thing('BedDoor').locked && j.thing('BedDoor').k > .4); }, here: () => true },
-    { id: 'fingers', name: 'The keys in her hand', go: async (j) => { j.to(9.75, 5.5, 0); await j.use('quilt'); }, here: /keys are in her hand/ },
-    { id: 'drawer', name: 'Her drawer', go: async (j) => { await j.use('fingers'); await j.until(() => j.thing('housekeys').offer() !== null); await j.use('housekeys'); }, here: /Her drawer/ },
-    { id: 'run', name: 'He wakes up', go: async (j) => { await j.use('her_door01'); await j.use('dellanote'); await j.use('revolver'); }, here: /Run/ },
+    { id: 'fingers', name: 'The keys in her hand', go: async (j) => { j.to(9.75, 5.5, 0); await j.use('quilt'); }, here: /keys from her hand/ },
+    { id: 'drawer', name: 'Her drawer', go: async (j) => { await j.use('fingers'); await j.until(() => j.thing('housekeys').offer() !== null); await j.use('housekeys'); }, here: /^Open her drawer/ },
+    { id: 'run', name: 'He wakes up', go: async (j) => { await j.use('her_door01'); await j.use('dellanote'); await j.use('revolver'); }, here: /^Run/ },
   ] },
   { name: 'The ground floor again', stops: [
-    { id: 'hide', name: 'He comes down after you', start: { ...again, ...revolver, way: 'upstairs', bag: [...again.bag, ['revolver', 1]] }, here: /Hide/ },
-    { id: 'clock', name: 'The gun cabinet and the clock', start: { ...again, ...revolver, from: 'back', bag: [...again.bag, ['revolver', 1]] }, here: /in the clock/ },
+    { id: 'hide', name: 'He comes down after you', start: { ...again, ...revolver, way: 'upstairs', bag: [...again.bag, ['revolver', 1]] }, here: /^Hide in/ },
+    { id: 'room', name: 'Unlock the gun room', start: { ...again, ...revolver, from: 'back', bag: [...again.bag, ['revolver', 1]] }, here: /^Unlock the gun room/ },
+    { id: 'clock', name: 'The key in the clock', go: async (j) => { j.to(1.6, 4.9, 270); await j.use('ParlourDen'); j.to(2.6, 2.6, 270); }, here: /from the clock/ },
     { id: 'caught', name: 'He catches you at the clock', go: async (j) => { j.to(6.1, 6.98, 180); await j.use('clock_Door'); await j.use('pendulum'); await j.use('gunkey'); }, here: (j) => j.has('gunkey') },
-    { id: 'den', name: 'Get into the gun room', start: { ...again, from: 'thrown', taken: [...IN, 'gunkey'], bag: [...again.bag, ['gunkey', 1]] }, here: /bolt the door/ },
-    { id: 'cabinet', name: 'Unlock the cabinet', go: async (j) => { j.to(1.6, 3.2, 90); await j.press('Slam the door and bolt it'); }, here: /Unlock the cabinet/ },
+    { id: 'den', name: 'Get into the gun room', start: { ...again, from: 'thrown', taken: [...IN, 'gunkey'], bag: [...again.bag, ['gunkey', 1]] }, here: /^Get into the gun room/ },
+    { id: 'cabinet', name: 'Unlock the cabinet', go: async (j) => { j.to(1.6, 3.2, 90); await j.press('Slam the door and bolt it'); }, here: /^Unlock the gun cabinet/ },
     { id: 'shoot', name: 'Shoot through the door', go: async (j) => { j.to(2.8, 1.35, 270); await j.use('gunbars'); await j.use('gundrawer'); await j.use('gunShells'); await j.use('casegun'); j.to(1.9, 1.9, 100); }, here: /Shoot through/ },
     { id: 'boy', name: 'The boy in the wall', go: async (j) => { await j.until(() => j.you.state === 'ready'); await j.shoot([1.6, 1.2, 4.08]); j.to(2.4, 2.2, 0); }, here: (j) => j.game.enemies.some((e) => e.kind === 'crawler') },
-    { id: 'cellar', name: 'Back to the steel door', start: { ...again, from: 'gun', weapon: 'shotgun', tube: 5, reserve: 4, taken: [...IN, 'gunkey', 'gunShells'] }, here: /steel door/ },
+    { id: 'cellar', name: 'The cellar key', start: { ...again, from: 'gun', weapon: 'shotgun', tube: 5, reserve: 0, taken: [...IN, 'gunkey', 'gunShells'] }, here: /^Take the cellar key/ },
+    { id: 'down', name: 'Unlock the steel door', go: async (j) => { j.to(2.31, .95, 270); await j.use('padkey'); await j.until(() => j.has('padkey')); j.to(7.6, 4.4, 270); }, here: /^Open the steel door/ },
   ] },
   { name: 'The cellar', stops: [
-    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, light: 'none', bag: [...POCKETS, ['lighter', 1], ['poster', 1]] }, here: /flashlight on his belt/ },
+    { id: 'belt', name: 'The dead man’s flashlight', start: { ...below, reserve: 0, light: 'none', bag: [...POCKETS, ['lighter', 1], ['poster', 1]] }, here: /flashlight on his belt/ },
     { id: 'knocks', name: 'Find Kayla by her knocks', go: (j) => { j.to(4.95, 14.8, 45); return j.use('flashlight'); }, here: /Two knocks/ },
     { id: 'power', name: 'Turn the power on', start: { ...below, from: 'breaker' }, here: /fuse box/ },
     { id: 'back', name: 'Back to Kayla’s cage', start: { ...below, from: 'back' }, here: /Get back to Kayla/ },
