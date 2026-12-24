@@ -33,7 +33,7 @@ export class Assets {
   sweep() {
     for (const [k, m] of this.mats) if (!this.mark.has('m:' + k)) { this.mats.delete(k); m.dispose(); }
     for (const [k, p] of this.files) {
-      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.light)$/.test(k) || /^(gun|revolver|gunbelt|backpack|people\/eric|props\/signal_flashlight)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
+      if (this.mark.has(k) || k === 'surfaces/grime.jpg' || !/^((props|people)\/.+\.glb|surfaces\/.+|scan:.+|[a-z]+\.glb|b:[a-z]+\.(light|seen|shapes))$/.test(k) || /^(gun|revolver|gunbelt|backpack|people\/eric|props\/signal_flashlight)\.glb$/.test(k)) continue; this.files.delete(k); this.total--; this.done--;
       void p.then((g: any) => { const ours = new Set<any>(this.mats.values()), off = (t: T.Texture) => { const i = this.fresh.indexOf(t); if (i >= 0) this.fresh.splice(i, 1); t.dispose(); }; if (g?.isTexture) return off(g); g?.scene?.traverse((o: any) => { if (!o.isMesh) return; o.geometry.dispose(); o.userData.plain?.dispose(); if (ours.has(o.material)) return; /* a scanned surface it only borrowed: the place that is open now may be wearing it too */ for (const v of Object.values(o.material)) if ((v as any)?.isTexture) off(v as T.Texture); o.material.dispose(); }); }, () => {});
     }
   }
@@ -84,7 +84,7 @@ export class Assets {
   }
   /** Brings the files of a place onto this device without unpacking any: small machines have no room for two places at once. */
   async fetchOnly(d: { shell: string; light?: string }, seen: string, props: string[], people: string[]) {
-    const had = (k: string) => this.files.has(k), get = async (f: string) => { try { return await (await fetch(file(f), { priority: 'low' } as RequestInit)).arrayBuffer(); } catch { return null; } }, list = [d.light && !had('b:' + d.light) && d.light, this.has(seen) && seen, ...[...new Set(props.map((n) => `props/${this.props[n]?.file}.glb`)), ...people.map((n) => `people/${n}.glb`)].filter((f) => !had(f))].filter(Boolean) as string[];
+    const had = (k: string) => this.files.has(k), get = async (f: string) => { try { return await (await fetch(file(f), { priority: 'low' } as RequestInit)).arrayBuffer(); } catch { return null; } }, list = [d.light && !had('b:' + d.light) && d.light, ...[seen, seen.replace('.seen', '.shapes')].map((f) => this.has(f) && !had('b:' + f) && f), ...[...new Set(props.map((n) => `props/${this.props[n]?.file}.glb`)), ...people.map((n) => `people/${n}.glb`)].filter((f) => !had(f))].filter(Boolean) as string[];
     const b = await get(d.shell); if (b) { const g = await open(b), j = JSON.parse(new TextDecoder().decode(new Uint8Array(g, 20, new DataView(g).getUint32(12, true)))), names = new Set<string>(j.materials?.map((m: any) => m.name.split('@')[0]) ?? []); for (const k of names) if (!/^(text|image)[|]|^(glass|glow|plain|wax|paint|carglass|lens|chrome|shard)$/.test(k)) for (const c of /^(cut|haze)[|]/.test(k) ? 'c' : k.startsWith('pic|') ? 'cn' : 'cna') { const n = k.split('|').at(-1); if (!had(`scan:${n}_${c}`)) list.push(`surfaces/${n}_${c}.ktx2`); } }
     for (let i = 0; i < list.length; i += 4) await Promise.all(list.slice(i, i + 4).map(get));
   }
