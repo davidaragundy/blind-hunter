@@ -7,9 +7,8 @@ export class Body {
   private vital = this.el.querySelector<HTMLElement>('.vital')!; private bars = ['now', 'lost', 'next'].map((c) => this.el.querySelector<HTMLElement>('.' + c)!); private was = ''; private now = 100; private lost = 100; private wait = 0; private health = 100; private wounds = 0; private since = 9; private drawn = '';
   /** slot: where the thing that heals is shown, a button on a phone. */
   constructor(private game: Game, private touch: boolean, private slot: HTMLElement) { if (!touch) { slot.className = 'slot'; this.el.append(slot); } }
-  /** He has not opened the inventory yet, so the first finds say how. */ fresh = true;
   /** Something new in his pockets. Shells found with no gun yet are only another thing he carries. */
-  found(id: string, by: number) { if (by <= 0) return; const e = document.createElement('div'), t = document.createElement('span'); t.textContent = ITEMS[id].name; e.append(picture(id), t); if (by > 1) { const n = document.createElement('b'); n.textContent = '×' + by; e.append(n); } if (this.fresh && !this.touch) e.append(h('<kbd>Tab</kbd>')); this.finds.append(e); while (this.finds.children.length > 3) this.finds.firstElementChild!.remove(); setTimeout(() => { const a = e.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-8px)' }], { duration: 220 }); a.onfinish = () => e.remove(); }, 2600); }
+  found(id: string, by: number) { if (by <= 0) return; const e = document.createElement('div'), t = document.createElement('span'); t.textContent = ITEMS[id].name; e.append(picture(id), t); if (by > 1) { const n = document.createElement('b'); n.textContent = '×' + by; e.append(n); } this.finds.append(e); while (this.finds.children.length > 3) this.finds.firstElementChild!.remove(); setTimeout(() => { const a = e.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateX(-8px)' }], { duration: 220 }); a.onfinish = () => e.remove(); }, 2600); }
   tick(dt: number) {
     const g = this.game, y = g.hunter; this.el.classList.toggle('off', y.health <= 0 || y.held);
     // What a blow took stays in red for a moment, so you see how bad it was; what an item will give shows while he puts it on.
