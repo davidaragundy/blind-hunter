@@ -71,9 +71,15 @@ Rapier, in `src/engine/physics.ts`. Two sets of shapes stand side by side, told 
 
 - **Doors** (`src/game/things.ts`): every swing by hand goes through `go()` and `glides()`, one curve followed by a soft spring, so nothing jumps when somebody was in the way. An open door never closes by itself: walking into a half-open one (`lean`) opens it all the way, and walking into the flat of an open one takes him round its edge (`skirt`, through `level.mover.steer`). He ends on the side he pulled it shut from (`side`).
 - **Reach**: an action is offered only if `level.sight(eye, at)` says his eyes can reach it. Walls and shut doors always hide; furniture hides past .3 to .45 m. A new offer whose point lies deeper inside something than that will never show.
-- **His size**: `hunter.shape(tall)` (1.72, 1.15, .66). Tables have a top and legs (`Physics.table`), so he can crawl under. `duck` lowers his eyes under low rock. Doorways get a floor board (`Sill`) in `Level.load`.
+- **His size**: `hunter.shape(tall)` (1.72, 1.15, .66). Tables have a top and legs like the model, so he can crawl under. `duck` lowers his eyes under low rock. Doorways get a floor board (`Sill`) in `Level.load`.
 - **What you see** (`real`, `leaf`): the surfaces themselves, turned into shapes a cubic metre at a time by `near()`, only where something falls, and ahead of the player by `ahead()`. Loose things land on these. Doors and drawers get theirs the first time something loose comes close.
 - **Simple shapes** (`place`, `thing`, `post`, `floor`, `shut`, `bars`): what people bump into, standing or fallen, so nobody catches on a nail and a body stays cheap.
+
+People meet furniture as it looks: `src/engine/shapes.ts` cuts every still model into up to 14 convex pieces that follow it to about a decimetre at worst, usually a few centimetres. `Level.furnish` does the same for whatever stands inside a mark of `posts` or `solid` in a level script, so a mark only has to say where something solid is; where nothing is seen, the mark stays a box. Things on the floor that nobody marked are solid too, except shrubs and litter. `node tools/shapes.mjs <place>` writes the pieces to `<place>.shapes`; without it, or after a model changed, the game works them out while it loads (1 to 3 s).
+
+`level.keep(eye, p, r, skip?)` tells where a hand, elbow or muzzle can be without going into anything seen; the class `Give` in `level.ts` does it without jerks.
+
+Loose things are only boxes and cans (`blocks`). Rapier lets shapes with many corners sink into one another, whatever its version. They start `parked`, as fixed bodies that cost nothing, and park again when they lie still; whatever comes near wakes them (`stir`). Before pushing one from code, call `phys.rouse(l)`.
 
 Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. Bowls, cups, buckets and tyres are hollow. What trembles on the spot is held still. Never call `body.sleep()` on something that moves: this Rapier then lets it sink through the floor.
 

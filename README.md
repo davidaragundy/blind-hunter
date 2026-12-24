@@ -41,6 +41,7 @@ Keyboard and mouse: WASD, Shift to run, mouse to turn, right button to aim, clic
 
 1. Copy `tools/levels/room.mjs`, draw the new place, run it with node. It writes a `.glb` and a `.json` to `public/assets/`.
 2. `node tools/settle.mjs <name>` lets everything loose find the place it really rests in, and makes small things that stand on something loose too. Then `node tools/bake.mjs <name> 128` for the light. Both need `pnpm dev`.
+   `node tools/shapes.mjs <name>` writes down what people bump into, so the place loads faster. Run it after settle.
    Last, `node tools/see.mjs <name>` works out what can be seen from every spot, so nothing else is drawn (python3 with numpy and embreex, about a minute). Without it, or with an old one, the place still works but draws everything.
 3. `node tools/test/play.mjs <out> tools/test/checks/clash.js --place=<name>` swings every door, lid and drawer and names what it would cut into.
 4. Add `src/levels/<name>.ts` and list it in `src/levels/index.ts`.
