@@ -109,18 +109,18 @@ def bragg(a):
     soften(c, ('upperarm_r', 'upperarm_l'), 1); c.bend('jaw', X, path(t, [(0, 0.), (.08, 14.), (.6, 9.), (T, 12.)])); a.out('Shot', c, over=1.0, moves=1.0)
 
 
-def randy(a):
+def randy(a, old=0.):
     """Randy and the double barrel. He has had it since he was nine."""
-    one, two, b = a.one, a.two, a.b; hy = b.at['pelvis'][1]
+    one, two, b = a.one, a.two, a.b; hy = b.at['pelvis'][1]; shake = lambda t, T, seed: old * wobble(t, T, seed, int(4 * T), int(6 * T)) # his father's hands: they don't keep still, but they know where it points
     def base(T, seed, still=.5, w=.13, split=.10):
-        c = a.get(one, 'Idle_Loop', T, still=still); t = c.t; c.hips = c.hips + np.stack([.008 * wobble(t, T, seed, 1, 2), 0 * t - .02, 0 * t], 1); a.stand(c, w, 16, split); c.bend('spine_01', X, 4); c.bend('spine_03', X, 6); c.bend('spine_03', Y, -14); c.bend('neck_01', X, 5); c.bend('neck_01', Y, 7); c.bend('head', X, -9 + 1.5 * wobble(t, T, seed + 1, 1, 3)); c.bend('head', Y, 6 + 1.5 * wobble(t, T, seed + 2, 1, 2)); return c
+        c = a.get(one, 'Idle_Loop', T, still=still); t = c.t; c.hips = c.hips + np.stack([.008 * wobble(t, T, seed, 1, 2), 0 * t - .02, 0 * t], 1); a.stand(c, w, 16, split); c.bend('spine_01', X, 4); c.bend('spine_03', X, 6); c.bend('spine_03', Y, -14); c.bend('neck_01', X, 5); c.bend('neck_01', Y, 7); c.bend('head', X, -9 + 1.5 * wobble(t, T, seed + 1, 1, 3)); c.bend('head', Y, 6 + 1.5 * wobble(t, T, seed + 2, 1, 2)); c.hips[:, 1] -= .025 * old; c.bend('spine_01', X, 6 * old); c.bend('spine_03', X, 9 * old); c.bend('neck_01', X, 5 * old); c.bend('head', X, -10 * old + .7 * shake(t, T, seed + 5)); return c
     def hip(c, seed, amount=1.):
         """At his hip, on your ribs."""
-        t = c.t; T = float(t[-1]); k = amount * np.stack([.004 * wobble(t, T, seed, 1, 4), .006 * wobble(t, T, seed + 1, 1, 3), 0 * t], 1); return c.hips + np.array([-.185, .165, .115]) + k, np.stack([.13 + .012 * wobble(t, T, seed + 2, 1, 4), .06 + .012 * wobble(t, T, seed + 3, 1, 4), 1. + 0 * t], 1)
+        t = c.t; T = float(t[-1]); w = .0035 * shake(t, T, seed + 7); k = np.stack([.6 * w, w + .035 * old, .03 * old + 0 * t], 1) + amount * np.stack([.004 * wobble(t, T, seed, 1, 4), .006 * wobble(t, T, seed + 1, 1, 3), 0 * t], 1); return c.hips + np.array([-.185, .165, .115]) + k, np.stack([.13 + .012 * wobble(t, T, seed + 2, 1, 4), .06 + .012 * wobble(t, T, seed + 3, 1, 4) + .016 * shake(t, T, seed + 9), 1. + 0 * t], 1)
     T = 6.; c = base(T, 11); p, d = hip(c, 21); a.gun(c, p, d, Y); a.out('Aim_Idle', c)
     # one barrel
     T = .9; c = base(T, 11, 0.); t = c.t; kick = path(t, [(0, 0.), (.045, 1.), (.16, .72), (.5, .1), (T, 0.)]); c.bend('spine_01', X, -4 * kick); c.bend('spine_03', X, -5 * kick); c.bend('spine_03', Y, -7 * kick); c.bend('head', X, 7 * kick); p, d = hip(c, 21, 0.); d = d + kick[:, None] * np.array([-.05, .24, 0]); a.gun(c, p + kick[:, None] * np.array([-.01, .022, -.075]), d, Y); a.out('Aim_Fire', c)
-    c = a.get(one, 'Walk_Loop', 4., 3); t = c.t; c.bend('spine_01', X, 5); c.bend('spine_03', X, 6); c.bend('spine_03', Y, -12); c.bend('neck_01', X, 4); c.bend('head', X, -9); c.bend('head', Y, 12); p, d = hip(c, 41, 1.6); ground(c); p[:, 1] = p[:, 1].mean() + .6 * (p[:, 1] - p[:, 1].mean()); a.gun(c, p, d, Y); a.walk('Aim_Walk', c)
+    c = a.get(one, 'Walk_Loop', 6. if old else 4., 3, still=1. - .35 * old); t = c.t; c.hips[:, 1] -= .02 * old; c.bend('spine_01', X, 5 + 5 * old); c.bend('spine_03', X, 6 + 8 * old); c.bend('spine_03', Y, -12); c.bend('neck_01', X, 4); c.bend('head', X, -9); c.bend('head', Y, 12); p, d = hip(c, 41, 1.6); ground(c); p[:, 1] = p[:, 1].mean() + .6 * (p[:, 1] - p[:, 1].mean()); a.gun(c, p, d, Y); a.walk('Aim_Walk', c)
     # it sinks, one hand lets go of it, and it hangs from the other
     hang = lambda c: (c.joints()['upperarm_r'] + np.array([-.085, -.545, .055]), np.array([.06, -1., .16]), np.array([.25, .1, 1.]))
     def low(c, k):
@@ -198,7 +198,7 @@ def kayla(a):
     for s, m in (('l', 1), ('r', -1)): a.hand(c, s, p[f'upperarm_{s}'] + np.stack([m * .21 + .012 * jolt, -.33 + .02 * h + 0 * t, .22 + .02 * jolt], 1), [m * .15, -.62, .75], [m * -.3, -.75, -.6], [m * .9, -.1, -.4], (20, 30, 18)); 
     c.bend('jaw', X, 9 + 2 * h); a.out('Be_Dragged', c, heave=.75)
     # the same where nobody can sit up: flat on her back, pulled along by the shoulders of her sweater, her head rolling
-    T = 1.5; c = rest_pose(a, T, .105); t = c.t; h = .5 - .5 * np.cos(2 * np.pi * t / T); jolt = np.sin(2 * np.pi * t / T); c.hips = np.stack([.010 * jolt, .105 + .008 * h, -.018 * jolt], 1); c.bend('pelvis', X, -87); c.bend('spine_01', X, 2 + 2 * h); c.bend('spine_03', X, 5 + 4 * h); c.bend('spine_01', Z, 3 * jolt); c.bend('neck_01', X, 9 - 3 * h); c.bend('head', X, 8 - 6 * h); c.bend('head', Z, 9 + 6 * jolt); c.bend('head', Y, 12 + 4 * jolt)
+    T = 1.5; c = rest_pose(a, T, .105); t = c.t; h = .5 - .5 * np.cos(2 * np.pi * t / T); jolt = np.sin(2 * np.pi * t / T); c.hips = np.stack([.010 * jolt, .105 + .008 * h, -.018 * jolt], 1); c.bend('pelvis', X, -87); c.bend('spine_01', X, 9 + 2 * h); c.bend('spine_03', X, 10 + 4 * h); c.bend('spine_01', Z, 3 * jolt); c.bend('neck_01', X, -17 - 4 * h); c.bend('head', X, -25 - 6 * h); c.bend('head', Z, 9 + 6 * jolt); c.bend('head', Y, 10 + 4 * jolt)
     foot(c, 'l', np.stack([.12 + .01 * jolt, .065 + 0 * t, .84 - .02 * jolt], 1), [.35, 1., 0], turn(Y, 32) @ turn(X, -62)); foot(c, 'r', np.stack([-.09 + .01 * jolt, .065 + 0 * t, .80 - .015 * jolt], 1), [-.30, 1., 0], turn(Y, -26) @ turn(X, -64)); p = c.joints()
     a.hand(c, 'l', np.stack([p['upperarm_l'][:, 0] + .20 + .010 * jolt, 0 * t + .050, p['upperarm_l'][:, 2] + .42 + .02 * jolt], 1), [.30, -.10, .95], [-.1, 1., .1], [1., -.1, -.2], (24, 34, 22)); a.hand(c, 'r', p['spine_01'] + np.stack([-.03 + 0 * t, .125 + .006 * h, .02 + 0 * t], 1), [.80, -.10, .55], [.1, -1., 0], [-1., .1, .1], (18, 26, 16)); c.bend('jaw', X, 9 + 2 * h); a.out('Dragged_Low', c, heave=.75)
     # sitting where he set her down, coughing it out
@@ -249,7 +249,13 @@ def mix(to, was, top, k):
     return Clip(B, w, to.hips, to.t, to.travel)
 
 
-WHO = {'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': arlie}
+def gunman(a):
+    """Arlie with his son's gun. The same moves as Randy's, in an old man's body."""
+    keep, out = {'Aim_Idle', 'Aim_Fire', 'Aim_Walk', 'Lower', 'Slide_Wall', 'Slump'}, a.out; a.out = lambda name, c, **more: out(name, c, **more) if name in keep else None
+    randy(a, 1.); a.out = out
+
+
+WHO = {'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': lambda a: (arlie(a), gunman(a))}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); base = os.environ.get('MOTION', 'raw/motion'); import glob
     libs = [Library(glob.glob(f'{base}/**/{f}', recursive=True)[0]) for f in ('AnimationLibrary_Godot_Standard.glb', 'UAL2_Standard.glb')]
