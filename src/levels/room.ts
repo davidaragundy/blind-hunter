@@ -12,4 +12,4 @@ async function story(s: Stage) {
   void s.until(() => flat(you.pos, HATCH) < 1.6).then(() => { if (!told && !down) { told = true; s.say('A hatch in the floor. She is down there.', 3.5); } });
   await s.use(HATCH, 'Open the hatch', 1.5, 'pull'); down = true; s.goal(''); you.held = true; s.sound.play('doorCreak', HATCH, 1); await s.wait(2.6); let dark = 0; void s.each((dt) => { dark = Math.min(1, dark + dt / .8); s.game.view.feel.fade = Math.max(s.game.view.feel.fade, dark); }); await s.wait(.5); s.sound.play('stairsRun', new Vector3(you.pos.x, .2, you.pos.z), .9); await s.wait(5); you.reserve = Math.max(you.reserve, 10); s.leave('basement');
 }
-export const room: Place = { file: 'room.json', next: 'basement', sounds: ['splash', 'stairsRun', 'pipe'], story };
+export const room: Place = { file: 'room.json', sounds: ['splash', 'stairsRun', 'pipe'], story };
