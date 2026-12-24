@@ -31,6 +31,6 @@ export class Jump {
       for (let k = a; k <= i; k++) { const s = ALL[k]; await s.go?.(this); await this.until(s.here); }
     } catch (e) { lost = e instanceof Error ? e.message : String(e); console.warn('stop', id, lost); }
     finally { S.play = was.play; v.render = was.render; v.pace = was.pace; g.onSay = say; g.onGoal = show; g.onEnd = end; g.jumping = false; g.input.let(); }
-    if (h.health > 0) h.health = 100; if (!g.goal && ALL[i].goal) g.goal = ALL[i].goal!; show(g.goal); return lost;
+    if (h.health > 0) h.health = 100; if (!g.goal && ALL[i].goal) { g.goal = ALL[i].goal!; g.more = ''; } show(g.goal, g.more); return lost;
   }
 }
