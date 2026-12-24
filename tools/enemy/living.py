@@ -18,6 +18,22 @@ MOODS = {
 }
 
 
+def lids(co, tri, eyes):
+    """Shuts the eyes of a face with an opening of its own: where the eyeball shows is measured from the front, and the lids are led round it until they meet. co, tri: the head. Returns how far each point moves."""
+    out = np.zeros_like(co)
+    for sg in (1, -1):
+        ball = eyes[eyes[:, 0] * sg > 0]; mid = (ball.min(0) + ball.max(0)) / 2; R = (ball[:, 0].max() - ball[:, 0].min()) / 2; mid[2] = ball[:, 2].min() + R; n = 90; g = np.linspace(-R, R, n); X, Y = np.meshgrid(g, g); skin = np.full((n, n), -1.)
+        v = co - mid; T = tri[(np.linalg.norm(v[tri].mean(1), axis=1) < R * 2.6) & (v[tri][..., 2].mean(1) > 0)]
+        for a, b, c in v[T]: # how far out the skin stands before each spot
+            D = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1])
+            if abs(D) < 1e-12: continue
+            p = ((b[1] - c[1]) * (X - c[0]) + (c[0] - b[0]) * (Y - c[1])) / D; q = ((c[1] - a[1]) * (X - c[0]) + (a[0] - c[0]) * (Y - c[1])) / D; w = 1 - p - q; on = (p >= -1e-6) & (q >= -1e-6) & (w >= -1e-6); skin = np.where(on, np.maximum(skin, p * a[2] + q * b[2] + w * c[2]), skin)
+        deep = np.sqrt(np.maximum(R * R - X * X - Y * Y, 0)); bare = (deep > skin) & (np.abs(Y) < R * .75) & (deep > R * .3); cols = np.flatnonzero(bare.sum(0) > 1); xs = g[cols]; top = np.array([np.arctan2(g[np.flatnonzero(bare[:, k]).max()], deep[np.flatnonzero(bare[:, k]).max(), k]) for k in cols]); low = np.array([np.arctan2(g[np.flatnonzero(bare[:, k]).min()], deep[np.flatnonzero(bare[:, k]).min(), k]) for k in cols])
+        print('eye opens', round((xs[-1] - xs[0]) * 1000, 1), 'mm wide,', round(np.degrees((top - low).max())), 'degrees'); near = np.flatnonzero((np.linalg.norm(v, axis=1) < R * 2.6) & (v[:, 2] > 0)); v = v[near]; past = np.maximum(np.maximum(xs[0] - v[:, 0], v[:, 0] - xs[-1]), 0); side = np.clip(1 - past / .004, 0, 1)
+        t = np.arctan2(v[:, 1], v[:, 2]); a, b = np.interp(v[:, 0], xs, top), np.interp(v[:, 0], xs, low); seam = b + (a - b) * .14; up = t > (a + b) / 2; f = np.where(up, np.clip(1 - (t - a) / .55, 0, 1), np.clip(1 - (b - t) / .35, 0, 1)); f = f * f * (3 - 2 * f) * side; to = t + np.where(up, seam - .05 - a, seam + .02 - b) * f; r = np.hypot(v[:, 1], v[:, 2]); lid = np.sqrt(np.maximum((R + .0016) ** 2 - v[:, 0] ** 2, 0)); r2 = np.where(f > 0, np.maximum(r, lid * f + r * (1 - f)), r); out[near] = np.stack([0 * r, r2 * np.sin(to) - v[:, 1], r2 * np.cos(to) - v[:, 2]], 1) * (f > 0)[:, None]
+    return out
+
+
 def moods(targets, n):
     """How far each point of the body moves for each of them, in metres."""
     out = {}

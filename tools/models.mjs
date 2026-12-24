@@ -98,6 +98,9 @@ export const MODELS = {
   washbasin: { id: '06292c9fb8cc46058a7e0a9d3e69d012', long: 1.0, to: 3000, size: 1024, tint: [.85, .82, .74] },
   padlock_old: { id: 'd0de22a6f34e4694b089bab2aebd59df', tall: .09, to: 1200, size: 512 },
   lattice: { id: '2b448f42a86f4bd28915c777c06abcb9', keep: /Plane.025/, fill: [1.62, .62, .035], to: 3600, size: 512, tint: [.5, .6, .78] },
+  phone_pole: { id: 'a76b68b838424a89b7db8a38f4c3d546', drop: /pCylinder59/, crop: [[0, 0, 0], [.47, 1, 1]], tall: 9.38, to: 2000, size: 1024, tint: [.62, .60, .57] },
+  flashlight_dead: { pic: true, id: '12d6911e84154d2ab485d983361df76f', long: .27, to: 1300, size: 512 },
+  wrench_bed: { pic: true, id: '1deceb5c03d14a2e902d5ff618cc91a6', tall: .52, turn: 90, to: 1000, size: 512 },
   mailbox: { id: '132c790ac74c42a0bb1a5fc7e3d43d7e', tall: 1.32, to: 2100, size: 1024, tint: [1, 1, 1], metal: .25, rough: .55 },
 };
 export async function fetchModel(id) { const f = `${R}/${id}.glb`; if (fs.existsSync(f)) return f; fs.mkdirSync(R, { recursive: true }); const list = `${R}/object-paths.json`; if (!fs.existsSync(list)) fs.writeFileSync(list, zlib.gunzipSync(Buffer.from(await (await fetch(HF + 'object-paths.json.gz')).arrayBuffer()))); fs.writeFileSync(f, Buffer.from(await (await fetch(HF + JSON.parse(fs.readFileSync(list))[id])).arrayBuffer())); return f; }
