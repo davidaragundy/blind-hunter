@@ -196,4 +196,16 @@
 "relayOn":[{"f":"relayOn_01","len":0.1,"first":0.0212},{"f":"relayOn_02","len":0.0932,"first":0.004},{"f":"relayOn_03","len":0.1,"first":0.0011}],
 "relayOff":[{"f":"relayOff_01","len":0.1,"first":0.0016},{"f":"relayOff_02","len":0.1,"first":0.0008},{"f":"relayOff_03","len":0.1,"first":0.0016}],
 "carStops":[{"f":"carStops_01","len":5.2,"first":0.535}],
-"engineOff":[{"f":"engineOff_01","len":6.5,"first":0.0002}]}
+"engineOff":[{"f":"engineOff_01","len":6.5,"first":0.0002}],
+"crawl":[{"f":"crawl_01","len":0.5,"first":0.0053},{"f":"crawl_02","len":0.44,"first":0.003},{"f":"crawl_03","len":0.46,"first":0.0357},{"f":"crawl_04","len":0.48,"first":0.0023},{"f":"crawl_05","len":0.5,"first":0.0427},{"f":"crawl_06","len":0.42,"first":0.0157},{"f":"crawl_07","len":0.5,"first":0.0038},{"f":"crawl_08","len":0.5,"first":0.0021},{"f":"crawl_09","len":0.5,"first":0.0461},{"f":"crawl_10","len":0.5,"first":0.0034}],
+"packOff":[{"f":"packOff_01","len":0.75,"first":0.0033},{"f":"packOff_02","len":0.6,"first":0.0084}],
+"packOpen":[{"f":"packOpen_01","len":0.95,"first":0.0772},{"f":"packOpen_02","len":0.9,"first":0.0006}],
+"packShut":[{"f":"packShut_01","len":1.45,"first":0.0177},{"f":"packShut_02","len":0.82,"first":0.0311}],
+"packOn":[{"f":"packOn_01","len":1.1,"first":0.0018},{"f":"packOn_02","len":0.7,"first":0.0319}],
+"gunbeltOn":[{"f":"gunbeltOn_01","len":1.0,"first":0.2037},{"f":"gunbeltOn_02","len":0.95,"first":0.0649}],
+"holsterOut":[{"f":"holsterOut_01","len":0.62,"first":0.0028},{"f":"holsterOut_02","len":0.247,"first":0.004},{"f":"holsterOut_03","len":0.3462,"first":0.004},{"f":"holsterOut_04","len":0.4,"first":0.0011}],
+"holsterIn":[{"f":"holsterIn_01","len":0.39,"first":0.004},{"f":"holsterIn_02","len":0.3384,"first":0.004},{"f":"holsterIn_03","len":0.5811,"first":0.004},{"f":"holsterIn_04","len":0.5,"first":0.0014}],
+"slingOn":[{"f":"slingOn_01","len":0.91,"first":0.0084},{"f":"slingOn_02","len":0.7,"first":0.0308}],
+"slingOff":[{"f":"slingOff_01","len":0.36,"first":0.0221},{"f":"slingOff_02","len":0.36,"first":0.0011},{"f":"slingOff_03","len":0.34,"first":0.0012}],
+"takeKey":[{"f":"takeKey_01","len":0.6,"first":0.0049},{"f":"takeKey_02","len":0.55,"first":0.0013},{"f":"takeKey_03","len":0.574,"first":0.004},{"f":"takeKey_04","len":0.6,"first":0.0016}],
+"takePills":[{"f":"takePills_01","len":0.398,"first":0.004},{"f":"takePills_02","len":0.4783,"first":0.0032},{"f":"takePills_03","len":0.4671,"first":0.004}]}
