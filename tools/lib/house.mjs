@@ -23,7 +23,7 @@ export class House {
       if (dado) for (const [q, r] of runs(low)) p.board(P(q, low, .02), P(r, low, .02), .06, .03, { up: N, rough: .0008 }); if (crown) p.board(P(a, H - .045, .02), P(b, H - .045, .02), .09, .045, { up: N, rough: .0008 });
       for (const h of here) if (h.trim !== false) this.casing(p, axis, h, P, N, U);
       // blocks light and shows nothing: the inside of the wall
-      const q = this.pile('Core', DARK), solid = (u0, u1, z0, z1) => { if (u1 - u0 > .01 && z1 - z0 > .01) q.board(P(u0, (z0 + z1) / 2, -.045), P(u1, (z0 + z1) / 2, -.045), z1 - z0, .03, { up: N, rough: 0 }); }; let at = a - .1; for (const h of [...here].sort((m, l) => m.a - l.a)) { solid(at, h.a - .015, -.1, H + .1); solid(h.a - .015, h.b + .015, -.1, h.z0 - .015); solid(h.a - .015, h.b + .015, h.z1 + .015, H + .1); at = h.b + .015; } solid(at, b + .1, -.1, H + .1);
+      const q = this.pile('Core', DARK), solid = (u0, u1, z0, z1) => { if (u1 - u0 > .01 && z1 - z0 > .01) q.board(P(u0, (z0 + z1) / 2, -.045), P(u1, (z0 + z1) / 2, -.045), z1 - z0, .03, { up: N, rough: 0, step: 9 }); }; let at = a - .1; for (const h of [...here].sort((m, l) => m.a - l.a)) { solid(at, h.a - .015, -.1, H + .1); solid(h.a - .015, h.b + .015, -.1, h.z0 - .015); solid(h.a - .015, h.b + .015, h.z1 + .015, H + .1); at = h.b + .015; } solid(at, b + .1, -.1, H + .1);
     }
     return this;
   }
