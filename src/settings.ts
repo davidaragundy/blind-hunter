@@ -13,3 +13,5 @@ export function save() { try { localStorage.setItem(KEY, JSON.stringify(settings
 export const touch = matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0;
 /** low for older phones, medium for phones, high for computers. */
 export const tier = () => settings.quality !== 'auto' ? settings.quality : touch ? ((navigator as any).deviceMemory ?? 8) < 4 ? 'low' : 'medium' : 'high';
+/** How far down Auto had to go on this machine, so the next visit starts smooth. */
+export const weak = { at(t: string): number | null { try { const n = JSON.parse(localStorage.getItem('blind-hunter-pace') ?? '{}')[t]; return typeof n === 'number' ? n : null; } catch { return null; } }, keep(t: string, n: number) { try { localStorage.setItem('blind-hunter-pace', JSON.stringify({ ...JSON.parse(localStorage.getItem('blind-hunter-pace') ?? '{}'), [t]: n })); } catch { /* a private window */ } }, /** So weak that half-size pictures are all it can use. */ get very() { return settings.quality === 'auto' && (this.at(tier()) ?? 0) >= 4; } };

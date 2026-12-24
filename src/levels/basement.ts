@@ -29,11 +29,11 @@ async function story(s: Stage) {
   const bragg = s.spawn(5.66, 14.5, 180, 'bragg'); bragg?.place(5.66, 14.5); const main = lever(s, V(1.3, 1.36, 4.768), 1, -1, step >= 2), call = lever(s, V(25.72, 1.31, 7.232), -1, 1);
   // 1. Down the last stairs, and the door shuts above you.
   if (step <= 0) {
-    if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = belt(s);
+    if (you.bag.has('chestlamp')) void dies(s); else if (you.bag.has('lighter')) void s.wait(.4).then(() => s.game.light.take('lighter')); const torch = belt(s);
     await s.wait(1.2); sound.play('steelShut', STAIRS, 1.3); await s.wait(1.7); s.goal('Take the dead man’s flashlight', 'On his belt'); await s.speak('A17', 'Where’d you go? The soup’s getting cold. Where’d everybody go?', STAIRS, { volume: 1.5 }); await torch; you.bag.take('candle', you.bag.count('candle')); if (you.bag.add('shells', 4)) { sound.play('takeShells', V(5.66, .75, 14.4), .8); s.say('Four shells on his belt.', 2.4); } void s.seen(V(5.66, .75, 14.4), 2.6, 30, () => went < 1).then(() => { if (went < 1) void s.speak('D32', 'Bragg. They sent you already.', you.eye); }); await s.wait(.8); s.goal('Find Kayla', 'Follow the knocking. Two knocks');
     const first = son(15.2, 16.4, 90, false); calls(5, () => went > 0 || atCage(2.6), [['N9', 'Hello? Is... is somebody there?'], ['N10', 'Please. Please, I’m not Connie. I’m not her.'], ['N11', 'Dad? DAD! Over here! I’m over HERE!']]);
     if (first) void (async () => { await s.until(() => you.pos.x > 11.4 || !first.asleep || !first.alive); if (!first.alive || !first.asleep) return; first.wake(you.pos); })();
-    await s.until(() => atCage(2.4)); went = 1;
+    await s.until(() => atCage(2.4)); went = 1; s.goal('');
     /* he will not point it at her */ you.put = 1; s.game.light.dim = 1.6; let near = true; void s.each(() => { if (near && !s.game.hands.busy) you.put = 1; return !near; }); void s.until(() => !atCage(3.4) || power).then(() => { near = false; you.put = 0; s.game.light.dim = 1; });
     kayla?.act('Bars_Reach'); const hold = kayla ? hands(s, kayla) : null; await s.speak('N12', 'You came. Oh God, you... you came. I told him you would. I told him!', HER, { volume: 1.1 }); await s.speak('D33', 'I’m here. I’m here, Bug. Did he hurt you? Look at me. You’re okay.', you.eye); hold?.(); kayla?.act('Bars_A'); await s.speak('N13', 'I didn’t eat it. Don’t eat anything, Dad. It’s in the bread. It makes them like that.', HER, { volume: 1.2 }); await s.speak('N14', 'The lock’s electric. He kills the power when he goes up. There’s a fuse box, by the boiler. Follow the hum.', HER, { volume: 1.2 }); void s.speak('D34', 'I’m coming right back. Two minutes. I swear to you.', you.eye).then(() => { if (!power) void s.speak('N15', 'Don’t leave me here. Please... Dad... okay. Okay. Go. Go!', HER, { volume: 1.3 }); }); s.checkpoint('breaker');
   } else if (step === 1) put(22.6, 5.2, 150);
@@ -41,6 +41,7 @@ async function story(s: Stage) {
   // 2. The breaker is at the far end, past the boiler. A shot at the cage only makes noise, and you hear why.
   const cage = s.door('CageDoor');
   void (async () => { for (let seen = cage.tried; !power;) { await s.until(() => power || cage.tried > seen); if (power) return; seen = cage.tried; await s.wait(.8); await s.speak('noraLocked', 'It won’t open! The breaker. By the boiler. Please!', HER, { volume: 1.2 }); } })();
+  /* he can try it at any time: with the power off it only rattles, and she tells him why */ if (step <= 2) void (async () => { for (;;) { await s.use(CAGE, 'Open the cage', 1.9, 'pull'); if (power) { cage.locked = false; cage.unlock(); return; } sound.play('gate', CAGE, .35); cage.tried++; await s.wait(3); } })();
   if (step <= 1) {
     s.goal('Turn the power on', 'The main switch, by the boiler. Follow the hum'); hum.volume = 1.15; son(3.6, 7.6, 0, true);
     void (async () => { await s.until(() => power || you.pos.x < 14); await s.wait(1); if (!power) sound.play('upstairs', ABOVE, 1.3); })();
@@ -52,7 +53,7 @@ async function story(s: Stage) {
   if (step <= 2) {
     s.goal('Go back to Kayla', 'Follow the two knocks, not just the voice'); void s.until(() => open || atCage(2.6)).then(() => { if (!open) s.goal('Open the cage', 'Pull the door'); }); await s.wait(step === 2 ? .6 : 2.2); if (step < 2) await s.speak('noraPower', 'That’s it! The power’s on! Now come back to me.', HER, { knock: true, volume: 1.7 }); calls(7, () => open || atCage(2));
     void father(s, () => open); const copy = s.spawn(SPOTS[2][0], SPOTS[2][1], 90, 'mimic'); if (copy) void mimic(s, copy, () => open);
-    void s.use(CAGE, 'Open the cage', 1.9, 'pull').then(() => cage.unlock()); await s.until(() => cage.broken); open = true; await taken(s, kayla, raise); kayla = null; s.checkpoint('lift');
+    await s.until(() => cage.broken); open = true; await taken(s, kayla, raise); kayla = null; s.checkpoint('lift');
   } else { cage.unlock(); put(24.2, 7, 0); }
 
   // 4. Call the lift, and live until it is down.
@@ -145,3 +146,9 @@ export const basement: Place = {
   people: ['dustin', 'kayla', 'bragg', 'randy', 'ricky', 'mimic', 'pa'], carries: true, pockets: [['lighter', 1]],
   next: 'mine', sounds: ['shellIn', 'torchHit', 'cableSnap', 'cageRattle', 'takeMetal', 'bareStep', 'fleshHit', 'grate', 'D40', 'rat', 'wallScratch', 'floorCreak', 'D32', 'splash', 'boiler', 'breaker', 'drip', 'winch', 'lever', 'gate', 'chute', 'stairsRun', 'upstairs', 'rush', 'drag', 'shovel', 'steelShut', 'noraHere', 'noraHurry', 'noraPower', 'noraLocked', 'mimicStop', 'mimicHear', ...'N9 N10 N11 N12 N13 N14 N15 N16 N17 N18 N19 N20 D33 D34 D37 D38 D39 A17 A22 A23 J6 J7'.split(' ')],
 };
+/** The old lamp on his shirt has had its last battery: it falters as the door shuts above him, and is gone. */
+async function dies(s: Stage) {
+  const L = s.game.light, you = s.you; await s.until(() => L.kind === 'chestlamp' || s.time > 2.5); if (L.kind !== 'chestlamp') { you.bag.take('chestlamp'); if (you.bag.has('lighter')) L.take('lighter'); return; }
+  await s.until(() => s.time > 2.6); const t = s.time; await s.each(() => { const k = (s.time - t) / 2.6; L.dim = k > 1 ? 0 : Math.max(.04, (1 - k * .75) * (Math.sin(s.time * 23) + Math.sin(s.time * 37) > .5 - k ? 1 : .12)); return k > 1; });
+  await s.wait(.5); you.bag.take('chestlamp'); L.take('none'); L.dim = 1; if (you.bag.has('lighter')) L.take('lighter');
+}
