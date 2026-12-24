@@ -93,7 +93,7 @@ def glass(c, P, marks):
 grey_ = lambda c: c @ rgb(.3, .59, .11)
 
 
-def flesh(sheet, P, N, look, face, head, tips=()):
+def flesh(sheet, P, N, look, face, head, tips=(), carved=None):
     """Old skin with blood still in it. Returns colour, height, roughness and how open to light each texel is."""
     well = look.get('well'); s = look['seed']; Q = P + s; g = sheet @ rgb(.3, .59, .11); E, M = face.E, face.M; warp = np.stack([fbm(Q * 9 + k * 31, 3) for k in range(3)], -1); X = np.abs(P[..., 0]); up, out = P[..., 1] - E[1], P[..., 2] - E[2]
     pores = g - blur(g, 4); lines = blur(g, 1.5) - blur(g, 12)
@@ -101,15 +101,20 @@ def flesh(sheet, P, N, look, face, head, tips=()):
     # the photo's stubbled scalp goes; its cheeks, lids and lips stay
     scalp = (np.maximum(np.maximum(step(.036, .056, up), step(-.035, -.062, out)), step(.045, .058, X) * step(-.045, -.02, up)) if head else np.zeros_like(g)); low = blur(sheet, 16); ref = np.median(low[(up < .05) & (up > .02) & (X < .03) & (out > 0)], 0) if head else np.median(sheet[np.abs(P).sum(-1) > 0], 0)
     c = sheet / ref * tone; plain = tone * (1 + .45 * pores[..., None]); c = mix(c, plain, scalp); c = mix(c, np.repeat((c @ rgb(.3, .59, .11))[..., None], 3, -1) * rgb(1.07, 1.0, .90), .06 if well else .28); pores = pores * (1 - .85 * scalp); lines = lines * (1 - .9 * scalp)
+    own = 1.
+    if carved: # the colour a sculptor gave it, brought to this one's own tone
+        C, _, K = carved; own = 1 - K; lines = lines * (1 - .85 * K)
+    if carved and C is not None: K = K * (1 - scalp) if look.get('wig') or look.get('locks') else K; f = C / np.median(C[K > .5], 0); l = (f @ rgb(.3, .59, .11))[..., None]; f = (l + (f - l) * .55) * tone * (1 + .5 * pores[..., None]); c = mix(c, f, K)
+    if carved: c = mix(c, tone * .72 + 0 * c, step(1.6, 2.0, c[..., 0] / np.maximum(c[..., 1], .02)))
     # blood close under it in some places, gone from others
     red = .30 * step(-.1, .5, fbm(Q * 14 + warp, 4)); white = step(.05, .5, fbm(Q * 8 + 60, 4)); dark = np.zeros_like(g)
     if head:
         nose = gauss(np.linalg.norm(P - (E + [0, -.040, .030]), axis=-1), .020); cheek = sum(gauss(np.linalg.norm(P - (E + [k * .046, -.036, -.004]), axis=-1), .024) for k in (-1, 1)); ears = sum(gauss(np.linalg.norm(P - e, axis=-1), .030) for e in face.ear); lids = sum(gauss(np.linalg.norm((P - e - [0, -.002, .012]) * [1, 1.25, .6], axis=-1), .0175) for e in face.eye); rims = sum(gauss(np.linalg.norm((P - e - [0, -.001, .012]) * [.8, 1.5, .5], axis=-1), .0125) for e in face.eye)
         thread = 1 - step(0, .07, np.abs(noise(Q * 160 + warp * 6))); red = red * .3 + .32 * nose + .50 * cheek + .5 * ears + .40 * rims * .5 if well else red + .85 * nose + .55 * cheek + .6 * ears + (nose + cheek) * thread * .7 + .9 * rims; dark = lids * (.03 if well else .75) + (.12 if well else 1) * sum(gauss(np.linalg.norm((P - e - [0, -.017, .010]) * [.75, 1.4, .5], axis=-1), .015) for e in face.eye) * .55; lips = gauss(np.linalg.norm((P - M - [0, 0, .012]) * [.55, 1.5, .5], axis=-1), .0125)
-    c = mix(c, c * rgb(1.13, .74, .64), np.clip(red, 0, 1) * .62); c = mix(c, c * rgb(1.02, 1.03, .98) + .015, white * (.15 if well else .5)); c = mix(c, c * rgb(.60, .47, .46), np.clip(dark, 0, 1) * .72)
+    c = mix(c, c * rgb(1.13, .74, .64), np.clip(red, 0, 1) * (.22 + .40 * own)); c = mix(c, c * rgb(1.02, 1.03, .98) + .015, white * (.15 if well else .5)); c = mix(c, c * rgb(.60, .47, .46), np.clip(dark, 0, 1) * (.15 + .57 * own))
     vein = (1 - step(0, .06, np.minimum(np.abs(noise(Q * 22 + warp * 2)), 1.4 * np.abs(noise(Q * 41 + warp * 2 + 9))))) * step(-.05, .4, fbm(Q * 7 + 40, 3)); vein = blur(vein.astype(np.float32), 2); where = (step(.035, .06, X) * step(-.01, .02, up) * .45 + .3 * scalp + step(-.09, -.13, up) * .7) if head else .9; c = mix(c, c * rgb(.66, .70, .74), vein * where * (.10 if well else .55))
     sp = spots(P, int(s) + 3, look.get('spots', 320) if head else 1100, .0006, .0034); area = np.clip(.25 + scalp + step(.02, .05, up), 0, 1) if head else 1.; c = mix(c, c * rgb(.62, .47, .35), sp * area * (.6 if head else .4))
-    H, fold = face.crease(P, int(s), look.get('old', 1.)) if head else (np.zeros_like(g), np.zeros_like(g)); c = mix(c, c * rgb(.66, .53, .45), np.clip(fold, 0, 1) * .26)
+    H, fold = face.crease(P, int(s), look.get('old', 1.)) if head else (np.zeros_like(g), np.zeros_like(g)); H, fold = H * own, fold * own; c = mix(c, c * rgb(.66, .53, .45), np.clip(fold, 0, 1) * .26)
     if well and head: rest = sum(gauss(np.linalg.norm((P - e - [0, .006, .012]) * [.75, 1, .5], axis=-1), .017) for e in face.eye); c = mix(c, (tone * rgb(1.0, .93, .90)) * (1 + .5 * pores[..., None]), np.clip(rest, 0, 1) * .62)
     if well: # freckles, thick over the nose and cheeks, thinning out
         for k, (n_, lo_, hi_, a_) in enumerate(((9000, .0004, .0010, .62), (2600, .0007, .0015, .66))): f_ = spots(P, int(s) + 31 + k, n_, lo_, hi_); c = mix(c, c * rgb(.74, .56, .42), f_ * a_ * ((np.clip(1.25 * nose + 1.15 * cheek + .30 * step(.0, .05, up) + .16, 0, 1) * (1 - np.clip(1.6 * lips, 0, 1)) * (1 - .7 * lids)) if head else .35))
@@ -125,7 +130,7 @@ def flesh(sheet, P, N, look, face, head, tips=()):
     # he has not washed: dirt sits in the folds, on the neck and the hands, and picked scabs on top
     grime = step(.05, .55, fbm(Q * 13 + 200, 5) + look.get('dirt', 0) + (.5 * fold + .35 * step(-.08, -.14, up) if head else 0)); c = mix(c, c * rgb(.50, .41, .31), grime * (.62 if head else .72)); c = mix(c, c * rgb(.55, .44, .34), step(.02, .10, -pores * 1.2) * .35)
     if head and (look.get('hair') or look.get('crop')): c = mix(c, np.array(look.get('roots', (.055, .042, .034)), np.float32), (.86 * step(-.004, .009, up - np.interp(out, *HAIRLINE) + .004 * noise(P * 90) + .003 * noise(P * 420)) if look.get('hair') == 'tied' else (.92 if look.get('hair') else .72) * step(-.004, .012, up - np.interp(out, [-.15, -.10, -.06, -.03, .0], [-.055, -.02, .03, .062, .075]) + .012 * noise(P * 60))))
-    if head and look.get('beard', 1): y = P[..., 1] - M[1]; under = step(.004, -.006, y - np.interp(X, [0, .02, .034, .05, .064, .078], [-.014, -.014, -.002, .008, .022, .052])) * step(-.085, -.055, y) * step(E[2] - .1, E[2] - .08, P[..., 2]) * step(.75, 1.15, np.hypot(X / .031, (y + .007) / .0095)); side = step(.060, .025, up) * step(-.075, -.05, up) * step(-.05, -.07, out); tash = gauss(y - .0040 + .35 * np.maximum(X - .012, 0), .0055) * (X < .036) * (out > -.03); c = mix(c, c * rgb(.52, .47, .43), np.clip(np.maximum(np.maximum(under, side * .9), tash) * (.75 + .4 * fbm(Q * 45, 3)), 0, 1))
+    if head and look.get('beard', 1): y = P[..., 1] - M[1]; under = step(.004, -.006, y - np.interp(X, [0, .02, .034, .05, .064, .078], [-.014, -.014, -.002, .008, .022, .052])) * step(-.085, -.055, y) * step(E[2] - .1, E[2] - .08, P[..., 2]) * step(.75, 1.15, np.hypot(X / .031, (y + .007) / .0095)); side = step(.060, .025, up) * step(-.075, -.05, up) * step(-.05, -.07, out); tash = gauss(y - .0040 + .35 * np.maximum(X - .012, 0), .0055) * (X < .036) * (out > -.03); c = mix(c, c * (rgb(.70, .68, .67) if carved else rgb(.52, .47, .43)), np.clip(np.maximum(np.maximum(under, side * .9), tash) * (.75 + .4 * fbm(Q * 45, 3)), 0, 1))
     f = fbm(Q * 21 + warp * .8 + 70, 4) + look.get('scabs', -.06) + (.10 * scalp if head else 0)
     if not head and look.get('knuckles'):  # skinned on the bars, and red with cold
         raw = np.zeros_like(g)
@@ -149,7 +154,7 @@ def flesh(sheet, P, N, look, face, head, tips=()):
             c = mix(c, rgb(.042, .038, .036) * (1 + .5 * fbm(Q * 200, 3) + 2.2 * np.clip(pores, 0, .3))[..., None] + c * .09, solid * (.90 + .1 * black))
     mot = fbm(Q * 130, 3); c = c * (1 + .10 * mot[..., None]) * (1 + 1.3 * lines[..., None])
     fine = np.abs(noise(Q * np.array([520, 300, 520]) + warp * 8)) * (.00005 if well else .00009) + np.abs(noise(Q * np.array([300, 560, 300]) + 40 + warp * 8)) * .00009
-    h = pores * (.0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * .00030 + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + dry * .00012 + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
+    h = pores * (.0008 if carved else .0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * (.00010 if carved else .00030) + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + dry * .00012 + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
     oil = (.55 * gauss(np.linalg.norm(P - (E + [0, -.030, .030]), axis=-1), .026) + .55 * step(.02, .05, up) + .3 * cheek + .5 * rims + .6 * lips if head else 0.); rough = .60 - .20 * oil * (.7 + .6 * fbm(Q * 40, 3)) + .07 * noise(Q * 700) + .14 * grime - .06 * white
     
     if head: # tears that never stop
@@ -177,15 +182,15 @@ def old_hair(co, tri, nor, face, seed):
         p = area * density; k = tri[r.choice(len(tri), n, p=p / p.sum())]; return (co[k] * r.dirichlet((1, 1, 1), n)[..., None]).sum(1)
     x, y, z = np.abs(mid[:, 0]), mid[:, 1] - M[1], mid[:, 2]; no = normals_of(co, tri); lip = np.hypot(x / .031, (y + .007) / .0095) < 1; patch = step(-.55, .15, noise(mid * 45)); outer = no[:, 2] > -.75
     top = np.interp(x, [0, .02, .034, .05, .064, .078], [-.014, -.014, -.002, .008, .022, .052]); beard = step(.004, -.006, y - top) * step(-.085, -.055, y) * step(E[2] - .100, E[2] - .080, z) * ~lip * outer * (.35 + .65 * patch)
-    p = sow(beard, 5200); px, py = p[:, 0], p[:, 1] - M[1]; chin = gauss(px, .032) * step(.0, -.02, py); L = (.010 + .024 * chin) * r.uniform(.5, 1.35, len(p)); sets.append((p, np.stack([px * 5, -1 + 0 * px, .25 + .5 * chin], 1), L, 2, dict(lift=.38, sag=.9, clump=.65, tone=(.05, .8))))
-    tash = gauss(y - .0040 + .35 * np.maximum(x - .012, 0), .0052) * (x < .036) * (no[:, 2] > .1) * ~lip; p = sow(tash, 1500); sets.append((p, np.stack([np.sign(p[:, 0]) * .55 + p[:, 0] * 10, -1 + 0 * p[:, 0], .3 + 0 * p[:, 0]], 1), r.uniform(.008, .017, len(p)), 2, dict(lift=.35, sag=.8, clump=.4, tone=(.0, .7))))
+    p = sow(beard, 2300); px, py = p[:, 0], p[:, 1] - M[1]; chin = gauss(px, .032) * step(.0, -.02, py); L = (.010 + .024 * chin) * r.uniform(.5, 1.35, len(p)); sets.append((p, np.stack([px * 5, -1 + 0 * px, .25 + .5 * chin], 1), L, 2, dict(lift=.38, sag=.9, clump=.65, tone=(.05, .8))))
+    tash = gauss(y - .0040 + .35 * np.maximum(x - .012, 0), .0052) * (x < .036) * (no[:, 2] > .1) * ~lip; p = sow(tash, 700); sets.append((p, np.stack([np.sign(p[:, 0]) * .55 + p[:, 0] * 10, -1 + 0 * p[:, 0], .3 + 0 * p[:, 0]], 1), r.uniform(.008, .017, len(p)), 2, dict(lift=.35, sag=.8, clump=.4, tone=(.0, .7))))
     for e in face.eye: # brows gone wild
         n = 300; sg = np.sign(e[0]); u = r.beta(1.1, 1.25, n); q = np.stack([e[0] + sg * (-.021 + .048 * u), e[1] + .0155 + .0045 * np.sin(np.pi * u ** 1.2) - .008 * u ** 3 + r.normal(size=n) * .0026 * (1.1 - .6 * u)], 1); sets.append((face.on(q), np.stack([sg * (.3 + 1.3 * u), .8 - 1.3 * u, .35 + 0 * u], 1), r.uniform(.006, .016, n), 2, dict(lift=.6, sag=.45, clump=.5, tone=(.25, .95))))
     y, back = mid[:, 1] - E[1], z - E[2]; ear = min(e[2] for e in face.ear) - E[2]; rim = np.interp(back, [-.2, -.13, -.08, -.045], [.046, .058, .046, .030]); fringe = step(rim + .012, rim - .012, y + .010 * noise(mid * 60)) * step(-.075, -.05, y) * step(-.052, -.068, back) * (np.linalg.norm(mid[:, None] - np.array(face.ear)[None], axis=-1).min(1) > .022) * (.3 + .7 * patch)
-    p = sow(fringe, 3400); sets.append((p, np.stack([p[:, 0] * 3, -.8 + 0 * p[:, 0], -.75 + 0 * p[:, 0]], 1), r.uniform(.018, .055, len(p)), 3, dict(lift=.22, sag=1.1, clump=.9, tone=(.2, .95), gap=.004)))
-    crown = step(.045, .07, y) * step(-.02, -.06, back); p = sow(crown, 170); sets.append((p, np.stack([.8 + 0 * p[:, 0], .1 + 0 * p[:, 0], -.6 + 0 * p[:, 0]], 1), r.uniform(.03, .085, len(p)), 4, dict(lift=.10, sag=.55, clump=.7, tone=(.5, 1), gap=.002)))
+    p = sow(fringe, 1500); sets.append((p, np.stack([p[:, 0] * 3, -.8 + 0 * p[:, 0], -.75 + 0 * p[:, 0]], 1), r.uniform(.014, .034, len(p)), 3, dict(lift=.22, sag=1.1, clump=.9, tone=(.2, .95), gap=.004)))
+    crown = step(.045, .07, y) * step(-.02, -.06, back); p = sow(crown, 170); sets.append((p, np.stack([.8 + 0 * p[:, 0], .1 + 0 * p[:, 0], -.6 + 0 * p[:, 0]], 1), r.uniform(.02, .050, len(p)), 4, dict(lift=.05, sag=.55, clump=.7, tone=(.5, 1), gap=.002)))
     out = [[], [], [], [], []]; base = 0
-    for k, (p, d, L, parts, o) in enumerate(sets): a = strands(co, tri, nor, p, d.astype(float), L, r.uniform(.00016, .00032, len(p)), parts, seed + k, **o); out[0].append(a[0]); out[1].append(a[1]); out[2].append(a[2]); out[3].append(a[3] + base); out[4].append(a[4]); base += len(a[0])
+    for k, (p, d, L, parts, o) in enumerate(sets): a = strands(co, tri, nor, p, d.astype(float), L, r.uniform(.00026, .00050, len(p)), parts, seed + k, **o); out[0].append(a[0]); out[1].append(a[1]); out[2].append(a[2]); out[3].append(a[3] + base); out[4].append(a[4]); base += len(a[0])
     return [np.concatenate(o) for o in out]
 
 
@@ -193,10 +198,11 @@ def short_hair(co, tri, nor, face, seed, style, stubble=0):
     """A man's hair, cut at home. style: 'messy', or 'flat' where somebody has wetted it and combed it to one side."""
     r = np.random.default_rng(seed); E, M = face.E, face.M; mid = co[tri].mean(1); area = np.linalg.norm(np.cross(co[tri[:, 1]] - co[tri[:, 0]], co[tri[:, 2]] - co[tri[:, 0]]), axis=1); y, back, x = mid[:, 1] - E[1], mid[:, 2] - E[2], np.abs(mid[:, 0]); line = np.interp(back, [-.2, -.13, -.09, -.055, -.03, .0], [-.05, -.055, -.01, .012, .052, .072]) + (.012 * np.exp(-((x - .038) / .014) ** 2) if style == 'flat' else 0); ear = np.linalg.norm(mid[:, None] - np.array(face.ear)[None], axis=-1).min(1); scalp = step(line - .002, line + .008, y) * (ear > .020); sets = []
     def sow(density, n): p = area * density; k = tri[r.choice(len(tri), n, p=p / p.sum())]; return (co[k] * r.dirichlet((1, 1, 1), n)[..., None]).sum(1)
-    p = sow(scalp * (1 + 1.2 * step(-.07, -.02, back) + (7 * np.exp(-((mid[:, 0] - .030) / .007) ** 2) * (y > .03) if style == 'flat' else 0)), 7000); q = p - E; n = len(p); crown = step(-.075, -.115, q[:, 2]); side = np.where(p[:, 0] > (.030 + r.normal(size=n) * (.0022 + .014 * crown) + .0025 * noise(p * 60) - .02 * crown if style == 'flat' else .004 + .02 * noise(p * 30)), 1., -1.)
+    p = sow(scalp * (1 + 1.2 * step(-.07, -.02, back) + (7 * np.exp(-((mid[:, 0] - .030) / .007) ** 2) * (y > .03) if style == 'flat' else 0)), 900 if style == 'wig' else 3600); q = p - E; n = len(p); crown = step(-.075, -.115, q[:, 2]); side = np.where(p[:, 0] > (.030 + r.normal(size=n) * (.0022 + .014 * crown) + .0025 * noise(p * 60) - .02 * crown if style == 'flat' else .004 + .02 * noise(p * 30)), 1., -1.)
     if style == 'flat': d = np.stack([side * 1.0, -.25 - .5 * step(.03, .07, np.abs(q[:, 0])), -.55 + 0 * side], 1); d = d * (1 - .75 * crown)[:, None] + np.array([0, -1., -.2]) * crown[:, None]; o = dict(lift=.05, sag=.45, clump=.10, tone=(.0, .75), gap=.0022); L = r.uniform(.035, .06, n)
     else: d = np.stack([side * .5 + 1.2 * noise(p * 22), -.35 + .3 * noise(p * 22 + 9), .55 * step(-.10, .0, q[:, 2]) - .35 + .8 * noise(p * 22 + 5)], 1); o = dict(lift=.17, sag=.95, clump=.8, tone=(.0, .85), gap=.0045); L = r.uniform(.022, .050, n)
-    sets.append((p, d, L * np.where(q[:, 1] < .02, .45, 1), 3, o, (.00028, .00050)))
+    if style == 'wig': o = dict(lift=.16, sag=.7, clump=.35, tone=(.2, 1), gap=.009); L = r.uniform(.014, .026, n) # loose ones over a finished head of hair
+    sets.append((p, d, L * np.where(q[:, 1] < .02, .45, 1), 3, o, (.00016, .00030) if style == 'wig' else (.00042, .00072)))
     if stubble:
         yy = mid[:, 1] - M[1]; jaw = step(.004, -.004, yy - np.interp(x, [0, .02, .034, .05, .064, .078], [.004, .002, .004, .012, .024, .05])) * step(-.085, -.06, yy) * step(-.10, -.08, back); tash = np.exp(-((yy - .0055) / .005) ** 2) * (x < .03) * (back > -.03); lip = np.hypot(x / .029, (yy + .007) / .0095) < 1; p = sow((jaw * (.4 + .6 * step(-.4, .2, noise(mid * 40))) + tash) * ~lip, stubble); sets.append((p, np.tile([0, -1., .15], (len(p), 1)), r.uniform(.0025, .006, len(p)), 1, dict(lift=.5, sag=.1, clump=.3, tone=(.1, .9)), (.00012, .0002)))
     out = [[], [], [], [], []]; base = 0
@@ -223,14 +229,14 @@ def tube(path, radius, sides=6, closed=False):
     p = np.asarray(path, float); d = unit(np.roll(p, -1, 0) - np.roll(p, 1, 0) if closed else np.gradient(p, axis=0)); a = unit(np.cross(d, np.where(np.abs(d[:, 1:2]) < .8, [[0, 1., 0]], [[0, 0, 1.]]))); b = np.cross(d, a); t = np.arange(sides) / sides * 2 * np.pi; n = a[:, None] * np.cos(t)[:, None] + b[:, None] * np.sin(t)[:, None]; co = (p[:, None] + n * radius).reshape(-1, 3); m = len(p); i, j = np.meshgrid(np.arange(m if closed else m - 1), np.arange(sides), indexing='ij'); q = lambda i, j: (i % m) * sides + j % sides; A, B, C, D = q(i, j), q(i + 1, j), q(i + 1, j + 1), q(i, j + 1); return co, n.reshape(-1, 3), np.concatenate([np.stack([A, D, B], -1).reshape(-1, 3), np.stack([B, D, C], -1).reshape(-1, 3)])
 
 
-def glasses(face, r=.0235):
+def glasses(face, r=.0235, wire=.00125):
     """Round wire glasses, bent, a little too far down the nose. Returns frame and lenses: points, normals, uvs, triangles."""
-    e = face.eye + np.array([0, -.0065, .0275]); e[:, 2] = e[:, 2].mean(); t = np.linspace(0, 2 * np.pi, 40, endpoint=False); parts = []; lens = []
+    e = face.eye + np.array([0, -.0065, .0275]); e[:, 1] -= .003 * (wire > .0015); t = np.linspace(0, 2 * np.pi, 40, endpoint=False); e[:, 2] = max([e[:, 2].mean()] + ([(face.on(np.stack([k[0] + r * np.cos(t), k[1] + r * np.sin(t)], 1))[:, 2] + .10 * r * np.abs(np.cos(t))).max() + wire + .0008 for k in e] if wire > .0015 else [])); parts = []; lens = []
     for k in (0, 1):
-        sg = (-1, 1)[k]; wrap = lambda x: -.10 * np.abs(x) ; ring = np.stack([e[k, 0] + r * np.cos(t), e[k, 1] + r * np.sin(t), e[k, 2] + wrap(r * np.cos(t) * sg + .0) ], 1); parts.append(tube(ring, .00125, closed=True))
-        s = np.array([e[k, 0] + sg * r, e[k, 1] + .004, e[k, 2] - .10 * r]); ear = face.ear[k]; a = np.array([sg * max(abs(ear[0]) - .006, abs(s[0]) + .002), ear[1] + .019, ear[2] + .010]); hinge = s + [sg * .004, 0, -.001]; parts.append(tube([s, hinge, hinge * .97 + a * .03, hinge * .5 + a * .5 + [sg * .003, 0, 0], a, a + [-sg * .001, -.012, -.012], a + [-sg * .003, -.026, -.017]], .0011))
+        sg = (-1, 1)[k]; wrap = lambda x: -.10 * np.abs(x) ; ring = np.stack([e[k, 0] + r * np.cos(t), e[k, 1] + r * np.sin(t), e[k, 2] + wrap(r * np.cos(t) * sg + .0) ], 1); parts.append(tube(ring, wire, closed=True))
+        s = np.array([e[k, 0] + sg * r, e[k, 1] + .004, e[k, 2] - .10 * r]); ear = face.ear[k]; a = np.array([sg * max(abs(ear[0]) - .006, abs(s[0]) + .002), ear[1] + .019, ear[2] + .010]); hinge = s + [sg * .004, 0, -.001]; parts.append(tube([s, hinge, hinge * .97 + a * .03, hinge * .5 + a * .5 + [sg * .003, 0, 0], a, a + [-sg * .001, -.012, -.012], a + [-sg * .003, -.026, -.017]], wire * .88))
         R, A = np.meshgrid(np.linspace(0, 1, 5), np.linspace(0, 2 * np.pi, 33), indexing='ij'); q = np.stack([e[k, 0] + r * R * np.cos(A), e[k, 1] + r * R * np.sin(A), e[k, 2] + .0042 * (1 - R ** 2) - .10 * np.abs(r * R * np.cos(A))], -1).reshape(-1, 3); n = unit(np.stack([.35 * R * np.cos(A), .35 * R * np.sin(A), 1 + 0 * R], -1)).reshape(-1, 3); uv = np.stack([(.25 + .5 * k) + .24 * R * np.cos(A), .5 - .48 * R * np.sin(A)], -1).reshape(-1, 2); i, j = np.meshgrid(np.arange(4), np.arange(32), indexing='ij'); g = i * 33 + j; lens.append((q, n, uv, np.concatenate([np.stack([g, g + 33, g + 34], -1).reshape(-1, 3), np.stack([g, g + 34, g + 1], -1).reshape(-1, 3)])))
-    b = np.linspace(-1, 1, 9)[:, None]; L, R_ = e[0] + [r * .93, .006, 0], e[1] + [-r * .93, .006, 0]; parts.append(tube((L + R_) / 2 + (R_ - L) / 2 * b + (1 - b ** 2) * [0, .0045, .003], .0012))
+    b = np.linspace(-1, 1, 9)[:, None]; L, R_ = e[0] + [r * .93, .006, 0], e[1] + [-r * .93, .006, 0]; parts.append(tube((L + R_) / 2 + (R_ - L) / 2 * b + (1 - b ** 2) * [0, .0045, .003], wire))
     def join(ps): o = 0; out = []; T = []; [(out.append(p[:-1]), T.append(p[-1] + o), o := o + len(p[0])) for p in ps]; return [np.concatenate(x) for x in zip(*out)], np.concatenate(T)
     (fc, fn), ft = join(parts); (lc, ln, lu), lt = join(lens); c = np.radians(2.6); T = np.array([[np.cos(c), -np.sin(c), 0], [np.sin(c), np.cos(c), 0], [0, 0, 1]]); o = e.mean(0); turn = lambda p: (p - o) @ T.T + o; return (turn(fc), fn @ T.T, ft), (turn(lc), ln @ T.T, lu, lt)
 
@@ -312,6 +318,15 @@ def uniform(P, joints, sleeve):
 
 def uniform_legs(P, joints):
     c = np.zeros(P.shape, np.float32) + rgb(.155, .12, .085); c = c * (1 + .08 * noise(P * 260) + .10 * fbm(P * 12, 4))[..., None]; stripe = step(.012, .011, np.abs(P[..., 2] - joints['thigh_l'][2])) * (np.abs(P[..., 0]) > .10) * (P[..., 1] < joints['thigh_l'][1]); c = mix(c, rgb(.33, .27, .18), stripe * .7); w = joints['spine_01'][1] - .058; belt = step(.024, .022, np.abs(P[..., 1] - w)); c = mix(c, rgb(.022, .020, .018), belt); return mix(c, rgb(.62, .50, .25), belt * (np.abs(P[..., 0]) < .024) * (P[..., 2] > 0))
+
+
+def patch(words, size=(1024, 410)):
+    """A sewn-on patch: twill, a stitched edge and stitched letters, worn and washed for years. Colour with its cover, and height."""
+    from PIL import Image, ImageDraw, ImageFont
+    w, h = size; im = Image.new('L', (w, h)); d = ImageDraw.Draw(im); f = '/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf'; k = 200
+    while d.textlength(words, ImageFont.truetype(f, k)) > w * .84: k -= 4
+    d.text((w / 2, h / 2), words, 255, font=ImageFont.truetype(f, k), anchor='mm'); word = np.asarray(im, np.float32) / 255; Y, X = np.mgrid[:h, :w].astype(np.float32); p = np.stack([X / 90, Y / 90, 0 * X + 2], -1); q = np.maximum(np.abs(X - w / 2) - (w / 2 - h * .42), 0); r = np.hypot(q, np.maximum(np.abs(Y - h / 2) - h * .06, 0)); edge = h * .36 - r + 5 * noise(p * 6); cover = step(0, 2, edge); rim = cover * step(26, 22, edge); twill = .5 + .5 * np.sin((X + Y) * .55); thread = .5 + .5 * np.sin(Y * 1.1 + 2 * noise(p * 5))
+    worn = step(.1, .7, fbm(p * 2.2, 5)); c = mix_(rgb(.60, .53, .39) * (.86 + .14 * twill)[..., None], rgb(.13, .075, .055) * (.7 + .5 * thread)[..., None], np.maximum(word, rim)[..., None]); c = c * (1 - .38 * step(-.1, .5, fbm(p * .8 + 9, 5)))[..., None]; c = mix_(c, rgb(.36, .30, .22) + 0 * c, (worn * .45)[..., None]); return np.concatenate([c, cover[..., None]], -1).astype(np.float32), (np.maximum(word, rim) * (.0007 + .0003 * thread) + twill * .0001).astype(np.float32)
 
 
 def plate(text, size=(256, 56)):
