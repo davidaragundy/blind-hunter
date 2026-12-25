@@ -44,7 +44,7 @@ async function story(s: Stage) {
   /* her raincoat is yellow, the light in here is not */ dye(s.level.items.get('CoatCONNIE') ?? s.level.named.get('CoatCONNIE'), 2.7, 2.05, .6); const H = await home(s), { play, line, think } = H; const wake = () => { void s.show(); s.game.input.enabled = true; you.held = false; };
   if (up || ['torn', 'key', 'hair'].includes(s.from)) { s.thing('shelf').set(1); s.thing('shelf').off = true; }
   if (s.way === 'barn') { you.health = Math.max(you.health, 100); H.hum(); H.tractor(false); s.thing('shelf').set(1); s.thing('shelf').off = true; const gun = STEPS2.includes(s.from) ? undefined : await deputy(s, H, wake); if (gun === undefined) { you.pos.set(6.7, 0, 8.7); you.yaw = 90; wake(); } if (s.from !== 'down') await siege(s, H, gun); return under(s, H); }
-  if (s.way === 'cellar') { you.health = Math.max(you.health, 100); s.thing('shelf').set(1); await out(s, H, wake); return s.leave('sundays', 'home', { to: [{}], seconds: 1.6 }); }
+  if (s.way === 'cellar') { you.health = Math.max(you.health, 100); s.thing('shelf').set(1); const porch = s.game.assets.prop('porch_front'); await out(s, H, wake); return outside(s, await porch); }
   if (up) return again(s, H, wake);
   // The first time. In by the back door with nothing in his hands, or over the glass.
   if (step <= 0) { if (H.way === 'window') { /* between the sill and the chair that stands under it, not in the chair */ you.pos.set(13.05, 0, 7.55); you.yaw = 182; you.pitch = -14; you.rise = .3; s.game.hands.gash = 1; await s.show(); play('curtain', V(13.2, 1.5, 7.6), .6); void s.wait(.45).then(() => play('bodyFall', V(12.8, 0, 7.6), .6)); await s.come({ x: 12.95, z: 7.45, rise: 0, yaw: 190, pitch: -2 }, .9, 'boards', 9); } else { you.pos.set(6.6, 0, .85); you.yaw = 90; await s.show(); void s.wait(.5).then(() => play('doorShut', V(6.4, 1, 0), .5)); await s.come({ z: 1.25, yaw: 150 }, 1.7); } wake(); lamp(s); s.goal('Find her', H.way === 'window' ? 'There’s a candle by the back door.' : 'Somebody hung up a yellow coat.'); await coat(s, H); } else if (step === 1) { you.pos.set(6.6, 0, 1.6); you.yaw = 4; wake(); lamp(s); }
@@ -64,6 +64,13 @@ async function key(s: Stage, H: Home, met: boolean) {
 async function down(s: Stage, H: Home) {
   const you = s.you, cellar = s.thing('Cellar'), { play } = H; H.knocks.k = .8; H.knocks.gap = 28; cellar.locked = true; cellar.off = false; s.goal('Get her out', 'That steel door. Behind the shelf.'); if (!you.bag.has('padkey')) you.bag.add('padkey', 1);
   await s.when('Cellar', 'open'); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; s.game.input.enabled = true; s.leave('cellar', 'key', { to: [{ x: 7.7, z: 4.66, yaw: 90, pitch: -20 }], seconds: 2.8, feet: 'stairs', gap: .54, loud: .7 });
+}
+/** Whichever door he brought her to, he opens it, and leads her out by the hand. */
+async function outside(s: Stage, porch: T.Mesh[]) {
+  const you = s.you, front = you.pos.z > 5, door = s.thing(front ? 'Front' : 'Back'), z = front ? 10.16 : 0, way = front ? 1 : -1; you.held = true; s.goal(''); for (const m of porch) s.level.root.add(new T.Mesh(m.geometry, m.material)); door.off = true; door.locked = false;
+  void s.wait(.45).then(() => { s.sound.play('doorCreak', V(6.6, 1.2, z), 1); return door.swing(1, 1.2, s.each); }); await s.glide({ x: 6.72, z: z - way * 1.1, yaw: front ? 90 : 270, pitch: 0 }, 1.3); await s.wait(.35);
+  /* backwards over the doorstep, his eyes on her and on the hall behind her */ await s.glide({ yaw: front ? 270 : 90, pitch: -5 }, .9);
+  s.leave('sundays', 'home', { to: [{ z: z - way * .5 }, { z: z, pitch: -4 }, { z: z + way * .4, pitch: -3 }], seconds: 3.4, feet: 'boards', gap: .6, loud: .6 });
 }
 /** The deputy lies on the other side of the front door, and his radio still talks. The chain gives a hand's width, and that is enough. */
 function radio(s: Stage, H: Home) {
