@@ -11,6 +11,7 @@
 html, body { height: 100%; overflow: hidden; background: #000; color: var(--ink); overscroll-behavior: none; touch-action: none; }
 body { position: fixed; inset: 0; } button, a, label { touch-action: manipulation; } .screen { overscroll-behavior: contain; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+/* The walk from one place to the next, see src/engine/way.ts. */ .way { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; will-change: opacity, transform; }
 #ui { position: fixed; inset: 0; pointer-events: none; }
 #ui [hidden] { display: none !important; }
 

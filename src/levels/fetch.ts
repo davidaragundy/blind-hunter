@@ -10,7 +10,7 @@ export async function fetch1(s: Stage, wake: () => void) {
   const pa = folk.on('pa', COT.x, COT.z, 0); pa.stand(); pa.planted = true; pa.act('Sit_Fire', true, .01); pa.look.only('cry', .35); const say = (id: string, text: string) => line(id, text, pa.mouth, { follow: true, volume: 1.1 });
 
   // Down, once more.
-  you.pos.set(7.78, 0, 6.1); you.rise = rise(7.78, 6.1); you.yaw = 90; you.pitch = -22; you.held = true; s.carry(['stairs', 'stairs', 'stairs', 'stairs', 'stairs'], .3, .62); wake(); you.held = true; await s.glide({ z: 8.9, rise: 0, pitch: -6 }, 3.3, .3); await s.glide({ yaw: 190 }, .7); you.held = false; s.goal('Bring him out', 'He’ll be by the stove.');
+  you.pos.set(7.78, 0, 6.1); you.rise = rise(7.78, 6.1); you.yaw = 90; you.pitch = -22; you.held = true; you.held = true; await s.show(); s.game.input.enabled = true; await s.come({ z: 8.9, rise: 0, pitch: -6 }, 3.2, 'stairs', .44); await s.glide({ yaw: 190 }, .7); you.held = false; s.goal('Bring him out', 'He’ll be by the stove.');
 
   // He isn't hiding, and he isn't waiting for him.
   await s.until(() => flat(you.pos, COT) < 1.7 && s.looks(pa.mouth, 3, 50)); await s.wait(.5); await say('A107', 'Is it morning?'); await s.wait(1.1); await think('D151', '... Yeah. It’s morning, Mr. Toler. You can open the door now.'); s.found();
@@ -18,5 +18,5 @@ export async function fetch1(s: Stage, wake: () => void) {
   const trail = new Trail(you, pa, s.level, rise); void s.each((dt) => trail.tick(dt)); you.held = false; await s.wait(.6); await say('A108', 'She’ll be cold. ... Where’s her coat?'); s.goal('Bring him out', 'Slowly.'); pa.look.only('');
 
   // Up, a step at a time.
-  await s.use(V(7.78, .9, 8.6), 'Go up the stairs', 1.6); you.held = true; s.goal(''); await s.glide({ x: 7.78, z: 8.75, yaw: 270, pitch: 12 }, 1.1); void s.glide({ z: 5.9, rise: rise(7.78, 5.9), pitch: 6 }, 6.6, .3); s.carry(['stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'boards', 'boards'], .4, .72); await s.wait(4.3); s.mark('morning'); s.leave('sundays', 'back');
+  await s.use(V(7.78, .9, 8.6), 'Go up the stairs', 1.6); you.held = true; s.goal(''); await s.glide({ x: 7.78, z: 8.75, yaw: 270, pitch: 12 }, 1.1); s.mark('morning'); s.leave('sundays', 'back', { to: [{ z: 6.5, rise: rise(7.78, 6.5), pitch: 5 }], seconds: 4.6, feet: 'stairs', gap: .62 });
 }

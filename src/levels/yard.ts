@@ -1,18 +1,17 @@
 /** Outside the Toler house, the last of the light. He can knock, look in, look round, and get in by himself: the back door with a steel from a wiper or with his lug wrench, or the dining room window. What makes a noise brings Randy out. */
-import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { DEG, clamp, flat, turnTo, yawOf } from '../engine/maths'; import { tell, type Play } from './house'; import { wrench } from './handy'; import { night } from './barn';
+import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { On } from '../game/game'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { DEG, clamp, flat, turnTo, yawOf } from '../engine/maths'; import { tell, type Play } from './house'; import { wrench } from './handy'; import { night } from './barn';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), FRONT = V(6.6, 1.35, 10.42), WINDOW = V(13.45, 1.55, 7.6), BACK = V(6.6, 1, -.2), BOOTS = V(7.5, .15, -.5), /** The family plot, and what Randy digs in it. */ HOLE = V(-5, -.35, 15.75), TRACTOR = V(-.35, 1.1, 18);
 
 async function story(s: Stage) {
   if (s.way === 'cellar') return night(s);
   const you = s.you, view = s.game.view, sound = s.sound, { play, line, think } = tell(s); let inside = false, /** Randy is out here, or on his way. */ out = false;
-  const dark = (seconds: number) => { let k = 0; void s.each((dt) => { k = Math.min(1, k + dt / seconds); view.feel.fade = Math.max(view.feel.fade, k); }); };
-  let black = 1; s.game.input.enabled = false; you.held = true; void s.each((dt) => { if (black < 1) black = Math.max(0, black - dt / 3); view.feel.fade = Math.max(view.feel.fade, black); return black <= 0; }); s.game.flames!.set(1, true);
+  s.cover(); s.game.input.enabled = false; you.held = true; you.pos.z = 21.2; you.yaw = 266; s.game.flames!.set(1, true);
   const back = s.thing('Back'), pane = s.thing('dinpane'), stone = s.thing('whitestone'), wiper = s.thing('wiper'), has = (id: string) => you.bag.has(id), split = s.level.named.get('BackSplit'), tool = wrench(s); back.locked = true; back.d.lock = {}; if (split) split.visible = false;
   let man: Enemy | null = null; /* one Randy for the whole yard, lamp and all, kept out of sight in between: a new light in the picture would make it stop */ const away = (e: Enemy) => { e.stand(); e.K = { ...e.K, friend: true }; e.place(6.6, -60); e.root.visible = false; e.lamp!.o.visible = true; e.lamp!.power = 1e-4; e.lamp!.o.traverse((o) => { if ((o as T.Mesh).isMesh) o.visible = false; }); };
-  /* the last of the drive is still under his boots, see road.ts */ await Promise.all([s.wait(1.6), s.game.meet('randy')]);
+  await s.game.meet('randy');
   for (const [n, p, v] of [['wind', V(-6.4, 5.5, 17.2), .5], ['wind', V(16.2, 6, 15.8), .5], ['chime', V(8, 2.1, 12.2), .55]] as const) if (sound.length(n)) s.loop(n, p, v);
   man = s.spawn(-3.4, 5.6, 250, 'randy'); if (man) { man.tool?.removeFromParent(); man.tool = null; /* nobody kills him out here: the wrench only holds him off */ man.health = 1e5; await s.game.lantern(man); away(man); }
-  play('gate', V(6.6, 1.2, 21.5), .8); await s.wait(1.3); black = .99; await s.wait(1); play('gateShut', V(6.6, 1.2, 21.5), 1); void home(); await s.wait(1.5); s.game.input.enabled = true; you.held = false; s.goal('Get into the house', 'That back door has seen better days.'); void lantern(s, play);
+  await s.show(); play('gate', V(6.6, 1.2, 21.4), .7); void s.wait(1.5).then(() => { play('gateShut', V(6.6, 1.2, 21.6), 1); }); void home(); await s.come({ z: 20.1, yaw: 270 }, 2.2); s.game.input.enabled = true; you.held = false; s.goal('Get into the house', 'That back door has seen better days.'); void lantern(s, play);
 
   /** Randy, with a lamp, going about his evening. He takes no notice of a noise unless he is sent to look. */
   function randy(x: number, z: number, yaw: number) { const e = man; if (!e) return null; e.place(x, z); e.yaw = yaw; e.root.visible = true; e.lamp!.power = 1; e.lamp!.o.traverse((o) => { o.visible = true; }); e.stand(); return e; }
@@ -35,7 +34,7 @@ async function story(s: Stage) {
     /** He has lost him: nobody in sight, and he has stopped looking. */ const calm = async () => { if (!caught) return; await s.until(() => e.state === 'idle' && !spots()); await s.wait(2.5); if (e.state !== 'idle') { await calm(); return; } caught = false; e.K = { ...e.K, friend: true }; };
     const go = async (x: number, z: number) => { do { await calm(); await s.walk(e, x, z, .95); } while (caught); }; /* one step out, a look both ways */ await go(6.6, -1.3); e.stand({ x: 2, z: -3 }); await s.wait(1.6); await calm(); for (const [x, z] of way) await go(x, z); e.stand(look); await s.wait(4.2); await calm(); for (const [x, z] of [...way].reverse()) await go(x, z); await calm(); done = true; await indoors(e); await s.wait(1.4); out = false; s.goal('Get into the house', 'He’s gone back in.');
   }
-  /** What he got in with is no use any more. */ const enter = async (way: string) => { for (const id of ['lockpick', 'stone']) you.bag.take(id); s.leave('ground', way); };
+  /** What he got in with is no use any more. */ const enter = async (way: string, on: On) => { for (const id of ['lockpick', 'stone']) you.bag.take(id); s.leave('ground', way, on); };
 
   // The front door. No steps, no sound, and then it opens, as far as its chain.
   void (async () => {
@@ -60,7 +59,7 @@ async function story(s: Stage) {
   void s.when('wiper', 'press').then(() => { wiper.off = true; you.bag.add('lockpick', 1); });
 
   // The back door. Tried once, it is only locked; what he does about it depends on what he has.
-  back.on.push((w) => { if (w === 'locked' && !inside) s.say('Locked.', 1.6); }); const jamb = V(7.06, 1, -.12), hole = new T.Box3().setFromObject(s.level.named.get('BackPlate')!), through = async () => { inside = true; s.goal(''); s.game.input.enabled = false; await s.wait(.2); back.locked = false; play('doorOpen', BACK, .8); await Promise.all([back.swing(.95, 1.8, s.each), s.wait(.5).then(() => s.glide({ x: 6.55, z: -.45, yaw: 90, pitch: 0, rise: 0 }, 1.4))]); dark(1.5); await s.glide({ z: .8 }, 1.7); s.game.input.enabled = true; void enter('door'); s.carry(['boards', 'boards'], .7, .4, .2); };
+  back.on.push((w) => { if (w === 'locked' && !inside) s.say('Locked.', 1.6); }); const jamb = V(7.06, 1, -.12), hole = new T.Box3().setFromObject(s.level.named.get('BackPlate')!), through = async () => { inside = true; s.goal(''); s.game.input.enabled = false; await s.wait(.2); back.locked = false; play('doorOpen', BACK, .8); await Promise.all([back.swing(.95, 1.8, s.each), s.wait(.5).then(() => s.glide({ x: 6.55, z: -.45, yaw: 90, pitch: 0, rise: 0 }, 1.4))]); s.game.input.enabled = true; void enter('door', { to: [{ x: 6.6, z: .95, yaw: 90 }], seconds: 2.4, feet: 'boards', gap: .62, loud: .4 }); };
   let broke = false; void s.each(() => { back.off = has('lockpick') || tool.has() || broke; return inside; });
   void (async () => { // quiet, and it takes patience
     const at = new T.Object3D(); at.position.set((hole.min.x + hole.max.x) / 2, hole.min.y + .035, hole.min.z); at.lookAt(at.position.x, at.position.y, at.position.z - 1); s.level.root.add(at); at.updateMatrixWorld(true); await s.until(() => has('lockpick')); let said = false;
@@ -81,7 +80,7 @@ async function story(s: Stage) {
     s.level.noise(WINDOW, 30); await s.wait(.5); await visit([[14.6, -1.5], [15, 7.4]], WINDOW); if (inside) return; await s.use(V(13.5, 1.1, 7.6), 'Climb in', 1.7); if (inside) return; inside = true; s.goal(''); s.game.input.enabled = false; const hands = s.game.hands, sill = new T.Object3D(); sill.position.set(13.46, 1.07, 7.6); sill.rotation.y = 90 * DEG; s.level.root.add(sill); sill.updateMatrixWorld(true); await s.until(() => !hands.busy);
     // his coat first, over the glass that still stands in the frame; then both hands on it, and up
     await s.glide({ x: 14.12, z: 7.6, yaw: 180, pitch: -30, rise: 0 }, .6); await hands.cover?.(sill); let slip = false, over = false; void hands.brace?.(sill, () => over, () => slip); await s.wait(.35); await s.glide({ x: 13.92, rise: .34, pitch: -34 }, .8);
-    slip = true; play('glass', V(13.4, 1, 7.6), .35); you.held = false; you.struck(15, V(13.4, 1, 7.6), 'glass'); you.held = true; await s.glide({ x: 13.96, rise: .22, pitch: -16 }, .3); await s.wait(1.05); over = true; await s.wait(.15); void s.glide({ x: 13.6, rise: .62, pitch: -40 }, .7); await s.wait(.7); dark(1.1); await s.glide({ x: 13.2, rise: .3, pitch: -10 }, 1.1); play('bodyFall', V(12.8, 0, 7.6), .6); await s.wait(.7); s.game.input.enabled = true; void enter('window');
+    slip = true; play('glass', V(13.4, 1, 7.6), .35); you.held = false; you.struck(15, V(13.4, 1, 7.6), 'glass'); you.held = true; await s.glide({ x: 13.96, rise: .22, pitch: -16 }, .3); await s.wait(1.05); over = true; await s.wait(.15); void s.glide({ x: 13.6, rise: .62, pitch: -40 }, .7); await s.wait(.7); s.game.input.enabled = true; void s.wait(.05).then(() => play('jacket', you.eye, .8)); void enter('window', { to: [{ x: 13.15, rise: .3, pitch: -14 }], seconds: 1.8 });
   });
 }
 /** Somebody carries a lantern from window to window upstairs, and then doesn't want to be seen. */
