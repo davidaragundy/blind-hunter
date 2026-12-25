@@ -30,7 +30,7 @@
 "bathtub":{"file":"bathtub","min":[-0.81,0,-0.3886],"max":[0.81,0.621,0.3886]},
 "bed_double":{"file":"bed_double","min":[-0.93,0,-1.06],"max":[0.93,1.28,1.06]},
 "bed_girl":{"file":"bed_girl","min":[-0.6199,0.0019,-1.01],"max":[0.6199,0.8805,1.01]},
-"bed_iron":{"file":"bed_iron","min":[-0.5867,0,-1.094],"max":[0.5867,0.92,1.094]},
+"bed_iron":{"file":"bed_iron","min":[-0.5328,0,-1.0081],"max":[0.5328,0.9906,1.0081]},
 "bed_stained":{"file":"bed_stained","min":[-0.4,0,-0.86],"max":[0.4,0.86,0.86]},
 "bedding_spare":{"file":"bedding_spare","min":[-0.429,0,-0.3005],"max":[0.4288,0.2524,0.3002]},
 "beer_bottle":{"file":"beer_bottle","min":[-0.0304,0,-0.0306],"max":[0.0304,0.23,0.0306]},

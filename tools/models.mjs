@@ -14,7 +14,7 @@ export const MODELS = {
   basin_wall: { id: '6f5a66deecf348c1a6ebed0ce38b810d', tall: .47, to: 3500, size: 512, tint: [.80, .78, .70] },
   medicine_cabinet: { id: '9a092f5d0f3a4373a21fe30bafbe5488', drop: /Door|Lock/, tall: .50, to: 250, tint: [.86, .84, .78] },
   medicine_door: { id: '9a092f5d0f3a4373a21fe30bafbe5488', keep: /Door/, tall: .50, to: 700, tint: [.86, .84, .78] },
-  bed_iron: { id: 'a43e81a6edad473b82ed33f9c2dfd284', tall: .92, to: 2400, tint: [.60, .57, .50] },
+  bed_iron: { id: '3b2ccb0cc5fc4dda8c929300ccd3d49c', turn: 180, scale: [.0080, .0076, .0096], to: 7000, size: 512, tint: [.86, .82, .76] },
   bed_girl: { id: 'b49dc1778b0b430cabdbad327d6e2e0d', long: 2.02, to: 9000, err: .02, flags: ['Permissive'], size: 512, tint: [.74, .66, .62] },
   wardrobe_old: { id: '6d24242b16864a3faec6d1662925cd52', tall: 1.98, to: 5000 },
   wardrobe_big: { id: '8d2a40bb2f3940d3a8d050391327a2de', turn: 180, tall: 2.08, to: 1100, tint: [.8, .74, .68] },
