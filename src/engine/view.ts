@@ -58,8 +58,9 @@ export class View {
     this.glow = []; let gw = W >> 1, gh = H >> 1; for (let i = 0; i < q.glow; i++) { this.glow.push(make(Math.max(2, gw), Math.max(2, gh))); gw >>= 1; gh >>= 1; } u(this.last).aspect.value = w / h;
   }
   private draw(p: FullScreenQuad, to: T.WebGLRenderTarget | null) { this.gl.setRenderTarget(to); p.render(this.gl); }
-  render(show = true) {
-    const g = this.gl, q = this.q, a = this.a, U = u(this.last); g.info.reset(); this.frame++; this.stale = false; this.spares.fit(); if (this.frame % 12 === 0) { this.spares.ready(g, this.world, this.cam); this.spares.ready(g, this.hands, this.near); } g.setRenderTarget(a); g.clear(); g.render(this.world, this.cam);
+  render(show = true) /** The first picture of a place only makes everything ready, and nobody sees it: a corner of it is enough. */ corner false;
+  {
+    this.a.scissorTest = this.corner; this.a.scissor.set(0, 0, 8, 8); const g = this.gl, q = this.q, a = this.a, U = u(this.last); g.info.reset(); this.frame++; this.stale = false; this.spares.fit(); if (this.frame % 12 === 0) { this.spares.ready(g, this.world, this.cam); this.spares.ready(g, this.hands, this.near); } g.setRenderTarget(a); g.clear(); g.render(this.world, this.cam);
     if (q.ao) {
       const s = u(this.shade), px = [1 / this.ao.width, 1 / this.ao.height] as const; s.d.value = a.depthTexture; s.ip.value.copy(this.cam.projectionMatrixInverse); s.p.value.copy(this.cam.projectionMatrix); s.px.value.set(1 / a.width, 1 / a.height); this.draw(this.shade, this.ao);
       const k = u(this.soft); k.t.value = this.ao.texture; k.d.value = a.depthTexture; k.px.value.set(...px); this.draw(this.soft, this.ao2); g.setRenderTarget(this.b); g.clear(); g.render(this.hands, this.near); U.o.value = this.ao2.texture; U.b.value = this.b.texture;
