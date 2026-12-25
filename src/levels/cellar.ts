@@ -20,7 +20,7 @@ async function story(s: Stage) {
   if (s.way === 'siege') return air(s, H, wake);
   if (step <= 0) { await s.wait(.8); wake(); await meet(s, H); } else if (step === 1) { you.pos.set(5.75, 0, 6.6); you.yaw = 270; H.hands.k = 1; wake(); s.goal('Get her out', 'One more pull. It screams.'); }
   if (step <= 1) { await bolt(s, H, step === 1 ? 5 : 0); await dark(s, H); } else { you.pos.set(4.4, 0, 7.1); you.yaw = 0; H.lock(true); H.engine(false); wake(); }
-  if (step <= 2) await mad(s, H); else { you.pos.set(5.8, 0, 6.5); you.yaw = 60; }
+  if (step <= 2) await mad(s, H); else { you.pos.set(5.6, 0, 7.6); you.yaw = 30; /* the stairs before him, not the post */ }
   await out(s, H);
 }
 /** Her hands hold on to the edge of the hatch, and his when he is near enough. */
