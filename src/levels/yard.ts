@@ -8,6 +8,7 @@ async function story(s: Stage) {
   const dark = (seconds: number) => { let k = 0; void s.each((dt) => { k = Math.min(1, k + dt / seconds); view.feel.fade = Math.max(view.feel.fade, k); }); };
   let black = 1; s.game.input.enabled = false; you.held = true; void s.each((dt) => { if (black < 1) black = Math.max(0, black - dt / 3); view.feel.fade = Math.max(view.feel.fade, black); return black <= 0; }); s.game.flames!.set(1, true);
   const back = s.thing('Back'), pane = s.thing('dinpane'), stone = s.thing('whitestone'), wiper = s.thing('wiper'), has = (id: string) => you.bag.has(id), split = s.level.named.get('BackSplit'), tool = wrench(s); back.locked = true; back.d.lock = {}; if (split) split.visible = false;
+  /* the other graves are still grass */ for (const [name, m] of s.level.named) if (/^Hole[2-4]/.test(name)) m.visible = false; /* and nobody has come from the sheriff yet */ { const car = s.level.items.get('Cruiser'); if (car) car.visible = false; }
   let man: Enemy | null = null; /* one Randy for the whole yard, lamp and all, kept out of sight in between: a new light in the picture would make it stop */ const away = (e: Enemy) => { e.stand(); e.K = { ...e.K, friend: true }; e.place(6.6, -60); e.root.visible = false; e.lamp!.o.visible = true; e.lamp!.power = 1e-4; e.lamp!.o.traverse((o) => { if ((o as T.Mesh).isMesh) o.visible = false; }); };
   /* the last of the drive is still under his boots, see road.ts */ await Promise.all([s.wait(1.6), s.game.meet('randy')]);
   for (const [n, p, v] of [['wind', V(-6.4, 5.5, 17.2), .5], ['wind', V(16.2, 6, 15.8), .5], ['chime', V(8, 2.1, 12.2), .55]] as const) if (sound.length(n)) s.loop(n, p, v);
@@ -23,7 +24,7 @@ async function story(s: Stage) {
 
   /** He walks in on somebody in his own yard. */ let hunting = false; const met = (e: Enemy) => { hunting = true; void line('R13', 'Who the hell are you?', e.mouth, { follow: true }); e.K = { ...e.K, friend: false }; e.wake(you.pos); s.goal('Get away from him', 'It’s dark behind the barn.'); let calm = 0; void s.each((dt) => { const sees = flat(e.pos, you.pos) < 8 && e.sees(you.eye); calm = sees || e.state !== 'idle' ? 0 : calm + dt; if (sees && e.state === 'idle') e.wake(you.pos); return calm > 3; }).then(async () => { e.K = { ...e.K, friend: true }; await indoors(e); hunting = false; s.goal('Get into the house', 'He’s gone back in.'); }); };
   // What he was digging. Eric has to look.
-  void s.until(() => flat(you.pos, HOLE) < 2.6 && HOLE.clone().sub(you.eye).angleTo(you.ahead) < 30 * DEG && s.time >= s.talk).then(async () => { if (inside) return; s.mark('grave'); s.found(); await think('D148', 'No. No, no, please. Please... It’s empty. Oh, God. It’s empty.'); });
+  void s.until(() => flat(you.pos, HOLE) < 2.6 && HOLE.clone().sub(you.eye).angleTo(you.ahead) < 30 * DEG && s.time >= s.talk && !out /* not while he runs for his life */).then(async () => { if (inside) return; s.mark('grave'); s.found(); await think('D148', 'No. No, no, please. Please... It’s empty. Oh, God. It’s empty.'); });
 
   /** Something broke, and he comes to see. at: where he looks, by way of these points. */
   async function visit(way: [number, number][], look: T.Vector3) {
@@ -47,8 +48,7 @@ async function story(s: Stage) {
     /* he steps in behind the door to shut it. Where he stood the whole hall lies open, and at the far end of it, by the back door, there is a candle and something yellow */ if (e) { const t0 = s.time, x0 = e.pos.x, z0 = e.pos.z; e.act('Walk_A', true, .25); void s.each(() => { const q = clamp((s.time - t0 - .2) / 1.5); e.place(x0 - .72 * q, z0 - .22 * q); if (q >= 1) e.act('Idle_A', true, .3); return q >= 1; }); await s.glide({ x: 7.2, z: FRONT.z + .68, yaw: 259.6, pitch: -3 }, 1.2); you.peer = 1; } await s.wait(2.6); await think('D8b', '... Okay. Okay. Thank you. Sorry to bother you.'); you.peer = 0; await ajar(0, .7); play('doorShut', V(6.8, 1.1, 10.3), .6); await s.wait(.5); await barred(true); if (e) { if (e.lamp) e.lamp.put = null; away(e); } you.held = false; s.game.input.enabled = true; out = false; s.found(); await s.wait(1); if (!inside) await think('D88', leaf ? 'That’s her coat. He’s standing in front of her coat.' : 'She’s in there. She’s in there.');
   })();
 
-  // The family plot: one grave is open when he comes, the other three are still grass. Later each Sod goes and its Hole, water and heap appear.
-  for (const [name, m] of s.level.named) if (/^Hole[2-4]/.test(name)) m.visible = false; /* and nobody has come from the sheriff yet */ { const car = s.level.items.get('Cruiser'); if (car) car.visible = false; }
+
 
   // The kitchen window: supper for four, and a man who walks past, close, on the inside.
   const glass = s.level.named.get('KitchenPane'); if (glass) void (async () => {
