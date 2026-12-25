@@ -99,7 +99,7 @@ def bristles(co, tri, nor, at, along, long, wide, seed=1):
 
 def cards(file, head, eye, shell, shell_no, keep=1., long=1., cut=None, rough=.0, rows=9, seed=1):
     """A finished head of hair made of strand cards (Marc Sawyer's), laid on this skull: fewer rows in each card, pushed clear of skin and clothes, made longer or cut off.
-    head: points of the skin of the head. Returns points, normals, uvs, triangles; the four quarters of its sheet are four shades."""
+    head: points of the skin of the head. Returns points, normals, uvs, triangles; three quarters of its sheet are three shades of a lock, the last the loose single hairs that lie over everything."""
     from sculpt import Sculpture
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
@@ -118,20 +118,26 @@ def cards(file, head, eye, shell, shell_no, keep=1., long=1., cut=None, rough=.0
                     t = np.linspace(0, 1, rows); hit = np.argmax(y < end); at = 0 if hit == 0 else t[hit - 1] + (t[hit] - t[hit - 1]) * (y[hit - 1] - end) / max(y[hit - 1] - y[hit], 1e-6)
                     if at < .15: continue
                     p = np.stack([np.stack([np.interp(t * at, t, p[:, a, b]) for b in range(3)], 1) for a in range(3)], 1)
-            shade = r.integers(0, 4); P.append(p); U.append(np.stack(np.broadcast_arrays((shade + .02 + .96 * np.array([0, .5, 1])[None]) / 4, np.linspace(0, 1, rows)[:, None]), -1)); a = (np.arange(rows - 1)[:, None] * 3 + np.arange(2)).ravel() + o; F.append(np.concatenate([np.stack([a, a + 3, a + 4], 1), np.stack([a, a + 4, a + 1], 1)])); o += rows * 3
+            q = p[rows // 3, 1] - mid; shade = int(np.clip(1.5 + 1.2 * noise(np.array([[np.arctan2(q[0], q[2]) * 5.5, 2.2 * q[1] / .1, 7.]]))[0] + .4 * r.normal(), 0, 2.99)) if m < 4 else 3; P.append(p); # a lock is one colour, not every card its own
+            U.append(np.stack(np.broadcast_arrays((shade + .02 + .96 * np.array([0, .5, 1])[None]) / 4, np.linspace(0, 1, rows)[:, None]), -1)); a = (np.arange(rows - 1)[:, None] * 3 + np.arange(2)).ravel() + o; F.append(np.concatenate([np.stack([a, a + 3, a + 4], 1), np.stack([a, a + 4, a + 1], 1)])); o += rows * 3
     P = np.stack(P); wide = (P[:, :, 2:] - P[:, :, :1]); face_ = np.cross(wide, np.gradient(P, axis=1)[:, :, 1:2]); turned = (face_ * (P[:, :, 1:2] - (mid - [0, .085, 0]))).sum((1, 2, 3)) < 0; F = [f if t else f[:, ::-1] for f, t in zip(F, turned)] # seen from outside each card shows its front
-    lift = r.uniform(.0015, .006, len(P))[:, None, None]
+    # who lies on top stays on top: how high a card lay among its neighbours in the finished head of hair is how high it lies here, and every root is tucked in under the rest
+    C = P[:, rows // 2, 1]; deep = np.linalg.norm(P - (mid - [0, .085, 0]), axis=-1).mean((1, 2)); near_ = cKDTree(C).query(C, 14)[1]; rank = (deep[near_] < deep[:, None]).mean(1); lift = (.0014 + .0052 * rank + r.uniform(0, .0006, len(P)))[:, None, None] * np.interp(np.linspace(0, 1, rows), [0, .22], [.15, 1])[None, :, None]; down = -.02 * np.interp(np.linspace(0, 1, rows), [0, .3], [1, 0])[None, :, None] # and pressed onto the scalp at its start
     for _ in range(4):
-        d, i = tree.query(P.reshape(-1, 3), 6); w = 1 / (d + .002) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; no = unit((shell_no[i] * w).sum(1)); high = (((P.reshape(-1, 3)[:, None] - shell[i]) * shell_no[i]).sum(-1, keepdims=True) * w).sum((1, 2)).reshape(P.shape[:3]); go = np.clip(lift[:, :, 0:1] - high, 0, .02) * (d[:, 0].reshape(P.shape[:3]) < .04); go[:, 1:-1] = np.maximum(go[:, 1:-1], .5 * (go[:, 2:] + go[:, :-2])); P = P + no.reshape(P.shape) * go[..., None]
-    core = mid - [0, .085, 0]; P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25; out = P - core; out[..., 1] = np.maximum(out[..., 1], 0); D = unit(np.gradient(P, axis=1)); no = unit(out); no = unit(no - (no * D).sum(-1, keepdims=True) * D); X = unit(P[:, :, 2:] - P[:, :, :1]); no = unit(no + X * np.array([-.35, 0, .35])[None, None, :, None]); return P.reshape(-1, 3), no.reshape(-1, 3), np.concatenate([u.reshape(-1, 2) for u in U]), np.concatenate(F)
+        d, i = tree.query(P.reshape(-1, 3), 6); w = 1 / (d + .002) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; no = unit((shell_no[i] * w).sum(1)); high = (((P.reshape(-1, 3)[:, None] - shell[i]) * shell_no[i]).sum(-1, keepdims=True) * w).sum((1, 2)).reshape(P.shape[:3]); go = np.clip(lift - high, down, .02) * (d[:, 0].reshape(P.shape[:3]) < .04); go[:, 1:-1] = np.maximum(go[:, 1:-1], .5 * (go[:, 2:] + go[:, :-2])); P = P + no.reshape(P.shape) * go[..., None]
+    core = mid - [0, .085, 0]; P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25; out = P - core; out[..., 1] = np.maximum(out[..., 1], 0); D = unit(np.gradient(P, axis=1)); no = unit(out); no = unit(no - (no * D).sum(-1, keepdims=True) * D); X = unit(P[:, :, 2:] - P[:, :, :1]); no = unit(no + X * np.array([-.16, 0, .16])[None, None, :, None]); return P.reshape(-1, 3), no.reshape(-1, 3), np.concatenate([u.reshape(-1, 2) for u in U]), np.concatenate(F)
 
 
 def strand_sheet(file, dark, pale, size=1024):
-    """The sheet for cards(): its strands four times, in four shades of one head of hair, darker at the root. Colour with cover, and how high each strand stands."""
+    """The sheet for cards(): its locks in three shades of one head of hair, darker at the root, and the thin tapering strands of its top layer. Colour with cover, and how high each strand stands."""
     from PIL import Image
     import io, json, struct
-    b = open(file, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; v = J['bufferViews'][J['images'][0]['bufferView']]; o = v.get('byteOffset', 0); im = Image.open(io.BytesIO(B[o:o + v['byteLength']])).convert('RGBA'); w, h = im.size; im = np.asarray(im.crop((int(.75 * w), int(.035 * h), int(.95 * w), int(.955 * h))).transpose(Image.FLIP_TOP_BOTTOM).resize((size // 4, size), Image.LANCZOS), np.float32) / 255
-    a = im[..., 3]; g = im[..., :3].mean(-1); on = a > .4; lo, hi = np.percentile(g[on], [4, 97]); g = np.clip((g - lo) / (hi - lo), 0, 1); g = np.where(a > .1, g, .5); y = np.linspace(0, 1, size)[:, None, None]; out = []
-    start = np.random.default_rng(3).uniform(0, 1, size // 4 // 3 + 1) ** 1.6; start = np.repeat(start, 3)[:size // 4] * .085; a = a * np.clip((np.linspace(0, 1, size)[:, None] - start) * 60, 0, 1) # every strand starts where it likes: no card shows a straight edge at the root
-    for k in range(4): c = np.array(dark) + (np.array(pale) - np.array(dark)) * np.clip(g[..., None] * .75 + (.02, .16, .30, .10)[k], 0, 1); c = c * (.55 + .45 * np.clip(y * 4, 0, 1)) * (1 + .22 * np.clip(y - .5, 0, 1)); out.append(np.concatenate([c, a[..., None]], -1))
-    return np.concatenate(out, 1).astype(np.float32), np.concatenate([g] * 4, 1).astype(np.float32)
+    b = open(file, 'rb').read(); n = struct.unpack('<I', b[12:16])[0]; J = json.loads(b[20:20 + n]); B = b[28 + n:]; w = size // 4; y = np.linspace(0, 1, size)[:, None]; out, high = [], []; r = np.random.default_rng(3)
+    def strip(k, left, right):
+        v = J['bufferViews'][J['images'][k]['bufferView']]; o = v.get('byteOffset', 0); im = Image.open(io.BytesIO(B[o:o + v['byteLength']])).convert('RGBA'); W, H = im.size; im = np.asarray(im.crop((int(left * W), int(.035 * H), int(right * W), int(.955 * H))).transpose(Image.FLIP_TOP_BOTTOM).resize((w, size), Image.LANCZOS), np.float32) / 255
+        a = im[..., 3]; g = im[..., :3].mean(-1); on = a > .4; lo, hi = np.percentile(g[on], [4, 97]); g = np.where(a > .1, np.clip((g - lo) / (hi - lo), 0, 1), .5)
+        start = np.repeat(r.uniform(0, 1, w // 3 + 1) ** 1.6, 3)[:w] * .085; side = np.minimum(np.arange(w) + .5, w - .5 - np.arange(w)) / w; frayed = np.clip((side - .10 * np.repeat(r.uniform(0, 1, w // 4 + 1), 4)[:w]) * 40, 0, 1) if k == 0 else 1 # every strand starts where it likes, and the sides are frayed: no card shows a straight edge
+        return a * np.clip((y - start) * 60, 0, 1) * frayed, g
+    lock, loose = strip(0, .75, .95), strip(3, .545, .705)
+    for (a, g), k in ((lock, .04), (lock, .13), (lock, .22), (loose, .20)): c = np.array(dark) + (np.array(pale) - np.array(dark)) * np.clip(g[..., None] * .50 + k + .05, 0, 1); c = c * (.80 + .20 * np.clip(y[..., None] * 4, 0, 1)) * (1 + .22 * np.clip(y[..., None] - .5, 0, 1)); out.append(np.concatenate([c, a[..., None]], -1)); high.append(g)
+    return np.concatenate(out, 1).astype(np.float32), np.concatenate(high, 1).astype(np.float32)
