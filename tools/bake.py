@@ -72,18 +72,27 @@ if __name__ == '__main__':
     def one(ij, g): return direct(ij, g)
     # neighbours, to mend corners that are buried inside something: identical places first, then along edges
     from scipy import sparse
-    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); _, same = np.unique(np.round(P * 500).astype('i8'), axis=0, return_inverse=True); same = same.ravel(); G = sparse.coo_matrix((np.ones(len(e) * 2, 'f4'), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr()
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); _, same = np.unique(np.concatenate([np.round(P * 500), np.round(N * 3)], 1).astype('i4'), axis=0, return_inverse=True); same = same.ravel();
+    def agree(X, ok): c = np.bincount(same, ok); return np.stack([np.bincount(same, X[:, j] * ok) / np.maximum(c, 1e-9) for j in range(3)], 1)[same].astype('f4'), c[same] > 0 # corners of different panels that meet in one spot and face the same way get one light: each on its own grain is what makes a wall look like patchwork
+    G = sparse.coo_matrix((np.ones(len(e) * 2, 'f4'), (np.r_[e[:, 0], e[:, 1]], np.r_[e[:, 1], e[:, 0]])), shape=(n, n)).tocsr()
     for g in (0, 1):
         with ctx.Pool(4) as pool: o = pool.starmap(direct, [(ij, g) for ij in parts], chunksize=1)
         D = np.concatenate([x[0] for x in o]); DW = np.concatenate([x[1] for x in o]); I = np.zeros_like(D); IW = np.zeros_like(D); passes = [max(24, rays // 8)] * 3 + [rays]
         if not D.any() and (g or not sky): res.append((D, DW)); continue
         for i, k in enumerate(passes): I, IW, back = run(gather, [(ij, k, (D + I) * A / np.pi, g == 0) for ij in parts]); print('set', g, 'pass', i, 'mean', float((D + I).mean()), flush=True)
         E, W = D + I, DW + IW; bad = back > .35; ok = (~bad).astype('f4')
+        (E, some), (W, _) = agree(E, ok), agree(W, ok); bad &= ~some; ok = (~bad).astype('f4')
         for _ in range(12):
             if not bad.any(): break
             w = G @ ok; fill = bad & (w > 0); X = (G @ (E * ok[:, None]))[fill] / w[fill][:, None]; Y = (G @ (W * ok[:, None]))[fill] / w[fill][:, None]; E[fill], W[fill] = X, Y; ok[fill] = 1; bad = bad & ~fill
+        # a panel whose every corner is tucked under a moulding has no lit neighbour along its edges: it takes the light of the nearest free corners that face the same way
+        if bad.any() and not bad.all():
+            from scipy.spatial import cKDTree
+            free, lost = np.where(~bad)[0], np.where(bad)[0]; far, near = cKDTree(P[free] + N[free] * .5).query(P[lost] + N[lost] * .5, k=6, distance_upper_bound=.45, workers=4); near = np.minimum(near, len(free) - 1); w = np.where(np.isfinite(far), 1 / (far + .02), 0) * (np.einsum('ij,ikj->ik', N[lost], N[free[near]]) > .8); t = w.sum(1); hit = t > 0; w = (w / np.maximum(t, 1e-9)[:, None])[..., None]; E[lost[hit]] = (E[free[near]] * w).sum(1)[hit]; W[lost[hit]] = (W[free[near]] * w).sum(1)[hit]; print('tucked away', len(lost), 'mended', int(hit.sum()), flush=True)
         # take the grain out: a corner shares with its neighbours when they face the same way
-        w = G @ np.ones(n, 'f4') + 2; E = ((G @ E) + 2 * E) / w[:, None]; W = ((G @ W) + 2 * W) / w[:, None]; res.append((E, W))
+        w = G @ np.ones(n, 'f4') + 2; one = np.ones(n, 'f4')
+        for _ in range(2): E = agree(((G @ E) + 2 * E) / w[:, None], one)[0]; W = agree(((G @ W) + 2 * W) / w[:, None], one)[0]
+        res.append((E, W))
     # light in the air, for whatever moves: a grid over the ground you can walk
     lights = [(E * A / np.pi).astype('f4') for E, _ in res]; r = np.array(meta['walk'], 'f4'); step = meta.get('step', .4); x0, z0, x1, z1 = r[:, 0].min() - .2, r[:, 1].min() - .2, r[:, 2].max() + .2, r[:, 3].max() + .2; nx, nz = int(np.ceil((x1 - x0) / step)) + 1, int(np.ceil((z1 - z0) / step)) + 1; ys = [.15, .7, 1.25, 1.8, 2.35]; ny = len(ys)
     Z, Y, X = np.meshgrid(z0 + np.arange(nz) * step, ys, x0 + np.arange(nx) * step, indexing='ij'); Q = np.stack([X, Y, Z], -1).reshape(-1, 3).astype('f4')
