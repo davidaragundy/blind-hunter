@@ -48,9 +48,9 @@ export class Enemy {
   /** Comes for you from now on. */
   wake(you: T.Vector3) { this.asleep = false; this.heard.copy(you); if (this.alive) this.enter('hunt'); }
   /** Down: not dead for good. */ get down() { return !!this.doll && this.kind === 'pa'; }
-  onSpeak: (text: string, seconds: number) => void = () => {};
+  onSpeak: (text: string, seconds: number, id: string) => void = () => {};
   /** Out of its own mouth, wherever that goes while it talks. */
-  speak(name: string, text: string, volume = 1) { this.sound.play(name, this.mouth, volume, { follow: true, pitch: 0 }); if (text) this.onSpeak(text, this.sound.length(name) + .6); }
+  speak(name: string, text: string, volume = 1) { this.sound.play(name, this.mouth, volume, { follow: true, pitch: 0 }); if (text) this.onSpeak(text, this.sound.length(name) + .6, name); }
   hear(at: T.Vector3, radius: number) { if (this.friend || this.off) return; if (this.asleep && this.alive && radius > 30 && flat(at, this.pos) < radius) this.asleep = false; if (!this.alive || this.asleep || (this.kind === 'mimic' && !this.shown) || !['idle', 'search', 'hunt'].includes(this.state)) return; const d = flat(at, this.pos); if (d > radius) return; this.since = 0; this.heard.copy(at); this.enter(d < radius * .6 ? 'hunt' : 'search'); }
   private go() { this.way = this.level.nav.path(this.pos, this.heard) ?? []; this.retry = .35; }
   private enter(s: State) {
@@ -189,7 +189,7 @@ export class Enemy {
     if (this.doll) { this.doll.push(bone, at, dir.clone().multiplyScalar(4)); if (this.hurt > .05) { this.hurt = 0; this.sound.play('fleshHit', at); } return; } // the rest of the pellets still push
     this.asleep = false; if (this.kind === 'mimic' && !this.shown) this.shown = true; this.health -= damage; if (this.hurt > .05) { this.hurt = 0; this.sound.play('fleshHit', at); } // one shot, one wet hit, however many pellets land
     if (this.health > 0) { const f = this.flinch, r = at.clone().sub(this.chest()); f.vx += dir.z * 1.5; f.vz -= dir.x * 1.5; f.vy += (r.z * dir.x - r.x * dir.z) * 9; this.slide.addScaledVector(dir.clone().setY(0), .16); if (this.state !== 'stagger' && this.state !== 'rise') this.enter('stagger'); return; }
-    this.state = 'dead'; this.t = 0; const W = this.level.phys.world; W.removeCollider(this.body, false); W.removeRigidBody(this.kick); this.root.updateMatrixWorld(true); this.doll = new Ragdoll(this.level.phys, this.bones, this.was, this.lastDt, this.skinned[0].skeleton); this.letGo(dir); this.doll.push(bone, at, dir.clone().multiplyScalar(9)); this.root.traverse((o) => { o.matrixAutoUpdate = true; });
+    this.state = 'dead'; this.t = 0; const W = this.level.phys.world; W.removeCollider(this.body, false); W.removeRigidBody(this.kick); this.root.updateMatrixWorld(true); this.doll = new Ragdoll(this.level.phys, this.bones, this.was, this.lastDt, this.skinned[0].skeleton); this.letGo(dir); { const w = dir.clone().setY(0); if (w.length() > .2) this.doll.topple(w.normalize()); } this.doll.push(bone, at, dir.clone().multiplyScalar(9)); this.root.traverse((o) => { o.matrixAutoUpdate = true; });
   }
   /** What he held falls by itself. Arlie keeps his: he gets up again. */
   private dropped: Loose | null = null;
