@@ -24,7 +24,7 @@ export class Ragdoll {
         const o = mum.body, oq = new T.Quaternion().copy(o.rotation() as any).invert(), a = at.clone().sub(o.translation() as any).applyQuaternion(oq), rel = oq.clone().multiply(bq); let mid = rel, max = 9, data = R.JointData.spherical(a, { x: 0, y: 0, z: 0 });
         if (axis) { data = R.JointData.revolute(a, { x: 0, y: 0, z: 0 }, axis); data.limitsEnabled = true; data.limits = [Math.min(p.fold![0], now), Math.max(p.fold![1], now)]; }
         else { mid = made!.clone(); const lean = across.clone().applyQuaternion(R0(p.joint!).q.clone().invert()); mid.premultiply(new T.Quaternion().setFromAxisAngle(lean, p.turn![1])).multiply(on.clone().invert()).premultiply(mum.on); max = Math.max(p.turn![0], mid.angleTo(rel)); }
-        const j = W.createImpulseJoint(data, o, body, true); j.setContactsEnabled(false); this.limits.push({ a: o, b: body, rest: rel, mid, max, turn: mum.turn * turn / (mum.turn + turn), k: p.bend![0], d: p.bend![1], hinge: !!axis });
+        const j = W.createImpulseJoint(data, o, body, true); j.setContactsEnabled(false); this.limits.push({ a: o, b: body, rest: rel, mid, max, turn: mum.turn * turn / (mum.turn + turn), k: p.bend![0], d: p.bend![1], hinge: !!axis, trunk: /^(spine|thigh)/.test(p.bone) });
       }
       by.set(p.bone, body); this.parts.push({ bone: b, body, on, turn, name: p.bone, off: local, a: at.clone(), qa: bq.clone() });
     }
@@ -34,14 +34,14 @@ export class Ragdoll {
     const o = { x: 0, y: 0, z: 0 }; for (let i = 0; i < this.parts.length; i++) for (let j = i + 1; j < this.parts.length; j++) { const a = this.parts[i].body, b = this.parts[j].body, c = a.collider(0).contactCollider(b.collider(0), 0); if (c && c.distance < -.008) W.createImpulseJoint(R.JointData.generic(o, o, { x: 1, y: 0, z: 0 }, 0 as any), a, b, false).setContactsEnabled(false); }
     this.step = () => { if (this.lies) return; this.rest(); this.hold(); for (const p of this.parts) { p.a.copy(p.body.translation() as any); p.qa.copy(p.body.rotation() as any); } }; phys.onStep.push(this.step);
   }
-  private limits: { a: R.RigidBody; b: R.RigidBody; /** How it was when he fell. */ rest: T.Quaternion; /** The middle of what it can do, and how far it goes from there. */ mid: T.Quaternion; max: number; /** How hard the two are to turn against each other, so nothing is ever pulled further than it had to go. */ turn: number; k: number; d: number; hinge: boolean }[] = [];
+  private limits: { a: R.RigidBody; b: R.RigidBody; /** How it was when he fell. */ rest: T.Quaternion; /** The middle of what it can do, and how far it goes from there. */ mid: T.Quaternion; max: number; /** How hard the two are to turn against each other, so nothing is ever pulled further than it had to go. */ turn: number; k: number; d: number; hinge: boolean; trunk: boolean }[] = [];
   /** Joints do not turn past what a body allows: a soft pull back that grows once they go too far, and drag all along. */
   private hold() {
-    const h = 1 / 60, q = new T.Quaternion(), aq = new T.Quaternion(); this.age += h; const stiff = Math.max(0, 1 - this.age * 1.3); // muscle lets go over the first second
+    const h = 1 / 60, q = new T.Quaternion(), aq = new T.Quaternion(); this.age += h; const limp = Math.max(0, 1 - this.age * 1.3), trunk = clamp(1.9 - this.age * 1.5); // muscle lets go over the first second, back and hips last, or he would fold up over his own knees
     for (const l of this.limits) {
       aq.copy(l.a.rotation() as any); const wa = l.a.angvel(), wb = l.b.angvel(), d = -Math.min(l.d * h * 1.6, l.turn * .3), t = new T.Vector3(wb.x - wa.x, wb.y - wa.y, wb.z - wa.z).multiplyScalar(d);
       const pull = (to: T.Quaternion, f: (ang: number) => number) => { q.copy(aq).multiply(to).invert(); q.premultiply(new T.Quaternion().copy(l.b.rotation() as any)); if (q.w < 0) q.set(-q.x, -q.y, -q.z, -q.w); const ang = 2 * Math.acos(clamp(q.w, -1, 1)), s = Math.sin(ang / 2); if (s > 1e-4) t.addScaledVector(new T.Vector3(q.x, q.y, q.z), -f(ang) * h / s); };
-      if (stiff) pull(l.rest, (a) => a * Math.min(l.k * .6, l.turn * .05 / h / h) * stiff); if (!l.hinge) pull(l.mid, (a) => Math.max(0, a - l.max) * Math.min(l.k * 9, l.turn * .12 / h / h));
+      const stiff = l.trunk ? trunk : limp; if (stiff) pull(l.rest, (a) => a * Math.min(l.k * .6, l.turn * .05 / h / h) * stiff); if (!l.hinge) pull(l.mid, (a) => Math.max(0, a - l.max) * Math.min(l.k * 9, l.turn * .12 / h / h));
       t.clampLength(0, l.k * .12); l.b.applyTorqueImpulse(t, false); l.a.applyTorqueImpulse(t.negate(), false);
     }
   }
@@ -56,6 +56,8 @@ export class Ragdoll {
   /** Which piece a bone belongs to. */
   private near(bone: T.Object3D | null) { while (bone) { const p = this.parts.find((k) => k.bone === bone); if (p) return p; bone = bone.parent; } return this.parts[2]; }
   push(bone: T.Object3D, at: T.Vector3, impulse: T.Vector3) { this.hard(false); this.near(bone).body.applyImpulseAtPoint(impulse, at, true); }
+  /** Goes over the way he was hit, all of him turning about his feet, instead of sinking straight down onto them. way: level, 1 long; v: how fast his head goes, m/s. */
+  topple(way: T.Vector3, v = 1.7) { const y0 = Math.min(...this.parts.map((p) => p.body.translation().y)); for (const { body } of this.parts) { const k = clamp((body.translation().y - y0) / 1.5, 0, 1.1) * v, o = body.linvel(); body.setLinvel({ x: o.x + way.x * k, y: o.y, z: o.z + way.z * k }, true); body.setAngvel({ x: way.z * v / 1.5, y: 0, z: -way.x * v / 1.5 }, true); } }
   get hips() { return this.parts[0].body.translation(); } get speed() { const v = this.parts[0].body.linvel(); return Math.hypot(v.x, v.y, v.z); }
   /** Puts the skeleton where the pieces are. Parents go first. */
   pose() {
