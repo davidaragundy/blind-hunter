@@ -26,6 +26,7 @@ export class Stage {
   enter(r: number[]) { return this.until(() => { const p = this.you.pos; return p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3]; }); }
   /** Until you are this close, in metres. */
   near(x: number, z: number, metres: number) { return this.until(() => flat(this.you.pos, { x, z }) < metres); }
+  /** Somebody who means him no harm stands before him while something is said: nobody shuts a door on that. */ private get spokenTo() { const h = this.you; return this.time < this.talk + 2.5 && this.game.enemies.some((e) => e.alive && !e.off && e.K.friend && flat(e.pos, h.pos) < 3.4 && Math.abs(turnTo(h.yaw, yawOf({ x: e.pos.x - h.pos.x, z: e.pos.z - h.pos.z }))) < 50); }
   /** Until you use the thing here. The label is what the button says, such as Open. */
   use(at: Vector3, label: string, reach = 1.5, grip?: Grip) { return new Promise<void>((done) => { this.offers.push({ at, label, reach, done: grip ? () => this.handle(at, grip, done) : done }); }); }
   /** Sends his hand to the first solid thing on the way to that point, and goes on once it takes hold. */
@@ -66,7 +67,7 @@ export class Stage {
     this.time += dt; for (const w of [...this.waits]) if (w.test()) { this.waits.splice(this.waits.indexOf(w), 1); w.done(); }
     const h = this.you, near: [number, Offer][] = [], far: [number, Offer][] = []; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (d < .3 || a < 55 || d < .5 && a < 100)) near.push([d + /* two things side by side: the one he looks at */ .9 * o.at.clone().sub(h.eye).angleTo(h.ahead), o]); else if (d < o.reach + 1.6 && a < 50 && h.eye.distanceTo(o.at) < 5) far.push([d, o]); } /* and only what his eyes can reach */ const first = (l: typeof near) => l.sort((a, b) => a[0] - b[0])  .find(([, o]) => flat(h.pos, o.at) < .3 || this.level.sight(h.eye, o.at, .45))?.[1] ?? null; this.offer = first(near); this.hint = first(far);
     /* pressed a moment too soon, with his hands still on the last thing: it counts as soon as they are free */ { const n = this.game.things.best?.thing; if (use && this.game.hands.busy && n && n !== this.held1) this.early = { on: n, t: this.time }; else if (this.early && !this.game.hands.busy) { if (n === this.early.on && this.time - this.early.t < .6) use = true; this.early = null; } }
-    const t = this.game.things.best; if (t && !this.game.hands.busy && h.health > 0 && !h.held && (!this.offer || t.offer.at.distanceTo(h.eye) < this.offer.at.distanceTo(h.eye))) { this.offer = null; this.touch = t.offer; if (use) { this.held1 = t.thing; void t.thing.use(this.game.hands); use = false; } } else this.touch = null;
+    const t = this.game.things.best; if (t && !(t.offer.label === 'Close' && this.spokenTo) && !this.game.hands.busy && h.health > 0 && !h.held && (!this.offer || t.offer.at.distanceTo(h.eye) < this.offer.at.distanceTo(h.eye))) { this.offer = null; this.touch = t.offer; if (use) { this.held1 = t.thing; void t.thing.use(this.game.hands); use = false; } } else this.touch = null;
     if (use && this.offer) { const o = this.offer; this.offers.splice(this.offers.indexOf(o), 1); this.offer = null; o.done(); }
   }
 }
