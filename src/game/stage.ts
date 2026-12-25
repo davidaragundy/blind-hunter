@@ -26,6 +26,7 @@ export class Stage {
   enter(r: number[]) { return this.until(() => { const p = this.you.pos; return p.x > r[0] && p.x < r[2] && p.z > r[1] && p.z < r[3]; }); }
   /** Until you are this close, in metres. */
   near(x: number, z: number, metres: number) { return this.until(() => flat(this.you.pos, { x, z }) < metres); }
+  /** Somebody who means him no harm stands before him while something is said: nobody shuts a door on that. */ private get spokenTo() { const h = this.you; return this.time < this.talk + 2.5 && this.game.enemies.some((e) => e.alive && !e.off && e.K.friend && flat(e.pos, h.pos) < 3.4 && Math.abs(turnTo(h.yaw, yawOf({ x: e.pos.x - h.pos.x, z: e.pos.z - h.pos.z }))) < 50); }
   /** Until you use the thing here. The label is what the button says, such as Open. */
   use(at: Vector3, label: string, reach = 1.5, grip?: Grip) { return new Promise<void>((done) => { this.offers.push({ at, label, reach, done: grip ? () => this.handle(at, grip, done) : done }); }); }
   /** Sends his hand to the first solid thing on the way to that point, and goes on once it takes hold. */
@@ -34,7 +35,7 @@ export class Stage {
     void this.game.hands.act({ grip, at: o, seconds: grip === 'lever' ? .45 : .3, held: done, move: (k) => { if (grip === 'lever') o.position.y = from.y - .1 * k * k; } });
   }
   /** Words on screen for something said or thought. */
-  say(text: string, seconds = 3) { this.game.onSay(text, seconds); }
+  say(text: string, seconds = 3, /** The recording it belongs to, so that his name can stand before it. */ id = '') { this.game.onSay(text, seconds, id); }
   /** Something new to be afraid of. Null when the model is missing, so a story must cope without it. */
   spawn(x: number, z: number, yaw = 0, kind?: Kind) { return this.game.spawn([x, z], yaw, kind); }
   /** Runs every frame until it returns true. */
@@ -43,7 +44,7 @@ export class Stage {
   loop(name: string, at: Vector3, volume = 1): Voice & { volume: number } { const v = this.sound.play(name, at, 0, { loop: true, pitch: 0 }) as Voice & { volume: number }; void this.each((dt) => (v.volume = Math.min(volume, v.volume + dt * volume / 1.5)) >= volume); return v; }
   /** Somebody speaks from a place in the world, once whoever is talking has finished. knock: two knocks first. Comes back when the line is over. */
   async speak(name: string, text: string, at: Vector3, { knock = false, volume = 1 } = {}) {
-    while (this.time < this.talk) await this.until(() => this.time >= this.talk); const long = (knock ? this.sound.length('pipe') + .2 : 0) + this.sound.length(name); this.talk = this.time + long + .35; if (knock) { this.sound.play('pipe', at, volume, { pitch: 0 }); await this.wait(this.sound.length('pipe') + .2); } this.sound.play(name, at, volume, { pitch: 0 }); this.say(text, this.sound.length(name) + .7); await this.wait(this.sound.length(name) + .3);
+    while (this.time < this.talk) await this.until(() => this.time >= this.talk); const long = (knock ? this.sound.length('pipe') + .2 : 0) + this.sound.length(name); this.talk = this.time + long + .35; if (knock) { this.sound.play('pipe', at, volume, { pitch: 0 }); await this.wait(this.sound.length('pipe') + .2); } this.sound.play(name, at, volume, { pitch: 0 }); this.say(text, this.sound.length(name) + .7, name); await this.wait(this.sound.length(name) + .3);
   }
   /** Somebody walks to a place, by the story's orders. Comes back when he is there, or can no longer walk. */
   walk(e: Enemy, x: number, z: number, speed?: number, look: { x: number; z: number } | null = null) { e.walk(x, z, speed, look); return this.until(() => e.arrived || !e.alive || e.state !== 'led'); }
@@ -72,7 +73,7 @@ export class Stage {
     this.time += dt; for (const w of [...this.waits]) if (w.test()) { this.waits.splice(this.waits.indexOf(w), 1); w.done(); }
     const h = this.you, near: [number, Offer][] = [], far: [number, Offer][] = []; for (const o of this.offers) { const d = flat(h.pos, o.at), a = Math.abs(turnTo(h.yaw, yawOf({ x: o.at.x - h.pos.x, z: o.at.z - h.pos.z }))); if (d < o.reach && (d < .3 || a < 55 || d < .5 && a < 100)) near.push([d + /* two things side by side: the one he looks at */ .9 * o.at.clone().sub(h.eye).angleTo(h.ahead), o]); else if (d < o.reach + 1.6 && a < 50 && h.eye.distanceTo(o.at) < 5) far.push([d, o]); } /* and only what his eyes can reach */ const first = (l: typeof near) => l.sort((a, b) => a[0] - b[0])  .find(([, o]) => flat(h.pos, o.at) < .3 || this.level.sight(h.eye, o.at, .45))?.[1] ?? null; this.offer = first(near); this.hint = first(far);
     /* pressed a moment too soon, with his hands still on the last thing: it counts as soon as they are free */ { const n = this.game.things.best?.thing; if (use && this.game.hands.busy && n && n !== this.held1) this.early = { on: n, t: this.time }; else if (this.early && !this.game.hands.busy) { if (n === this.early.on && this.time - this.early.t < .6) use = true; this.early = null; } }
-    const t = this.game.things.best; if (t && !this.game.hands.busy && h.health > 0 && !h.held && (!this.offer || t.offer.at.distanceTo(h.eye) < this.offer.at.distanceTo(h.eye))) { this.offer = null; this.touch = t.offer; if (use) { this.held1 = t.thing; void t.thing.use(this.game.hands); use = false; } } else this.touch = null;
+    const t = this.game.things.best; if (t && !(t.offer.label === 'Close' && this.spokenTo) && !this.game.hands.busy && h.health > 0 && !h.held && (!this.offer || t.offer.at.distanceTo(h.eye) < this.offer.at.distanceTo(h.eye))) { this.offer = null; this.touch = t.offer; if (use) { this.held1 = t.thing; void t.thing.use(this.game.hands); use = false; } } else this.touch = null;
     if (use && this.offer) { const o = this.offer; this.offers.splice(this.offers.indexOf(o), 1); this.offer = null; o.done(); }
   }
 }

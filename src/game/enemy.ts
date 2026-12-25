@@ -48,9 +48,9 @@ export class Enemy {
   /** Comes for you from now on. */
   wake(you: T.Vector3) { this.asleep = false; this.heard.copy(you); if (this.alive) this.enter('hunt'); }
   /** Down: not dead for good. */ get down() { return !!this.doll && this.kind === 'pa'; }
-  onSpeak: (text: string, seconds: number) => void = () => {};
+  onSpeak: (text: string, seconds: number, id: string) => void = () => {};
   /** Out of its own mouth, wherever that goes while it talks. */
-  speak(name: string, text: string, volume = 1) { this.sound.play(name, this.mouth, volume, { follow: true, pitch: 0 }); if (text) this.onSpeak(text, this.sound.length(name) + .6); }
+  speak(name: string, text: string, volume = 1) { this.sound.play(name, this.mouth, volume, { follow: true, pitch: 0 }); if (text) this.onSpeak(text, this.sound.length(name) + .6, name); }
   hear(at: T.Vector3, radius: number) { if (this.friend || this.off) return; if (this.asleep && this.alive && radius > 30 && flat(at, this.pos) < radius) this.asleep = false; if (!this.alive || this.asleep || (this.kind === 'mimic' && !this.shown) || !['idle', 'search', 'hunt'].includes(this.state)) return; const d = flat(at, this.pos); if (d > radius) return; this.since = 0; this.heard.copy(at); this.enter(d < radius * .6 ? 'hunt' : 'search'); }
   private go() { this.way = this.level.nav.path(this.pos, this.heard) ?? []; this.retry = .35; }
   private enter(s: State) {
