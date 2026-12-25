@@ -24,4 +24,4 @@ async function story(s: Stage) {
   // The present from her car: paper, her card, and a click.
   await s.wait(1); play('takePaper', you.eye, .9); await s.wait(1); play('takePaper', you.eye, .8); s.say('Happy birthday, old man. So you can finally see what you’re fixing. Love, Bug.', 6); await s.wait(6.4); play('torchClick', you.eye, 1); await s.wait(1.8); s.win({ title: 'You brought her home', text: 'The day before Thanksgiving, she hung up on you. You went and got her anyway.' });
 }
-export const morning: Place = { bagless: true, file: 'morning.json', made: 'open', unarmed: true, people: ['kayla', 'mimic'], props: ['Lantern_01'], story, sounds: [...PHONE, 'takePaper', 'torchClick', 'dawnBirds', 'wind', 'chime', 'pwood', 'grass', 'boards', 'gravel', 'bareStep', ...'J8 J9 N29 O2 D50 D51'.split(' ')] };
+export const morning: Place = { bagless: true, file: 'morning.json', made: 'open', unarmed: true, people: ['kayla', 'mimic'], props: ['Lantern_01'], story, sounds: [...PHONE, 'takePaper', 'torchClick', 'dawnBirds', 'wind', 'chime', 'pwood', 'grass', 'boards', 'gravel', 'bareStep', ...'J8 J9 N29 O2 D50 D51 D81'.split(' ')] };
