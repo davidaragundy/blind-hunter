@@ -1,12 +1,12 @@
 """A scan of hundreds of thousands of triangles made light without shredding its paint: the shape is thinned out as one skin, gets a new, tidy unwrapping, and colour, dents and shine are baked over from the original.
-python3.13 tools/rebake.py in.glb out.glb triangles picture-size [reach in shares of its size]. Called by models.mjs for recipes with `rebake`."""
-import bpy, sys, os, tempfile, numpy as np
-src, out, tris, size = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); reach = float(sys.argv[5]) if len(sys.argv) > 5 else .004
+python3.13 tools/rebake.py in.glb out.glb triangles picture-size [reach in shares of its size] [which pieces, by name]. Called by models.mjs for recipes with `rebake`."""
+import bpy, sys, os, re, tempfile, numpy as np
+src, out, tris, size = sys.argv[1], sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); reach = float(sys.argv[5]) if len(sys.argv) > 5 else .004; part = re.compile(sys.argv[6]) if len(sys.argv) > 6 else None
 bpy.ops.wm.read_factory_settings(use_empty=True); bpy.ops.import_scene.gltf(filepath=src); C = bpy.context
 for o in list(bpy.data.objects):
     if o.type == 'MESH' and not o.name.startswith('Ico'): m = o.matrix_world.copy(); o.parent = None; o.matrix_world = m
     else: o.select_set(False)
-hi = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('Ico')]
+hi = [o for o in bpy.data.objects if o.type == 'MESH' and not o.name.startswith('Ico') and (not part or part.search(o.name))]
 for o in bpy.data.objects: o.select_set(o in hi)
 C.view_layer.objects.active = hi[0]; bpy.ops.object.make_single_user(object=True, obdata=True); bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 if len(hi) > 1: bpy.ops.object.join()
