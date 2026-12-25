@@ -45,7 +45,7 @@ async function story(s: Stage) {
   if (s.way === 'cellar') { you.health = Math.max(you.health, 100); s.thing('shelf').set(1); await out(s, H, wake); return s.leave('sundays', 'home'); }
   if (up) return again(s, H, wake);
   // The first time. In by the back door with nothing in his hands, or over the glass.
-  if (step <= 0) { await s.wait(.6); if (H.way === 'window') { you.pos.set(12.5, 0, 7.6); you.yaw = 180; s.game.hands.gash = 1; play('curtain', V(13.2, 1.5, 7.6), .6); } else { you.yaw = 160; play('doorShut', V(6.4, 1, 0), .5); } await s.wait(.9); wake(); lamp(s); s.goal('Find her', H.way === 'window' ? 'There’s a candle by the back door.' : 'Somebody hung up a yellow coat.'); await coat(s, H); } else if (step === 1) { you.pos.set(6.6, 0, 1.6); you.yaw = 60; wake(); lamp(s); }
+  if (step <= 0) { await s.wait(.6); if (H.way === 'window') { /* between the sill and the chair that stands under it, not in the chair */ you.pos.set(12.95, 0, 7.45); you.yaw = 190; s.game.hands.gash = 1; play('curtain', V(13.2, 1.5, 7.6), .6); } else { you.yaw = 160; play('doorShut', V(6.4, 1, 0), .5); } await s.wait(.9); wake(); lamp(s); s.goal('Find her', H.way === 'window' ? 'There’s a candle by the back door.' : 'Somebody hung up a yellow coat.'); await coat(s, H); } else if (step === 1) { you.pos.set(6.6, 0, 1.6); you.yaw = 60; wake(); lamp(s); }
   let hide: Awaited<ReturnType<typeof supper>> | null = null; s.thing('raincoat').off = step >= 1; if (step <= 1) hide = await supper(s, H); else { wake(); }
   if (step <= 2) await behind(s, H, hide); else { you.pos.set(6.6, 0, 1.6); H.parlour(); H.hum(); } s.game.flames!.set(0);
   void line; void think; await key(s, H, false);
