@@ -34,7 +34,7 @@ export class Stage {
     void this.game.hands.act({ grip, at: o, seconds: grip === 'lever' ? .45 : .3, held: done, move: (k) => { if (grip === 'lever') o.position.y = from.y - .1 * k * k; } });
   }
   /** Words on screen for something said or thought. */
-  say(text: string, seconds = 3) { this.game.onSay(text, seconds); }
+  say(text: string, seconds = 3, /** The recording it belongs to, so that his name can stand before it. */ id = '') { this.game.onSay(text, seconds, id); }
   /** Something new to be afraid of. Null when the model is missing, so a story must cope without it. */
   spawn(x: number, z: number, yaw = 0, kind?: Kind) { return this.game.spawn([x, z], yaw, kind); }
   /** Runs every frame until it returns true. */
@@ -43,7 +43,7 @@ export class Stage {
   loop(name: string, at: Vector3, volume = 1): Voice & { volume: number } { const v = this.sound.play(name, at, 0, { loop: true, pitch: 0 }) as Voice & { volume: number }; void this.each((dt) => (v.volume = Math.min(volume, v.volume + dt * volume / 1.5)) >= volume); return v; }
   /** Somebody speaks from a place in the world, once whoever is talking has finished. knock: two knocks first. Comes back when the line is over. */
   async speak(name: string, text: string, at: Vector3, { knock = false, volume = 1 } = {}) {
-    while (this.time < this.talk) await this.until(() => this.time >= this.talk); const long = (knock ? this.sound.length('pipe') + .2 : 0) + this.sound.length(name); this.talk = this.time + long + .35; if (knock) { this.sound.play('pipe', at, volume, { pitch: 0 }); await this.wait(this.sound.length('pipe') + .2); } this.sound.play(name, at, volume, { pitch: 0 }); this.say(text, this.sound.length(name) + .7); await this.wait(this.sound.length(name) + .3);
+    while (this.time < this.talk) await this.until(() => this.time >= this.talk); const long = (knock ? this.sound.length('pipe') + .2 : 0) + this.sound.length(name); this.talk = this.time + long + .35; if (knock) { this.sound.play('pipe', at, volume, { pitch: 0 }); await this.wait(this.sound.length('pipe') + .2); } this.sound.play(name, at, volume, { pitch: 0 }); this.say(text, this.sound.length(name) + .7, name); await this.wait(this.sound.length(name) + .3);
   }
   /** Somebody walks to a place, by the story's orders. Comes back when he is there, or can no longer walk. */
   walk(e: Enemy, x: number, z: number, speed?: number, look: { x: number; z: number } | null = null) { e.walk(x, z, speed, look); return this.until(() => e.arrived || !e.alive || e.state !== 'led'); }

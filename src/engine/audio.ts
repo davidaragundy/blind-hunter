@@ -51,6 +51,7 @@ export class Sound {
     })));
   }
   /** Is there a sound called this, ready to play? */ has = (name: string) => !!this.list[name]?.some((t) => this.bufs.has(t.f));
+  /** Its phrases, [second it begins, words], when voices.json has them under `says`. */ phrases = (name: string): [number, string][] | undefined => (this.list[name]?.[0] as { says?: [number, string][] })?.says;
   length = (name: string) => this.list[name]?.[0]?.len ?? 0;
   /** volume 1 is as recorded. at: where in the world, or nothing for a sound in your own hands. */
   play(name: string, at: T.Vector3 | null = null, volume = 1, { loop = false, pitch = .03, follow = false, delay = 0, phone = false as boolean | 'tone' | /** Behind a door or a floor from where that phone lies. */ 'far', /** A finished mix: straight to the ears, both sides as they are. */ dry = false } = {}): Voice {
