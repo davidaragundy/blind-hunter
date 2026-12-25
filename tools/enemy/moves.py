@@ -92,7 +92,7 @@ def bragg(a):
     T = 3.; c = easy(T, 51, .3); t = c.t; belt(c, 'l', 1); belt(c, 'r', -1); base = c.joints()['hand_r'].copy(); r = easy(T, 51, .3); belt(r, 'l', 1); p = r.joints(); w = np.sin(2 * np.pi * 1.5 * (t - .8)) * path(t, [(0, 0.), (.75, 0.), (.95, 1.), (1.6, .7), (1.95, 0.), (3, 0.)]); a.hand(r, 'r', p['upperarm_r'] + np.array([-.17, -.015, .27]) + np.stack([-.022 * w, 0 * t, 0 * t], 1), np.stack([-.10 - .22 * w, 1. + 0 * t, .16 + 0 * t], 1), [.18, -.12, 1.], [-.8, -.75, -.1], (8, 14, 9), 4); k = path(t, [(0, 0.), (.12, 0.), (.72, 1.), (1.95, 1.), (2.75, 0.), (3, 0.)]); r = arc(r, c, 'r', k); r.bend('head', X, path(t, [(0, 0.), (.6, 0.), (.85, 6.), (1.2, -1.), (3, 0.)])); a.out('Wave', r)
     # over there: a loose arm, two fingers, his eyes on you
     T = 3.4; c = easy(T, 71, .3); t = c.t; belt(c, 'l', 1); belt(c, 'r', -1); r = easy(T, 71, .3); belt(r, 'l', 1); p = r.joints(); beat = path(t, [(0, 0.), (.95, 0.), (1.15, 1.), (1.4, .0), (1.6, .7), (1.9, 0.), (3.4, 0.)]); a.hand(r, 'r', p['upperarm_r'] + np.array([-.25, -.05, .38]) + beat[:, None] * np.array([-.02, .015, .05]), [-.52, .10, .85], [.50, -.82, .32], [-.6, -.9, -.2], (52, 66, 40)); [r.bend(f'index_0{j}_r', ax(r, 'r'), -d) for j, d in ((1, 50), (2, 60), (3, 36))]; k = path(t, [(0, 0.), (.1, 0.), (.75, 1.), (2.2, 1.), (3.1, 0.), (3.4, 0.)]); r = arc(r, c, 'r', k); r.bend('head', Y, -26 * path(t, [(0, 0.), (.3, 0.), (.8, 1.), (1.5, 1.), (2., 0.), (3.4, 0.)])); r.bend('spine_03', Y, -7 * k); a.out('Point', r)
-    c = a.get(one, 'Walk_Loop', 4., 3); t = c.t; c.bend('spine_01', X, -3); c.bend('spine_03', Z, 2 * np.sin(2 * np.pi * 3 * t / 4)); [c.open(s).curl(s, (18, 26, 15)) for s in 'lr']; ground(c); a.walk('Walk_B', c); a.walk('Walk_C', c)
+    c = a.get(one, 'Walk_Loop', 4., 3); t = c.t; c.bend('spine_01', X, -3); c.bend('spine_03', Z, 2 * np.sin(2 * np.pi * 3 * t / 4)); [c.open(s).curl(s, (34, 46, 30)) for s in 'lr']; ground(c); a.walk('Walk_B', c); a.walk('Walk_C', c)
     # palms out, two steps back
     T = 2.4; n = int(T * M.FPS); t = np.arange(n + 1) / M.FPS; L = one.length('Walk_Loop'); c = a.warp(one, 'Walk_Loop', t, [(0, L * .5), (T, -L * .5 + L)] if False else [(0, L), (2.0, .0), (T, .0)]); base = easy(T, 91, .3); belt(base, 'l', 1); belt(base, 'r', -1); step_ = path(t, [(0, 0.), (.3, 1.), (1.75, 1.), (2.15, 0.), (T, 0.)]); c = blend(base, c, step_); ground(c); p = c.joints(); k = path(t, [(0, 0.), (.42, 1.), (T, 1.)])
     r = Clip(b, dict(c.w), c.hips.copy(), t); [a.hand(r, s, p[f'upperarm_{s}'] + np.array([m * .10, -.10, .36]) + np.array([0, .012, 0]) * wobble(t, T, 95, 2, 5)[:, None], [m * .10, .92, .30], [m * -.10, -.22, 1.], [m * .8, -.8, -.1], (10, 16, 10), 5) for s, m in (('l', 1), ('r', -1))]; h = c
@@ -267,6 +267,18 @@ def mix(to, was, top, k):
     return Clip(B, w, to.hips, to.t, to.travel)
 
 
+def strides(a, heavy=0.):
+    """How they walk, and how they run: at the speed they really go in the game (Traits in enemy.ts), so the clip never plays slow. Not a sprinter's stride: short steps, feet close to the ground. heavy: a big man, stooped, who lands hard."""
+    one, b = a.one, a.b
+    if heavy:
+        S = 3.2; c = a.get(one, 'Walk_Loop', S, 2, still=.86); t = c.t; beat = np.sin(2 * np.pi * 2 * t / S); c.bend('spine_01', X, 3); c.bend('spine_03', X, 7); c.bend('spine_03', Z, 2.4 * beat); c.hips[:, 0] += .012 * beat; c.bend('neck_01', X, 5); c.bend('head', X, -9 + 2 * wobble(t, S, 8, 1, 2)); c.bend('head', Y, 5 * wobble(t, S, 9, 1, 2)); c.open('l').curl('l', (30, 42, 26)); c.open('r').curl('r', (62, 78, 52)); c.bend('jaw', X, 3 + 1.5 * wobble(t, S, 5, 1, 2)); M.plant(ground(c, True)); a.walk('Walk_B', c); a.walk('Walk_C', c)
+    else:
+        S = 4.; c = a.get(one, 'Walk_Loop', S, 3, still=.92); t = c.t; c.bend('spine_03', X, 4); c.bend('neck_01', X, 3); c.bend('head', X, -5 + 2 * wobble(t, S, 8, 1, 2)); c.bend('head', Y, 6 * wobble(t, S, 9, 1, 2)); [c.open(s).curl(s, (30, 42, 28)) for s in 'lr']; M.plant(ground(c, True)); a.walk('Walk_B', c); a.walk('Walk_C', c)
+    n = 4; S = n * (.72 if heavy else .66); c = a.get(one, 'Jog_Fwd_Loop', S, n); t = c.t; w = 2 * np.pi * n * t / S; m = a.get(one, 'Idle_Loop', S, still=0.); m.hips[:, 1] -= .035; k = .30 if heavy else .42; legs = blend(m, c, k); legs.hips = m.hips * [1, 0, 1] + np.stack([0 * t, m.hips[:, 1] + .55 * (c.hips[:, 1] - c.hips[:, 1].mean()), 0 * t], 1)
+    r = only(legs, c, ('clavicle_l', 'clavicle_r'), .72 if heavy else .9); c = Clip(b, r.w, legs.hips, t, legs.travel); lean = 12 if heavy else 9; c.bend('spine_01', X, lean * .45); c.bend('spine_03', X, lean * .55 + 1.5 * wobble(t, S, 3, 1, 4)); c.bend('spine_03', Y, (7 if heavy else 9) * np.sin(w)); c.bend('neck_01', X, -.3 * lean); c.bend('head', X, -.6 * lean + 2 * wobble(t, S, 9, 2, 6)); c.bend('head', Z, 3 * wobble(t, S, 6, 1, 4))
+    [c.open(s).curl(s, ((62, 78, 52) if s == 'r' else (44, 58, 36)) if heavy else (30, 42, 26)) for s in 'lr']; c.bend('jaw', X, (9 if heavy else 7) + 4 * wobble(t, S, 7, 2, 5)); ground(c, True); M.plant(c, .03); a.walk('Run_A', c); print(a.who, {k: v.get('speed') for k, v in a.info.items() if 'speed' in v}, a.info['Run_A']['feet'])
+
+
 def gunman(a):
     """Arlie with his son's gun. The same moves as Randy's, in an old man's body."""
     keep, out = {'Aim_Idle', 'Aim_Fire', 'Aim_Walk', 'Lower', 'Slide_Wall', 'Slump'}, a.out; a.out = lambda name, c, **more: out(name, c, **more) if name in keep else None
@@ -278,7 +290,7 @@ def cody(a):
     M.crawl(a.b, lambda name, c, **more: out(name, c, **more) if name in keep else None, {}, {}, 'cody')
 
 
-WHO = {'cody': cody, 'bragg': bragg, 'randy': randy, 'lindsey': lindsey, 'kayla': kayla, 'arlie': lambda a: (arlie(a), gunman(a), fetched(a))}
+WHO = {'cody': cody, 'bragg': bragg, 'randy': lambda a: (randy(a), strides(a, 1.)), 'ricky': lambda a: strides(a, 1.), 'lindsey': lindsey, 'kayla': lambda a: (kayla(a), strides(a)), 'arlie': lambda a: (arlie(a), gunman(a), fetched(a))}
 if __name__ == '__main__':
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); base = os.environ.get('MOTION', 'raw/motion'); import glob
     libs = [Library(glob.glob(f'{base}/**/{f}', recursive=True)[0]) for f in ('AnimationLibrary_Godot_Standard.glb', 'UAL2_Standard.glb')]
