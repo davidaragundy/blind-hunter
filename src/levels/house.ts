@@ -24,3 +24,6 @@ export async function cast(s: Stage, kinds: Kind[], lit: Kind[] = []): Promise<C
 }
 /** Whatever is in his hands goes over his shoulder or through his belt, before anybody sees him. */
 export function sling(you: Stage['you']) { const g = you.weapon; if (g === 'none') return; you.weapon = 'none'; you.slung = g; }
+
+/** Colours a thing that stands in a tinted light, so it still reads as what it is. Always worked from its own colour, however often it is called. Returns what puts it back. */
+export function dye(o: T.Object3D | undefined, r: number, g: number, b: number) { const all: T.MeshStandardMaterial[] = []; o?.traverse((m) => { const w = (m as T.Mesh).material as T.MeshStandardMaterial | undefined; if (!w?.color) return; const raw: T.Color = (w.userData.raw ??= w.color.clone()); w.color.setRGB(raw.r * r, raw.g * g, raw.b * b, T.ColorManagement.workingColorSpace); all.push(w); }); return () => { for (const w of all) w.color.copy(w.userData.raw); }; }
