@@ -14,6 +14,9 @@ export const MODELS = {
   basin_wall: { id: '6f5a66deecf348c1a6ebed0ce38b810d', tall: .47, to: 3500, size: 512, tint: [.80, .78, .70] },
   medicine_cabinet: { id: '9a092f5d0f3a4373a21fe30bafbe5488', drop: /Door|Lock/, tall: .50, to: 250, tint: [.86, .84, .78] },
   medicine_door: { id: '9a092f5d0f3a4373a21fe30bafbe5488', keep: /Door/, tall: .50, to: 700, tint: [.86, .84, .78] },
+  candle_hand: { id: 'd9ad0d79305c4171b1ca07e603acd154', tall: .135, turn: 180, to: 4200, size: 1024, tint: [1.15, 1.08, .94], metal: .5 }, // the one he carries, wherever it stands
+  candle_stub: { id: '6ba2ad43ea0c4611989cf4ec93775864', only: [[[-1.63, -1.99, -.61], [-.27, .66, .78]]], drop: /Flame/, tall: .062, to: 1400, size: 512, tint: [.92, .86, .72] },
+  radio_police: { id: '84f98f1e9b714858ac965307708860e4', rebake: true, tall: .297, to: 1900, err: .03, size: 512, tint: [.22, .27, .37], rough: .9 }, // the deputy's
   chair_farm: { id: '1fab28d84f694f65a039b643e6cd0ff0', tall: .96, to: 3000, size: 512, tint: [.74, .70, .66] },
   bed_iron: { id: '3b2ccb0cc5fc4dda8c929300ccd3d49c', turn: 180, scale: [.0080, .0076, .0096], to: 7000, size: 512, tint: [.86, .82, .76] },
   bed_girl: { id: 'b49dc1778b0b430cabdbad327d6e2e0d', long: 2.02, to: 9000, err: .02, flags: ['Permissive'], size: 512, tint: [.74, .66, .62] },
