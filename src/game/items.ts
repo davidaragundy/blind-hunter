@@ -70,11 +70,8 @@ function lighter() { // brass, his grandfather's kind, out of the old man's asht
 }
 /** Opens the lighter: 0 shut, 1 thrown back. */ export const flip = (o: T.Object3D, k: number) => { const l = o.getObjectByName('lid'); if (l) l.rotation.z = k * 2.1; };
 
-function candle() { // in a tin holder with a finger ring; the origin is at the ring
-  const wax = mat({ color: 0xe3d7b8, roughness: .55, emissive: 0x2a1c08, emissiveIntensity: .3 }), tin = mat({ color: 0x6f6a60, metalness: .9, roughness: 1, roughnessMap: rubbed(.35, .8) }), top = .062, p: number[][] = [[0, top - .004], [.006, top - .0035], [.0095, top + .001], [.0112, top + .0005], [.0112, top - .008], [.0114, .004], [.0118, 0]], body = lathe(p, 40), q = body.getAttribute('position'); for (let i = 0; i < q.count; i++) { const a = Math.atan2(q.getZ(i), q.getX(i)), y = q.getY(i); if (Math.hypot(q.getX(i), q.getZ(i)) > .009) { const k = 1 + .02 * Math.sin(a * 5 + y * 40); q.setX(i, q.getX(i) * k); q.setZ(i, q.getZ(i) * k); if (y > top - .001) q.setY(i, y + .0022 * Math.sin(a * 2 + 1)); } } body.computeVertexNormals(); const g = new T.Group(); g.add(mesh(body, wax));
-  for (let i = 0; i < 11; i++) { const a = i / 11 * 6.28 + r(-.2, .2), L = r(.008, .038), d = mesh(new T.CapsuleGeometry(r(.0012, .002), L, 4, 8), wax, Math.cos(a) * .0112, top - .002 - L / 2, Math.sin(a) * .0112); g.add(d); const e = mesh(new T.SphereGeometry(r(.002, .0027), 10, 8), wax, Math.cos(a) * .0114, top - .002 - L, Math.sin(a) * .0114); g.add(e); }
-  const wick = mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0, top - .006, 0], [.0002, top + .002, 0], [.0012, top + .007, .0004]].map((v) => new T.Vector3(...v as [number, number, number]))), 10, .0007, 6), mat({ color: 0x14100c, roughness: 1 })); wick.name = 'wick'; g.add(wick, mesh(lathe([[0, -.001], [.034, -.001], [.04, .002], [.045, .008], [.046, .0082], [.0464, .0076], [.041, 0], [.036, -.0032], [0, -.0032]], 56), tin), mesh(lathe([[.0128, 0], [.0128, .014], [.0136, .0146], [.0138, .0138], [.0138, 0]]), tin)); const ring = mesh(new T.TorusGeometry(.0115, .0014, 10, 32), tin, .056, .005); g.add(ring); g.position.set(-.056, -.005, 0); return group(g);
-}
+/** The candle in its pan, the very one that stands in the house: a downloaded one. Its handle is where his fingers hold it, and the origin; the wick is at WICK. */
+const RING = new T.Vector3(.054, .043, 0), TIP = new T.Vector3(-.0131, .134, -.0006); export const WICK = TIP.clone().sub(RING); export function chamberstick(parts: T.Mesh[]) { also('candle', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); } b.position.set(-RING.x, -RING.y, -RING.z); g.add(b); return g; }); }
 
 const bow = (R: number, h: number) => hole(disc(R), h, 0, R * .35);
 function flat(L: number, R: number, m: T.Material) { const s = new T.Shape(), w = .0036; s.moveTo(-w, 0); s.lineTo(-w, -L + .003); s.lineTo(-w + .003, -L); let y = -L; const x = w; s.lineTo(x - .0012, y + .001); for (let i = 0; i < 6; i++) { const d = [.0012, .0028, .0008, .0032, .002, .0006][i]; y += L * .11; s.lineTo(x - d, y - L * .04); s.lineTo(x - d, y); s.lineTo(x, y + L * .02); } s.lineTo(x, 0); s.closePath(); const b = bow(R, R * .28); return group(mesh(cut(s, .0019), m), mesh(cut(b, .0021), m, 0, R * .86)); }
@@ -128,12 +125,14 @@ function present() {
   const tag = paper('tag'); tag.scale.setScalar(.8); tag.rotation.set(-PI / 2, 0, .16); tag.position.set(.062, y + .003, .052); g.add(tag); return g;
 }
 
-const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, candle, lockpick, stone, gunkey, padkey, housekeys, ringkeys: housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
+const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, lockpick, stone, gunkey, padkey, housekeys, ringkeys: housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
 /** The pocket lamp that buttons to his shirt: a scanned one, with a light put behind its glass. Its glass is the origin, and it looks along -z. */
 export function pocketlamp(parts: T.Mesh[]) {
   also('chestlamp', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); }
     const t = new T.CanvasTexture(sheet(64, 64, (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#fff1d0'); r.addColorStop(.75, '#b98a4a'); r.addColorStop(1, '#2a1c0c'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); })), glow = mesh(new T.CircleGeometry(.0185, 28), mat({ color: 0x0a0a0a, roughness: .3, emissive: 0xffd9a0, emissiveMap: t, emissiveIntensity: 5 }), 0, .0300, .0190); glow.castShadow = false; b.add(glow); b.rotation.y = PI; b.position.set(0, -.0305, .0155); g.add(b); return g; });
 }
+/** The deputy's handheld: upright, its speaker towards +z, the middle of its body at the origin. */
+export function handheld(parts: T.Mesh[]) { also('radio', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); } b.position.y = -.08; g.add(b); return g; }); }
 const kept = new Map<string, T.Object3D>();
 /** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { MADE[id] ??= f; }
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;
