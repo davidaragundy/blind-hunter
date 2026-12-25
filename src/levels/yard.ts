@@ -72,7 +72,7 @@ async function story(s: Stage) {
   })();
 
   // The dining room window, with a stone or with the wrench.
-  let threw = false; const hell = () => { if (threw) return; threw = true; void think('D14', 'Oh, to hell with it.'); };
+  let threw = false; const hell = () => { if (threw) return; threw = true; void think('D14', 'Ah, the hell with it!'); };
   void (async () => { while (!pane.broken && !inside) { await s.until(() => has('stone')); if (inside) return; while (has('stone') && !pane.broken) { await s.use(WINDOW, 'Get ready to throw', 4.5); if (inside || pane.broken) return; if (!has('stone')) break; hell(); s.goal('Get into the house', touch ? 'Aim at the glass and press the shoot button' : 'Aim at the glass and click'); await s.game.hands.ready?.('stone'); await s.wait(.5); s.goal('Get into the house', 'That back door has seen better days.'); }
     /* missed: there is a whole row of them */ await s.wait(1.6); if (!pane.broken && !inside) { stone.taken = false; stone.pivot.visible = true; } } })();
   void (async () => { await s.until(tool.has); await s.use(WINDOW, 'Smash the window', 1.7); if (inside || pane.broken) return; hell(); const at = new T.Object3D(), H = s.game.hands, hit = () => pane.smash(at.position, V(-1, 0, 0)); at.position.set(13.47, 1.5, 7.6); at.lookAt(14.47, 1.5, 7.6); at.updateMatrixWorld(true); if (H.smash) await H.smash(at, hit); else await H.act({ grip: 'push', at, seconds: .3, move: () => {}, held: hit }); })();
