@@ -148,6 +148,8 @@ def cuff(h, H, co, w, look, put, material, r):
         size = (1024, 512); X, Y = np.meshgrid((np.arange(1024) + .5) / 1024, (np.arange(512) + .5) / 512); girth = .30; V = Y * v[-1] + (0 if name == 'Sleeve' else .31); T = .0520; q = np.stack([np.cos(X * 2 * np.pi) * .05, np.sin(X * 2 * np.pi) * .05, V], -1); a, b = X * round(girth / T) * T, V; wob = .0010 * noise(q * 40); band = lambda x, lo, hi: (lambda k: step(lo - .02, lo, k) * step(hi + .02, hi, k))(((x + wob) / T) % 1); c = np.zeros((512, 1024, 3), np.float32) + rgb(.60, .435, .155)
         for x in (a, b): c = mix(c, rgb(.27, .17, .075), band(x, .10, .34) * .52); c = mix(c, rgb(.78, .69, .47), band(x, .66, .71) * .55); c = mix(c, rgb(.27, .17, .075), band(x, .80, .83) * .5)
         thread = np.sin(2 * np.pi * a / .0013) * np.sin(2 * np.pi * b / .0013); c = c * (.92 + .12 * thread)[..., None] * (1 + .14 * fbm(q * 26, 4))[..., None] * 1.12; damp = fbm(q * 14 + 5, 5); c = mix(c, c * rgb(.46, .38, .28), step(.0, .45, damp) * .5); hh = thread * .00006 + fbm(q * 45, 4) * .0014 + np.abs(noise(q * np.array([22, 22, 60]))) * .0016
+        if look.get('shirt') == 'good': # the cloth of his real shirt
+            import worn; from scipy.ndimage import map_coordinates; f_, h_ = worn.flannel(); at_ = [(b / .115 % 1) * 1023, (X * round(girth / .0575) * .5 % 1) * 1023]; c = np.stack([map_coordinates(f_[..., k], at_, order=1) for k in range(3)], -1) * (1 + .10 * fbm(q * 26, 4))[..., None]; c = mix(c, c * rgb(.46, .38, .28), step(.0, .45, damp) * .3); hh = hh - thread * .00006 + map_coordinates(h_, at_, order=1)
         if name == 'Cuff':
             for s in (.0, .5): # stitching near the hem, and the line of dirt on every fold
                 pass
