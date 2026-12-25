@@ -205,7 +205,7 @@ export class Father implements Hands {
     await this.each(() => R.idle || n !== this.n); if (n !== this.n) return true; H.put = 0; this.doing = false; if (busy) void this.draw(n); return true;
   }
   private litter: T.Object3D[] = [];
-  /** Something heard from where a hand is. */ private hear(n: string, h: Hand, v = .7) { this.hunter.play(n, h.now.p, v); }
+  /** Something heard from where a hand is. */ /** Nothing his hands do is heard. */ quiet = false; private hear(n: string, h: Hand, v = .7) { if (!this.quiet) this.hunter.play(n, h.now.p, v); }
   private clear() { for (const o of this.using) o.removeFromParent(); this.using = []; }
   /** Seconds that pass, told as they go from 0 to 1. False once something stopped him. */
   private async over(seconds: number, f: (k: number) => void = () => {}) { let t = 0, on = true; const n = this.n; await this.each((dt) => { t += dt; if (n !== this.n || !this.treating()) { on = false; return true; } f(clamp(t / seconds)); return t >= seconds; }); return on; }
