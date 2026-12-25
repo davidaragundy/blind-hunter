@@ -14,6 +14,7 @@ export const MODELS = {
   basin_wall: { id: '6f5a66deecf348c1a6ebed0ce38b810d', tall: .47, to: 3500, size: 512, tint: [.80, .78, .70] },
   medicine_cabinet: { id: '9a092f5d0f3a4373a21fe30bafbe5488', drop: /Door|Lock/, tall: .50, to: 250, tint: [.86, .84, .78] },
   medicine_door: { id: '9a092f5d0f3a4373a21fe30bafbe5488', keep: /Door/, tall: .50, to: 700, tint: [.86, .84, .78] },
+  chair_farm: { id: '1fab28d84f694f65a039b643e6cd0ff0', tall: .96, to: 3000, size: 512, tint: [.74, .70, .66] },
   bed_iron: { id: '3b2ccb0cc5fc4dda8c929300ccd3d49c', turn: 180, scale: [.0080, .0076, .0096], to: 7000, size: 512, tint: [.86, .82, .76] },
   bed_girl: { id: 'b49dc1778b0b430cabdbad327d6e2e0d', long: 2.02, to: 9000, err: .02, flags: ['Permissive'], size: 512, tint: [.74, .66, .62] },
   wardrobe_old: { id: '6d24242b16864a3faec6d1662925cd52', tall: 1.98, to: 5000 },
