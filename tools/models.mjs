@@ -14,7 +14,6 @@ export const MODELS = {
   medicine_door: { id: '9a092f5d0f3a4373a21fe30bafbe5488', keep: /Door/, tall: .50, to: 700, tint: [.86, .84, .78] },
   bed_iron: { id: 'a43e81a6edad473b82ed33f9c2dfd284', tall: .92, to: 2400, tint: [.60, .57, .50] },
   bed_girl: { id: 'b49dc1778b0b430cabdbad327d6e2e0d', long: 2.02, to: 9000, err: .02, flags: ['Permissive'], size: 512, tint: [.74, .66, .62] },
-  bed_double: { id: '4a9aa945299a45af93bae3b1c1ca886c', fill: [1.86, 1.28, 2.12], to: 5000, tint: [.74, .68, .60] },
   wardrobe_old: { id: '6d24242b16864a3faec6d1662925cd52', tall: 1.98, to: 5000 },
   wardrobe_big: { id: '8d2a40bb2f3940d3a8d050391327a2de', turn: 180, tall: 2.08, to: 1100, tint: [.8, .74, .68] },
   vanity_old: { id: 'fa61681b6f084c81a2b0ee28218f404a', tall: 1.46, to: 7000 },
