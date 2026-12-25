@@ -27,11 +27,13 @@ def dress(h, tri, old):
     far, i = tree.query(p, 10); q = 1 / (far + .008) ** 2; q /= q.sum(1, keepdims=True); W = (h.weights[use][i] * q[..., None]).sum(1); far, i = cKDTree(old['co']).query(p, 12); q = 1 / (far + .01) ** 2; q /= q.sum(1, keepdims=True); skirt = ramp(H['pelvis'][1] + .06, H['pelvis'][1] - .06, p[:, 1])[:, None]; W = W * (1 - skirt) + (old['w'][i] * q[..., None]).sum(1) * skirt
     for _ in range(4): m = np.zeros_like(W); np.add.at(m, e[:, 0], W[e[:, 1]]); W = W * .5 + m / count * .5
     W /= W.sum(1, keepdims=True); n = normals(p, T); far, i = cKDTree(p).query(h.co, 3); deep = (((h.co[:, None] - p[i]) * n[i]).sum(-1)).max(1); hide = np.where((deep < -.002) & (far[:, 0] < .05) & (h.co[:, 1] < neck - .03) & (h.co[:, 1] > p[:, 1].min() + .05))[0]
+    trunk = sum(h.weights[:, h.names.index(b)] for b in ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05') if b in h.names); hide = np.union1d(hide, np.where((trunk > .6) & (h.co[:, 1] < neck - .10) & (h.co[:, 1] > H['pelvis'][1]))[0]) # her trunk is never seen, so it is not there
     for q in 'lr': # and no arm inside the sleeve
         a, e, f = H[f'upperarm_{q}'], H[f'lowerarm_{q}'], H[f'hand_{q}']; own = h.weights[:, [h.names.index(f'lowerarm_{q}')]].sum(1); up = h.weights[:, [h.names.index(f'upperarm_{q}')]].sum(1); hide = np.union1d(hide, np.where(((up > .5) & ((h.co - a) @ unit(e - a) > .03)) | ((own > .5) & ((h.co - e) @ unit(f - e) < 4.6 * k - np.linalg.norm(e - a) - .035)))[0])
-    fl = s.colour; r, g, b = fl[..., 0], fl[..., 1], fl[..., 2]; lum = fl.mean(-1); lum = np.where(lum > .97, .8, lum); c = np.zeros_like(fl) + np.array([.115, .185, .315], np.float32)
-    for on, to in ((np.clip((np.minimum(r, g) - b - .35) * 3, 0, 1), (.20, .30, .47)), (np.clip((b - r - .15) * 5, 0, 1), (.30, .40, .55)), (np.clip((.42 - lum) * 5, 0, 1), (.045, .075, .15)), (np.clip((r - b - .28) * 5, 0, 1) * (g < .78) * (lum > .42), (.155, .235, .385))): c = c + (np.array(to, np.float32) - c) * on[..., None]
-    belt = np.zeros(lum.shape, bool); belt[285:512, 145:430] = True; c[belt] = (fl[belt] * .55 + .008)
+    # Sunday gingham, photographed: Poly Haven's 'Gingham Check' (raw/cloth/gingham_check.jpg, the 1k colour picture), its green threads dyed blue. The model's own flowers are as big as hands. Its sewing pieces lie flat in the picture, so the checks run with the cloth
+    from PIL import Image
+    fl = s.colour; g = np.asarray(Image.open('raw/cloth/gingham_check.jpg').convert('L'), np.float32) / 255; lo, hi = np.percentile(g, [4, 96]); g = np.clip((g - lo) / (hi - lo), -.05, 1.05); M = 2048; metres = 19.6 * k / M; f = 1024 / .150 * metres; tile = np.asarray(Image.fromarray(g).resize((round(1024 / f),) * 2, Image.LANCZOS)); i = np.arange(M) % len(tile); g = tile[np.ix_(i, i)][..., None]
+    c = np.array([.085, .15, .30], np.float32) * (1 - g) + np.array([.60, .61, .59], np.float32) * g; belt = np.zeros((M, M), bool); belt[570:1024, 290:860] = True; big = np.asarray(Image.fromarray((fl * 255).clip(0, 255).astype(np.uint8)).resize((M, M), Image.LANCZOS), np.float32) / 255; c[belt] = big[belt] * .55 + .008
     return dict(co=p, fv=np.c_[T, T[:, 2]], fu=np.c_[s.tri, s.tri[:, 2]], uv=s.uv * [1, -1] + [0, 1], w=W, hide=hide, dir=old['dir'], picture=c)
 
 
