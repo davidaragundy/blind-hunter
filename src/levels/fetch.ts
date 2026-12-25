@@ -1,5 +1,5 @@
 /** Everybody else is out. He goes back down for the old man, who sits by the stove as he told his girl he would. */
-import * as T from 'three'; import type { Stage } from '../game/stage'; import { Trail } from '../game/trail'; import { clamp, flat } from '../engine/maths'; import { cast, sling, tell } from './house';
+import * as T from 'three'; import type { Stage } from '../game/stage'; import { Trail } from '../game/trail'; import { clamp, flat, yawOf } from '../engine/maths'; import { cast, sling, tell } from './house';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), COT = { x: 6.62, z: 3.2 };
 /** Where the stairs are, and how high he is on them. */ export const rise = (x: number, z: number) => x > 7.2 ? clamp((8.75 - z) * .869, 0, 2.65) : 0;
 
@@ -14,8 +14,8 @@ export async function fetch1(s: Stage, wake: () => void) {
 
   // He isn't hiding, and he isn't waiting for him.
   await s.until(() => flat(you.pos, COT) < 1.7 && s.looks(pa.mouth, 3, 50)); await s.wait(.5); await say('A107', 'Is it morning?'); await s.wait(1.1); await think('D151', '... Yeah. It’s morning, Mr. Toler. You can open the door now.'); s.found();
-  for (;;) { await s.use(at.copy(pa.mouth).setY(1.0), 'Give him your hand', 1.9); you.held = true; s.goal(''); const ok = await s.game.hands.lend!(pa, { met: () => play('takeCloth', at, .5) }); if (ok) break; pa.raise.k = 0; pa.act('Sit_Fire', true, .4); you.held = false; }
-  const trail = new Trail(you, pa, s.level, rise); void s.each((dt) => trail.tick(dt)); you.held = false; await s.wait(.6); await say('A108', 'She’ll be cold. ... Where’s her coat?'); s.goal('Bring him out', 'Slowly.'); pa.look.only('');
+  for (;;) { await s.use(at.copy(pa.mouth).setY(1.0), 'Give him your hand', 1.9); you.held = true; s.goal(''); const ok = await s.game.hands.lend!(pa, { met: () => { play('takeCloth', at, .5); /* up and forward, out from under the pipe */ const x = pa.pos.x; let t = 0; void s.each((dt) => { t += dt; const k = clamp((t - 1) / 1.6); pa.place(x + .5 * k * k * (3 - 2 * k), pa.pos.z); return t > 2.7; }); } }); if (ok) break; pa.raise.k = 0; pa.act('Sit_Fire', true, .4); you.held = false; }
+  /* he stands there, an old man in a cellar: a step back, and look at him */ { const d = you.pos.clone().sub(pa.pos).setY(0).normalize(), far = 1.3; you.held = true; await s.glide({ x: pa.pos.x + d.x * far, z: pa.pos.z + d.z * far, yaw: yawOf({ x: -d.x, z: -d.z }), pitch: Math.atan2(pa.mouth.y + .04 - you.eye.y, far) * 57.3 }, .8); } await s.wait(.4); await say('A108', 'She’ll be cold. ... Where’s her coat?'); const trail = new Trail(you, pa, s.level, rise); void s.each((dt) => trail.tick(dt)); you.held = false; s.goal('Bring him out', 'Slowly.'); pa.look.only('');
 
   // Up, a step at a time.
   await s.use(V(7.78, .9, 8.6), 'Go up the stairs', 1.6); you.held = true; s.goal(''); await s.glide({ x: 7.78, z: 8.75, yaw: 270, pitch: 12 }, 1.1); void s.glide({ z: 5.9, rise: rise(7.78, 5.9), pitch: 6 }, 6.6, .3); s.carry(['stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'stairs', 'boards', 'boards'], .4, .72); await s.wait(4.3); s.mark('morning'); s.leave('sundays', 'back');
