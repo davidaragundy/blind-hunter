@@ -8,6 +8,7 @@ export type Sky = { zenith: number[]; horizon: number[]; /** How high the black 
 /** Shared by every material: how bright the flames are right now, 1 on average. */
 export const flame = { value: 1 }; /** How much of the light that never flickers is on. */ export const steady = { value: 1 };
 const none = new T.Data3DTexture(new Uint8Array(4), 1, 1, 1); none.needsUpdate = true; /** Light in the air, for things without their own: four blocks on top of each other. */ const air = { value: none as T.Data3DTexture }, airAt = { value: new T.Vector4() }, airSize = { value: new T.Vector4(1, 1, 1, 1) }, airOn = { value: 0 };
+/** The light in the air goes along with somebody who sits in something that drives: metres north of where it was worked out. */ let gone = 0; export const ride = (z: number) => { airAt.value.y += gone - z; gone = z; };
 const HEAD = `attribute vec3 light0; attribute vec4 way0; attribute vec3 light1; attribute vec4 way1; varying vec3 vL0; varying vec3 vL1; varying vec3 vW0; varying vec3 vW1; varying vec4 vAir;`;
 /** Teaches a material to use it. Things without baked light get none, or what is in the air around them when `air` is set. */
 /** Not a mark on the material itself: a copy would carry the mark but not the lesson. */ const taught = new WeakSet<T.Material>();
@@ -41,7 +42,7 @@ export class Baked {
     meshes.forEach((m, i) => { const g = new T.BufferGeometry(), old = m.geometry; this.own.push(g); for (const k in old.attributes) g.setAttribute(k, old.attributes[k]); g.setIndex(old.index); g.boundingBox = old.boundingBox; g.boundingSphere = old.boundingSphere; (g as any).boundsTree = (old as any).boundsTree; const c = counts[i]; sets.forEach((s, k) => { g.setAttribute('light' + k, new T.BufferAttribute(s.l.subarray(at * 4, (at + c) * 4), 4, true)); g.setAttribute('way' + k, new T.BufferAttribute(s.w.subarray(at * 4, (at + c) * 4), 4, true)); }); m.geometry = g; at += c; });
     const [nx, ny, nz] = [0, 4, 8].map((k) => d.getUint32(o + k, true)), [x0, z0, step, y0, dy] = [12, 16, 20, 24, 28].map((k) => d.getFloat32(o + k, true)); o += 32; const from = new Uint16Array(b.slice(o, o + nx * ny * nz * 32)), to = new Uint16Array(nx * ny * 4 * nz * 4); // half floats
     for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) for (let k = 0; k < 4; k++) { const a = ((z * ny + y) * nx + x) * 16 + k * 4, t = ((z * ny * 4 + k * ny + y) * nx + x) * 4; for (let c = 0; c < 4; c++) to[t + c] = from[a + c]; }
-    const t = new T.Data3DTexture(to, nx, ny * 4, nz); t.type = T.HalfFloatType; t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; this.air = t; air.value = t; airAt.value.set(x0, z0, step, y0); airSize.value.set(nx, ny, nz, dy); airOn.value = 1;
+    const t = new T.Data3DTexture(to, nx, ny * 4, nz); t.type = T.HalfFloatType; t.format = T.RGBAFormat; t.minFilter = t.magFilter = T.LinearFilter; t.needsUpdate = true; this.air = t; air.value = t; airAt.value.set(x0, z0, step, y0); gone = 0; airSize.value.set(nx, ny, nz, dy); airOn.value = 1;
   }
 }
 /** Wooded ridges and clouds all round, a third of a turn joined end to end (tools/sky.py). Until it has arrived the hills are drawn plainly. */
