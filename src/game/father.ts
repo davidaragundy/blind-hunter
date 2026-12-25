@@ -436,8 +436,8 @@ export class Father implements Hands {
     else if (this.guard && !want) { this.guard = 0; if (!this.doing) void h.home(.45); } this.gust = chase(this.gust, c ? clamp(v / 2.2) * (this.guard && h.near ? .12 : 1) : 0, 5, dt);
   } private gust = 0;
   async listen(id: string, on: (phone: T.Object3D) => Promise<unknown>, long = .75) {
-    const n = ++this.n, h = this.free, H = this.hunter; this.drop(); this.doing = true; if (this.lit) H.put = 1; const busy = h === this.right && this.full; if (busy && !await this.stow(n)) return; const o = h.hold(model(id).clone(), 'phone', 'palm', Q(0, 0, 0), V(0, .045, .015)); this.using.push(o); H.holds = H.tending = true;
-    await h.go(h.seen(.05, -.13, -.33, 112, 0, 176), 'phone', .5); if (n !== this.n) return; const look = h.seen(.05, -.13, -.33, 112, 0, 176); h.keep(look); await this.wait(long, n); if (n !== this.n) return; await h.go(h.seen(.15, -.135, .0, 98, 0, 84), 'phone', .5); if (n !== this.n) return; h.keep(h.seen(.15, -.135, .0, 98, 0, 84));
+    const n = ++this.n, h = this.free, H = this.hunter; this.drop(); this.doing = true; if (this.lit) H.put = 1; const busy = h === this.right && this.full; if (busy && !await this.stow(n)) return; const o = h.hold(model(id).clone(), 'phone', 'palm', Q(0, 0, -32 * h.side), V(.012 * h.side, .045, .013)); this.using.push(o); H.holds = H.tending = true;
+    await h.go(h.seen(.05, -.13, -.33, 112, 28, 176), 'phone', .5); if (n !== this.n) return; const look = h.seen(.05, -.13, -.33, 112, 28, 176); h.keep(look); await this.wait(long, n); if (n !== this.n) return; await h.go(h.seen(.165, -.14, .035, 98, 24, 84), 'phone', .5); if (n !== this.n) return; h.keep(h.seen(.165, -.14, .035, 98, 24, 84));
     H.tending = false; await on(o); if (n !== this.n) return; H.tending = true; await h.go(look, 'phone', .4); if (n !== this.n || !await this.wait(.5, n)) return; H.holds = H.tending = false; await h.home(.45); if (n !== this.n) return; this.clear(); if (busy && !await this.draw(n)) return; H.put = this.lit ? 1 : 0; this.doing = false;
   }
   picking: { pin: number; of: number; lift: number; gives: boolean } | null = null;
