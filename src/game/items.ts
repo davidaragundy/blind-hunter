@@ -135,7 +135,9 @@ export function pocketlamp(parts: T.Mesh[]) {
     const t = new T.CanvasTexture(sheet(64, 64, (x) => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(.3, '#fff1d0'); r.addColorStop(.75, '#b98a4a'); r.addColorStop(1, '#2a1c0c'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); })), glow = mesh(new T.CircleGeometry(.0185, 28), mat({ color: 0x0a0a0a, roughness: .3, emissive: 0xffd9a0, emissiveMap: t, emissiveIntensity: 5 }), 0, .0300, .0190); glow.castShadow = false; b.add(glow); b.rotation.y = PI; b.position.set(0, -.0305, .0155); g.add(b); return g; });
 }
 const kept = new Map<string, T.Object3D>();
-/** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { MADE[id] ??= f; }
+const filed = new Set<string>(); /** A thing that has a file of its own. */ export function also(id: string, f: () => T.Object3D) { if (filed.has(id)) return; filed.add(id); MADE[id] = f; kept.delete(id); }
+/** The stone out of the row along the house: in his hand and in the bag it is the very one he took. */
+export function rowstone(from: T.Mesh) { const g = from.geometry.clone().center(), was = from.material as T.MeshStandardMaterial, m = mat({ map: was.map, normalMap: was.normalMap, roughness: .92, color: was.color.getHex() }); g.rotateZ(PI / 2); g.scale(.74, .74, .74); also('stone', () => mesh(g, m)); }
 /** Is there a model for it? */ export const made = (id: string) => id in MADE;
 /** One of them, to put down or to hold. They share their surfaces, so many cost little. */
 export function model(id: string, count = 1): T.Object3D { const k = id === 'shells' ? id + Math.min(5, count) : id; let o = kept.get(k); if (!o) { const f = MADE[id]; if (!f) throw new Error('no model of ' + id); seed = [...id].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7) >>> 0; o = id === 'shells' ? shells(Math.min(5, count)) : f(); litAll(o); kept.set(k, o); } const c = o.clone(); c.name = id; return c; }

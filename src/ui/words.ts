@@ -7,6 +7,12 @@ const CAST: Record<string, [string, string?]> = { D: ['Eric'], N: ['Kayla'], A: 
 /** Starting in the middle, for a test: from which stage on he knows whom. */ const BY = [['steel', 'R'], ['drawer', 'J'], ['torn', 'A'], ['fire', 'C']];
 type Row = { by: string; id: string; text: string; left: number; el: HTMLElement; parts?: [number, string][]; t: number };
 const KEY = 'blind-hunter-names';
+/** Long speeches come in parts of two lines at most, cut where a sentence or a breath ends, each for as long as it takes to say. */ const PART = 76;
+export function cut(text: string, seconds: number): [number, string][] | undefined {
+  if (text.length <= PART) return; const bits = text.match(/[^.!?]*[.!?…]+["”’]?\s*|.+$/g) ?? [text], fine = bits.flatMap((b) => b.length <= PART ? [b] : b.match(/[^,;:]+[,;:]?\s*/g) ?? [b]), all: string[] = []; for (const b of fine) { const last = all.at(-1); if (last !== undefined && (last + b).trim().length <= PART) all[all.length - 1] += b; else all.push(b); }
+  /* a word or two never stand alone at the end */ if (all.length > 1 && all.at(-1)!.trim().length < 14) all.splice(-2, 2, all.at(-2)! + all.at(-1)!);
+  let at = 0; return all.map((b) => { const t = at / text.length * seconds; at += b.length; return [t, b.trim()]; });
+}
 export class Words {
   el = document.createElement('div'); private rows: Row[] = []; private met = new Set<string>(); private told = '';
   constructor(/** The recordings that can be heard now. */ private heard: () => string[], /** How long one is, or 0. */ private length: (id: string) => number, /** Its phrases and when each begins, if that is known. */ private phrases: (id: string) => [number, string][] | undefined) { this.el.className = 'say'; this.el.setAttribute('role', 'status'); this.el.hidden = true; try { this.met = new Set(JSON.parse(localStorage.getItem(KEY) ?? '[]')); } catch { /* a private window */ } }
@@ -15,7 +21,7 @@ export class Words {
   /** Said now. Whoever has finished makes room; whoever is still talking stays. No text: silence. id: the recording. */
   say(text: string, seconds: number, id = '') {
     if (!text) { this.clear(); return; } if (this.told) { this.meet(this.told); this.told = ''; } const by = this.by(id), on = this.heard();
-    for (const r of [...this.rows]) if (r.by !== by && (!r.id || !on.includes(r.id))) this.drop(r); this.row(by, id, text, seconds, this.length(id) ? this.phrases(id) : undefined); if (TOLD[id]) this.told = TOLD[id];
+    for (const r of [...this.rows]) if (r.by !== by && (!r.id || !on.includes(r.id))) this.drop(r); this.row(by, id, text, seconds, (this.length(id) ? this.phrases(id) : undefined) ?? cut(text, this.length(id) || seconds)); if (TOLD[id]) this.told = TOLD[id];
   }
   /** Everybody who talks at this moment of a finished track. */
   now(all: { id: string; text: string }[]) { const by = all.map((a) => this.by(a.id)); for (const r of [...this.rows]) if (!by.includes(r.by)) this.drop(r); for (const a of all) this.row(this.by(a.id), a.id, a.text, 1); }

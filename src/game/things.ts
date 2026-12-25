@@ -33,6 +33,7 @@ export class Thing {
   }
   private tell(w: Parameters<Thing['on'][0]>[0]) { for (const f of [...this.on]) f(w); } private noise(n: string | undefined, v = .8, far = 4) { if (n) { this.sound.play(n, HINGED.has(n) ? this.hinge : this.at, v); this.level.noise(this.at, far); } }
   /** Where it turns, as high as the hand. */ private get hinge() { const h = this.pivot.getWorldPosition(new T.Vector3()); return this.d.kind === 'turn' && Math.abs(this.axis.y) > .7 ? h.setY(this.at.y) : h; }
+  /** What it looks like. */ get looks() { return this.meshes[0]; }
   /** Something to read: it stays where it is. */ get paper() { return this.d.kind === 'take' && !!this.d.item && ITEMS[this.d.item.id].use === 'read'; }
   /** Not here any more: he has it. A paper he has read still lies there. */ gone() { this.taken = true; if (!this.paper) this.pivot.visible = false; }
   /** Told how a door or drawer moves, for its sound. latch: it lets go. swing: every frame it moves, speed in degrees (or metres) a second. stop: as far as it goes. frame: shut. held: somebody is in the way. */ onMove: ((what: 'latch' | 'swing' | 'stop' | 'frame' | 'held', speed: number, at: number) => void)[] = []; /** Where it could touch something loose, until it has its real shape. */ private reach: T.Box3 | null = null; private pace = 0; private was = 0;
