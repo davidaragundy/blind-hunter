@@ -304,6 +304,13 @@ def sock(co, tri, w, heel, ball, tip, rise=.17):
     p = p + normals(p, t) * .0045; p[:, 1] = np.maximum(p[:, 1], .001); return p, t, use
 
 
+def canvas(P, joints, sleeve=0.):
+    """Work jacket canvas, photographed: Poly Haven's 'Denim Fabric 04' (raw/cloth/denim_fabric_04.jpg, the 1k colour picture), only its threads and slubs, for our own dye."""
+    from PIL import Image
+    im = np.asarray(Image.open('raw/cloth/denim_fabric_04.jpg').convert('L').resize((512, 512), Image.LANCZOS), np.float32) / 255; soft = np.asarray(Image.fromarray(im).resize((16, 16), Image.BOX).resize((512, 512), Image.BICUBIC)); im = np.clip(1 + (im / soft - 1) * 2, .5, 1.5); a, b = woven(P, joints, sleeve); q = lambda u: (u / .62 % 1 * 512).astype(int) % 512
+    return rgb(.36, .355, .34) * (.80 * im[q(b), q(a)] * (1 + .22 * fbm(P * 26 + 4, 4)))[..., None]
+
+
 def wool(P, seed):
     """Grey ribbed knitting, darned at the heel. Colour and height."""
     Q = P + seed; y = P[..., 1] * .75 + P[..., 2] * .6; a = np.arctan2(P[..., 0] - np.sign(P[..., 0]) * .1, P[..., 2]) * .05 + P[..., 0]; rib = .5 + .5 * np.sin(2 * np.pi * a / .0042); row = .5 + .5 * np.sin(2 * np.pi * y / .0030 + 3 * np.abs(((a / .0042) % 1) - .5)); h = rib * .0007 + row * .0004 * rib + fbm(Q * 300, 2) * .0003; c = rgb(.36, .355, .34) * (.55 + .5 * rib * (.6 + .4 * row))[..., None] * (1 + .25 * fbm(Q * 30, 4))[..., None]; return mix(c, c * rgb(.55, .47, .37), step(.03, .004, P[..., 1] + .012 * noise(Q * 40)) * .8), h

@@ -114,3 +114,87 @@ def hat(h, face, skin):
         q = (co - mid) @ R; out = np.hypot(q[:, 0] / (hw + .006), q[:, 2] / ((z1 - z0) / 2 + .006)); k = np.clip((q[:, 1] + .022) / .020, 0, 1); f = np.where(out > 1, 1 - k * (1 - 1 / np.maximum(out, 1)), 1); q = q * np.stack([f, 1 + 0 * f, f], 1); q[:, 1] = np.minimum(q[:, 1], .045); return q @ R.T + mid
     _, one = np.unique(np.round(s.co * 200).astype(int), axis=0, return_inverse=True); one = one.ravel(); sm = np.zeros((one.max() + 1, 3)); np.add.at(sm, one, s.no); no = sm[one]; no = no / np.maximum(np.linalg.norm(no, axis=1, keepdims=True), 1e-6); no = np.where((no * s.no).sum(1, keepdims=True) > .3, no, s.no)
     return p, no @ R.T, s.uv, s.tri, s.colour, s.bump, tuck
+
+
+def boots(h, old, suit, kind):
+    """Shoes scanned from real ones: 'Priest Karol Wojtyla's sports shoes' by Virtual Museums of Malopolska (laced ankle boots) or 'Worn Hugo Boss Sneaker' by inciprocal, one shoe, mirrored for the other foot; its maker's name is painted out. old: the shoes this body wore before, for where the feet stand. Same shape as Human.wear()."""
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    file, dye, grey = {'brown': ('boots_kw', (.80, .77, .74), .12), 'tan': ('boots_kw', (1.0, .88, .72), .25), 'black': ('boots_kw', (.34, .34, .36), .9), 'sneaker': ('sneaker_ip', (1.1, 1.1, 1.15), .5)}[kind]; s = Sculpture(at_(file), 0)
+    key, w = np.unique(s.co.round(4), axis=0, return_inverse=True); w = w.ravel(); T = w[s.tri]; ok = (T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2]); T, F = T[ok], s.tri[ok]
+    l = connected_components(coo_matrix((np.ones(len(T) * 2), (np.r_[T[:, 0], T[:, 1]], np.r_[T[:, 1], T[:, 2]])), (len(key),) * 2), False)[1]; big = np.argsort(-np.bincount(l))[:2 if file == 'boots_kw' else 1]; near = np.stack([cKDTree(key[l == b]).query(key)[0] for b in big], 1).argmin(1)
+    def stand(p, front=None): # its heel, the way it points, how long it is
+        y0 = p[:, 1].min(); H_ = np.ptp(p[:, 1]); q = p[p[:, 1] < y0 + .22 * H_][:, [0, 2]]; c = (q.min(0) + q.max(0)) / 2; d = np.linalg.svd(q - q.mean(0), full_matrices=False)[2][0]; t = (p[:, [0, 2]] - c) @ d; ends = [p[t > np.percentile(t, 92)][:, 1].max(), p[t < np.percentile(t, 8)][:, 1].max()]
+        if (front is None and ends[0] > ends[1]) or (front is not None and d @ front < 0): d = -d
+        t = p[:, [0, 2]] @ d; side = np.array([d[1], -d[0]]); u = p[:, [0, 2]] @ side; L = np.ptp(t); low = p[:, 1] < y0 + .3 * H_; part = lambda a, b: (lambda m: (u[m].min() + u[m].max()) / 2)(low & (t >= t.min() + a * L) & (t <= t.min() + b * L)); heel, ball, tip = part(0, .25), part(.6, .75), part(.96, 1)
+        return dict(y=y0, d=d, side=side, t=t - t.min(), u=u - (heel + ball) / 2, t0=t.min(), u0=(heel + ball) / 2, L=L, lean=tip - ball - (ball - heel) * .55, wide=np.ptp(u[low]))
+    mine = []
+    for b in range(len(big)): v = np.where(near == b)[0]; mine.append((v, stand(key[v]))); print('shoe', kind, b, {k: np.round(x, 3) for k, x in mine[-1][1].items() if np.ndim(x) == 0})
+    co, fv, fu, o = [], [], [], 0; worn_ = np.unique(old['fv'])
+    for q, sg in (('l', 1), ('r', -1)):
+        c = old['co'][worn_]; c = c[c[:, 0] * sg > 0]; a = stand(c, np.array([0, 1.])); a['y'] = max(a['y'], -.004); # on the floor, not in it
+        print('foot', q, {k: np.round(x, 3) for k, x in a.items() if np.ndim(x) == 0})
+        # the big toe is on the inner side: that tells left from right
+        inner = np.sign(-sg * a['side'][0]); b = next((m for m in mine if np.sign(m[1]['lean']) == inner), None); flip = b is None; v, m = b or mine[0]; k = a['L'] * 1.03 / m['L']; u = m['u'] * k * (-1 if flip else 1); t = m['t'] * k - .015 * a['L']
+        p = (a['t0'] + t)[:, None] * a['d'] + (a['u0'] + u)[:, None] * a['side']; p = np.stack([p[:, 0], a['y'] + (key[v][:, 1] - m['y']) * k, p[:, 1]], 1); top = np.ptp(p[:, 1]); at = np.full(len(key), -1); at[v] = np.arange(len(v)); f = np.where((at[T] >= 0).all(1))[0]; tt = at[T[f]]; ff = F[f]
+        turn = np.linalg.det(np.stack([[a['d'][0], 0, a['d'][1]], [0, 1, 0], [a['side'][0], 0, a['side'][1]]])) * np.linalg.det(np.stack([[m['d'][0], 0, m['d'][1]], [0, 1, 0], [m['side'][0], 0, m['side'][1]]])) * (-1 if flip else 1)
+        if turn < 0: tt, ff = tt[:, ::-1], ff[:, ::-1]
+        # the shaft leans with the shin and stays inside the trouser leg
+        foot, knee = h.head_at[f'foot_{q}'], h.head_at[f'calf_{q}']; up = ramp(a['y'] + .06, a['y'] + top, p[:, 1]); d = unit(knee - foot); ring = p[p[:, 1] > a['y'] + top * .85]; mid = (ring.min(0) + ring.max(0)) / 2; want = foot + d * (mid[1] - foot[1]) / d[1]; print('shaft moves', np.round(want - mid, 3)); p = p + ((want - mid) * [1, 0, 1])[None] * up[:, None] * (.8 if file == 'boots_kw' else 0)
+        if suit is not None:
+            use = np.unique(suit['fv']); use = use[(suit['co'][use, 1] < .4) & (suit['co'][use, 0] * sg > 0)]
+            if len(use):
+                sn = normals(suit['co'], np.r_[suit['fv'][:, :3], suit['fv'][:, [0, 2, 3]]])[use]; leg = cKDTree(suit['co'][use]); hem = suit['co'][use][:, 1].min(); by = cKDTree(p).query(p, 24)[1]
+                for turn in range(4):
+                    far, i = leg.query(p); out = ((p - suit['co'][use][i]) * sn[i]).sum(1); go = sn[i] * [1, 0, 1] * (np.clip(out + .007, 0, .03) * (out < .04) * ramp(hem - .018, hem + .004, p[:, 1]))[:, None]
+                    if turn < 2: # laces, tongue and leather go together
+                        for _ in range(3): go = go[by].mean(1)
+                    p = p - go
+        co.append(p); fv.append(tt + o); fu.append(ff); o += len(p)
+    p, tt, ff = np.concatenate(co), np.concatenate(fv), np.concatenate(fu); body = np.unique(h.fv[h.group == 0]); body = body[h.co[body, 1] < p[:, 1].max() + .1]; ends = {q: p[p[:, 0] * sg > 0] for q, sg in (('l', 1), ('r', -1))}
+    far, i = cKDTree(h.co[body]).query(p, 8); q = 1 / (far + .008) ** 2; q /= q.sum(1, keepdims=True); W = (h.weights[body][i] * q[..., None]).sum(1); e = np.concatenate([tt[:, [0, 1]], tt[:, [1, 2]], tt[:, [2, 0]]]); e = np.concatenate([e, e[:, ::-1]]); count = np.maximum(np.bincount(e[:, 0], minlength=len(p)), 1)[:, None]
+    for _ in range(6): m = np.zeros_like(W); np.add.at(m, e[:, 0], W[e[:, 1]]); W = W * .5 + m / count * .5
+    hide = np.union1d(old['hide'], body[h.co[body, 1] < p[:, 1].max() - .035]).astype(int); c = s.colour.copy()
+    if kind == 'sneaker':
+        N = len(c) / 700
+        for x0, y0, x1, y1 in ((255, 365, 292, 415), (560, 490, 592, 548), (165, 578, 232, 632)): a, b, d, e_ = (int(v * N) for v in (x0, y0, x1, y1)); c[b:e_, a:d] = (.03, .03, .032)
+        c = np.clip(c, 0, 1) ** .72
+    g = c.mean(-1, keepdims=True); c = np.clip((c + (g - c) * grey) * np.array(dye, np.float32), 0, 1); return dict(co=p, fv=np.c_[tt, tt[:, 2]], fu=np.c_[ff, ff[:, 2]], uv=s.uv * [1, -1] + [0, 1], w=four(W), hide=hide, dir=old['dir'], picture=c, scan=True)
+
+
+def jeans(h, old, dye, grey):
+    """'Male jeans' by assetfactory: pockets, belt loops, yoke, seams and folds as they were sewn, in place of the trousers of this suit. Slice by slice each leg takes the place and the width of the old one. Returns them in the shape of Human.wear(), and the suit without its trousers."""
+    from build import pieces
+    f = '42c9ae9b6b724735851cb72417c296c5'; co, uv, T, o = [], [], [], 0
+    for i in range(11): s = Sculpture(at_(f), i); co.append(s.co); uv.append(s.uv); T.append(s.tri + o); o += len(s.co); s0 = s if i == 0 else s0
+    co, uv, T = np.concatenate(co), np.concatenate(uv), np.concatenate(T); key, w = np.unique(co.round(4), axis=0, return_inverse=True); w = w.ravel(); F = w[T]; ok = (F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2]); F, T = F[ok], T[ok]
+    c = old['co']; part = pieces(len(c), old['fv']); low = np.array([c[part == q][:, 1].min() < .4 for q in range(part.max() + 1)])[part]; leg = low[old['fv']].all(1); q0 = old['fv'][leg]; ring = np.concatenate([c[q0[:, a]] * (1 - t) + c[q0[:, (a + 1) % 4]] * t for a in range(4) for t in (0, .25, .5, .75)]) # points along its edges, so that no slice is empty
+    e = np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]]); mine = np.concatenate([key[e[:, 0]] * (1 - t) + key[e[:, 1]] * t for t in (0, .5)]); body = mine
+    def crotch(p): y0, y1 = p[:, 1].min(), p[:, 1].max(); ys = np.linspace(y0 + .4 * (y1 - y0), y1, 160); d = (ys[1] - ys[0]) * 1.5; gap = np.array([np.abs(p[np.abs(p[:, 1] - y) < d][:, 0]).min() for y in ys]); return ys[np.where(gap > .022 * (y1 - y0))[0].max()]
+    a, b = [np.array([p[:, 1].min(), crotch(p), p[:, 1].max()]) for p in (body, ring)]; print('jeans: hem, crotch, waist', a.round(3), b.round(3)); g = np.linspace(0, 2, 81); ya, yb = np.interp(g, range(3), a), np.interp(g, range(3), b)
+    def slices(p, ys, sg):
+        out = []; d = np.gradient(ys) * 1.3
+        for y, r in zip(ys, d): q = p[(np.abs(p[:, 1] - y) < r) & (p[:, 0] * sg > -1e-6)]; out.append([np.abs(q[:, 0]).min(), np.abs(q[:, 0]).max(), q[:, 2].min(), q[:, 2].max()] if len(q) > 5 else [np.nan] * 4)
+        out = np.array(out); good = ~np.isnan(out[:, 0]); out = np.stack([np.interp(g, g[good], out[good, j]) for j in range(4)], 1)
+        for _ in range(3): out[1:-1] = out[1:-1] * .5 + (out[2:] + out[:-2]) * .25
+        return out
+    p = np.zeros_like(key)
+    for sg in (1, -1):
+        v = np.where(key[:, 0] * sg >= 0 if sg == 1 else key[:, 0] < 0)[0]; A, B = slices(body, ya, sg), slices(ring, yb, sg); B[:, 1:2] += .002; B[:, 2] -= .002; B[:, 3] += .002; t = np.interp(key[v][:, 1], ya, g); at = lambda M, j: np.interp(t, g, M[:, j])
+        x = at(B, 0) + (np.abs(key[v][:, 0]) - at(A, 0)) / (at(A, 1) - at(A, 0)) * (at(B, 1) - at(B, 0)); z = at(B, 2) + (key[v][:, 2] - at(A, 2)) / (at(A, 3) - at(A, 2)) * (at(B, 3) - at(B, 2)); p[v] = np.stack([sg * x, np.interp(t, g, yb), z], 1)
+    # nothing of the legs shows through
+    use = np.unique(h.fv[h.group == 0]); use = use[h.co[use, 1] < b[2] + .1]; use = use[np.abs(h.co[use, 0]) < .3]; from build import triangles; nor = normals(h.co, triangles(h.fv[h.group == 0], h.fu[h.group == 0])[0]); tree = cKDTree(h.co[use]); far, i = tree.query(p, 4); high = ((p[:, None] - h.co[use][i]) * nor[use][i]).sum(-1).mean(1); go = nor[use][i[:, 0]] * (np.clip(.004 - high, 0, .02) * (far[:, 0] < .05))[:, None]; by = cKDTree(p).query(p, 12)[1]
+    for _ in range(2): go = go[by].mean(1)
+    p = p + go; v = np.unique(q0); far, i = cKDTree(c[v]).query(p, 8); k = 1 / (far + .008) ** 2; k /= k.sum(1, keepdims=True); W = (old['w'][v][i] * k[..., None]).sum(1)
+    for _ in range(2): W = W * .5 + W[by].mean(1) * .5
+    q = s0.colour; l = q.mean(-1, keepdims=True); q = np.clip((q + (l - q) * grey) * np.array(dye, np.float32), 0, 1); pants = dict(co=p, fv=np.c_[F, F[:, 2]], fu=np.c_[T, T[:, 2]], uv=uv * [1, -1] + [0, 1], w=four(W), hide=old['hide'], dir=old['dir'], picture=q, bump=s0.bump, scan='cloth'); i = cKDTree(p).query(c[v])[1]; c, w0 = c.copy(), old['w'].copy(); c[v], w0[v] = p[i], pants['w'][i] # what is tied round a leg goes by the new ones
+    return pants, {**old, 'co': np.r_[c, p], 'w': np.r_[w0, pants['w']], 'fv': old['fv'][~leg], 'fu': old['fu'][~leg]}
+
+
+def under(d, suit):
+    """Trousers stay inside what hangs over them."""
+    use = np.unique(suit['fv']); n = normals(suit['co'], np.r_[suit['fv'][:, :3], suit['fv'][:, [0, 2, 3]]])[use]; c = suit['co'][use]; tree = cKDTree(c); p = d['co']; by = cKDTree(p).query(p, 16)[1]
+    for turn in range(6):
+        far, i = tree.query(p, 3); out = ((p[:, None] - c[i]) * n[i]).sum(-1).max(1); go = n[i[:, 0]] * (np.clip(out + .007, 0, .03) * (far[:, 0] < .05) * (p[:, 1] > c[:, 1].min() + .005))[:, None]
+        if turn < 4: go = np.where((np.linalg.norm(go, axis=1) > 0)[:, None], go, go[by].mean(1))
+        p = p - go
+    d['co'] = p
