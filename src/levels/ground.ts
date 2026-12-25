@@ -62,7 +62,7 @@ async function key(s: Stage, H: Home, met: boolean) {
 /** He has it. Whatever it cost. */
 async function down(s: Stage, H: Home) {
   const you = s.you, cellar = s.thing('Cellar'), { play } = H; H.knocks.k = .8; H.knocks.gap = 28; cellar.locked = true; cellar.off = false; s.goal('Get her out', 'That steel door. Behind the shelf.'); if (!you.bag.has('padkey')) you.bag.add('padkey', 1);
-  await s.when('Cellar', 'open'); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; s.game.input.enabled = true; s.leave('cellar', 'key', { to: [{ x: 7.74, z: 5.7, rise: 0, yaw: 90, pitch: -16 }, { x: 7.76, z: 6.3, rise: -.45 }], seconds: 2.8, feet: 'stairs', gap: .54, loud: .7 });
+  await s.when('Cellar', 'open'); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; s.game.input.enabled = true; s.leave('cellar', 'key', { to: [{ x: 7.7, z: 4.66, yaw: 90, pitch: -20 }], seconds: 2.8, feet: 'stairs', gap: .54, loud: .7 });
 }
 /** The deputy lies on the other side of the front door, and his radio still talks. The chain gives a hand's width, and that is enough. */
 function radio(s: Stage, H: Home) {
@@ -74,7 +74,7 @@ function radio(s: Stage, H: Home) {
 }
 /** With his son's keys, down to her. */
 async function under(s: Stage, H: Home) {
-  const you = s.you, cellar = s.thing('Cellar'); cellar.locked = false; cellar.d.lock = undefined; cellar.off = false; H.knocks.k = 0; s.goal('Get that lock off', 'She has stopped knocking.'); const shut = radio(s, H); await s.when('Cellar', 'open'); shut(); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; s.game.input.enabled = true; s.leave('cellar', 'siege', { to: [{ x: 7.74, z: 5.7, rise: 0, yaw: 90, pitch: -16 }, { x: 7.76, z: 6.3, rise: -.45 }], seconds: 2.1, feet: 'stairs', gap: .38, loud: .8 });
+  const you = s.you, cellar = s.thing('Cellar'); cellar.locked = false; cellar.d.lock = undefined; cellar.off = false; H.knocks.k = 0; s.goal('Get that lock off', 'She has stopped knocking.'); const shut = radio(s, H); await s.when('Cellar', 'open'); shut(); s.goal(''); await s.enter([6.9, 4.4, 8.2, 5.4]); s.game.input.enabled = false; you.held = true; s.game.input.enabled = true; s.leave('cellar', 'siege', { to: [{ x: 7.7, z: 4.66, yaw: 90, pitch: -20 }], seconds: 2.1, feet: 'stairs', gap: .38, loud: .8 });
 }
 /** Down again from Lindsey, or from a checkpoint after that. */
 async function again(s: Stage, H: Home, wake: () => void) {

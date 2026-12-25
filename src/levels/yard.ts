@@ -11,6 +11,8 @@ async function story(s: Stage) {
   await s.game.meet('randy');
   for (const [n, p, v] of [['wind', V(-6.4, 5.5, 17.2), .5], ['wind', V(16.2, 6, 15.8), .5], ['chime', V(8, 2.1, 12.2), .55]] as const) if (sound.length(n)) s.loop(n, p, v);
   man = s.spawn(-3.4, 5.6, 250, 'randy'); if (man) { man.tool?.removeFromParent(); man.tool = null; /* nobody kills him out here: the wrench only holds him off */ man.health = 1e5; await s.game.lantern(man); away(man); }
+  // The family plot: one grave is open when he comes, the other three are still grass. Later each Sod goes and its Hole, water and heap appear.
+  for (const [name, m] of s.level.named) if (/^Hole[2-4]/.test(name)) m.visible = false; /* and nobody has come from the sheriff yet */ { const car = s.level.items.get('Cruiser'); if (car) car.visible = false; }
   await s.show(); play('gate', V(6.6, 1.2, 21.4), .7); void s.wait(1.5).then(() => { play('gateShut', V(6.6, 1.2, 21.6), 1); }); void home(); await s.come({ z: 20.1, yaw: 270 }, 2.2); s.game.input.enabled = true; you.held = false; s.goal('Get into the house', 'That back door has seen better days.'); void lantern(s, play);
 
   /** Randy, with a lamp, going about his evening. He takes no notice of a noise unless he is sent to look. */
@@ -45,8 +47,6 @@ async function story(s: Stage) {
     /* he moves to shut it. Behind him the whole hall lies open, and at the far end of it, by the back door, there is a candle and something yellow */ if (e) { const t0 = s.time, x0 = e.pos.x, z0 = e.pos.z; e.turn(150); e.act('Walk_A', true, .25); void s.each(() => { const q = clamp((s.time - t0 - .25) / 1.5); e.place(x0 - 1.05 * q, z0 - .3 * q); return q >= 1; }); await s.glide({ x: 7.155, z: FRONT.z + .68, yaw: 259.6, pitch: -3 }, 1.2); you.peer = 1; } await s.wait(2.6); await think('D8b', '... Okay. Okay. Thank you. Sorry to bother you.'); you.peer = 0; await ajar(0, .7); play('doorShut', V(6.8, 1.1, 10.3), .6); await s.wait(.5); play('lock', V(6.95, 1.1, 10.3), .8); if (e) { if (e.lamp) e.lamp.put = null; away(e); } you.held = false; s.game.input.enabled = true; out = false; s.found(); await s.wait(1); if (!inside) await think('D88', leaf ? 'That’s her coat. He’s standing in front of her coat.' : 'She’s in there. She’s in there.');
   })();
 
-  // The family plot: one grave is open when he comes, the other three are still grass. Later each Sod goes and its Hole, water and heap appear.
-  for (const [name, m] of s.level.named) if (/^Hole[2-4]/.test(name)) m.visible = false; /* and nobody has come from the sheriff yet */ { const car = s.level.items.get('Cruiser'); if (car) car.visible = false; }
 
   // The kitchen window: supper for four, and a man who walks past, close, on the inside.
   const glass = s.level.named.get('KitchenPane'); if (glass) void (async () => {
