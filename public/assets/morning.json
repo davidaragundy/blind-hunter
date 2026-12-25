@@ -54,7 +54,7 @@
 {"n":"rubber_boots_dirt_r","p":[7.5795,0,-0.4092],"q":[0,0.0175,0,0.9998],"ghost":true},
 {"n":"door_front","p":[6.6,0.03,10.38],"q":[0,0,0,1],"ghost":true},
 {"n":"door_front_leaf","p":[6.555,0.1,10.394],"q":[0,0,0,1],"id":"FrontLeaf","ghost":true},
-{"n":"coat_yellow","p":[6.55,0.95,6.3404],"q":[0,0,0,1],"ghost":true,"id":"HallCoat"},
+{"n":"coat_yellow","p":[6.5503,0.8899,6.31],"q":[0,0,0,1],"ghost":true,"id":"HallCoat"},
 {"n":"Rockingchair_01","p":[4.1213,-0.0666,11.5085],"q":[0,0.9848,0,-0.1736],"id":"rocker","ghost":true},
 {"n":"wooden_crate_01","p":[9.8994,0.0429,10.7417],"q":[0,0.0349,0,0.9994]},
 {"n":"woodpile","p":[8.62,0.035,10.78],"q":[0,-0.7071,0,0.7071],"ghost":true},
