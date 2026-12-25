@@ -70,6 +70,7 @@ export class Barber {
 export class Cord {
   private p: T.Vector3 | null = null; private v = V(); private lines: T.Mesh[]; private group = new T.Group();
   constructor(private e: Enemy, readonly key: T.Object3D, world: T.Object3D, private long = .34) { const m = new T.MeshStandardMaterial({ color: 0x2a211a, roughness: .95 }), g = new T.CylinderGeometry(.0011, .0011, 1, 5, 1).translate(0, -.5, 0); this.lines = [0, 1].map(() => new T.Mesh(g, m)); this.group.add(key, ...this.lines); this.group.traverse((o) => { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; }); world.add(this.group); e.cord = this; }
+  /** The paper he holds up lies in front of it: it mustn't come through. */ under(on: boolean) { this.group.visible = !on; }
   /** Off his neck: the key is somebody else's now. */ off() { this.group.removeFromParent(); if (this.e.cord === this) this.e.cord = null; }
   tick(dt: number) {
     const k = this.e.K.size, B = this.e.bones, neck = B.get('neck_01')!, chest = B.get('spine_04')!; neck.updateWorldMatrix(true, false); const q = neck.getWorldQuaternion(new T.Quaternion()), n = neck.getWorldPosition(V()), cq = chest.getWorldQuaternion(new T.Quaternion()), out = V(0, 0, 1).applyQuaternion(cq), c = chest.getWorldPosition(V()), a = n.clone().addScaledVector(V(0, 0, 1).applyQuaternion(q), .055 * k), side = V(0, 1, 0).applyQuaternion(q), L = this.long * k;
