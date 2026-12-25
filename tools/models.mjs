@@ -6,6 +6,8 @@ const R = 'raw/objaverse', O = 'public/assets/props', HF = 'https://huggingface.
 /** The first cupboard door of the kitchen counter, and its handle: the one that opens. In the model's own measures. */ const COUNTER_DOOR = [[1, -1.2, 1.5], [1.2, .5, 3.2]], COUNTER_GRIP = [[1, -.2, 1.7], [1.2, .2, 1.9]];
 /** The leaf of the front door, without its frame. */ const FRONT_LEAF = [[-.79, .045, -.1], [.67, 2.46, .12]];
 export const MODELS = {
+  boar_head: { id: 'b91670a9cb4c43f3a393090fcd64b496', rebake: true, turn: 45, tall: .56, to: 5500, err: .05, flags: ['Permissive'], tint: [.72, .68, .62], rough: 1.5 },
+  deer_mount: { id: 'deer_mount', rebake: true, turn: 197, tall: .84, to: 6500, err: .04, flags: ['Permissive'], tint: [.82, .78, .72] }, // cc7dfa9255384129814b563f27b9722d, tools/plain.mjs first
   // upstairs
   bathtub: { id: '3350f81025974c53808a2efd2b31d4fd', long: 1.62, to: 5000, tint: [.80, .78, .70], rough: .3 },
   toilet: { id: 'adb3b931f3ef4941830eea9705657a3d', tall: .80, to: 3000, size: 512, tint: [.78, .76, .68], rough: .3 },
