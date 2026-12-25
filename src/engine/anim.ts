@@ -9,7 +9,8 @@ export class Player {
   get top() { return this.layers.at(-1); } has = (n: string) => this.clips.has(n); length = (n: string) => this.clips.get(n)?.duration ?? 1;
   play(name: string, fade = .3, loop = true, rate = 1) {
     const clip = this.clips.get(name); if (!clip) return 1; const old = this.spare.get(name) ?? []; this.spare.set(name, old); let act = old.pop(); if (!act) { act = this.mix.clipAction(clip.clone()); act.setLoop(T.LoopRepeat, Infinity); }
-    act.reset().play(); act.timeScale = 0; this.layers.push({ clip, act, time: 0, was: 0, age: 0, fade: this.layers.length ? fade : 0, loop, rate }); if (this.layers.length > 5) this.drop(1); return clip.duration;
+    act.reset().play(); act.timeScale = 0; /* a clip that was started and replaced within one frame was never meant to be seen: faded in, it would show through (somebody lying down stood up for a moment) */ if (this.layers.length > 1 && !this.layers.at(-1)!.age) { const l = this.layers.pop()!; l.act.stop(); this.spare.get(l.clip.name)!.push(l.act); }
+    this.layers.push({ clip, act, time: 0, was: 0, age: 0, fade: this.layers.length ? fade : 0, loop, rate }); if (this.layers.length > 5) this.drop(1); return clip.duration;
   }
   private drop(n: number) { for (const l of this.layers.splice(0, n)) { l.act.stop(); this.spare.get(l.clip.name)!.push(l.act); } }
   update(dt: number) {

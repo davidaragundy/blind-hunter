@@ -18,6 +18,11 @@ await change('ornate_mirror_01', /diff|arm/, async (b, kind, w) => {
   for (let y = (w * .237) | 0; y < w; y++) for (let x = (w * .507) | 0; x < w; x++) { const i = (y * w + x) * 3; if (kind === 'data' ? a[i + 2] < 200 || a[i + 1] > 90 : Math.min(a[i], a[i + 1], a[i + 2]) < 120 || Math.abs(a[i] - a[i + 2]) > 14) continue; const u = (x / w - .507) / .485, v = (y / w - .237) / .757, rim = Math.max(0, 1 - Math.min(u, 1 - u, v, 1 - v) / .16), n = (big[y * w + x] - 128) / 90 + (fine[y * w + x] - 128) / 90, spot = Math.min(1, Math.max(0, (rim * .9 + n * .62 - .78) * 2.2)); // blind patches eat in from the rim
     if (kind === 'data') { a[i + 1] = 86 + 3 * n + 100 * spot; a[i + 2] = 255 - 190 * spot; } else for (let c = 0; c < 3; c++) a[i + c] = [150, 146, 134][c] * (1 - spot) + [44, 36, 26][c] * spot + 3 * n; }
   return sharp(a, { raw: { width: w, height: w, channels: 3 } }).png().toBuffer(); });
+// dulled once it still shone flat and pale by a flame: the whole glass goes dark, as silver does that is half gone, with clouds in it (run once, after the line above)
+await change('ornate_mirror_01', /diff/, async (b, kind, w) => {
+  const a = await sharp(b).raw().toBuffer(), cloud = await sharp(await sharp(await noise(w >> 5, w >> 5, 90, .8)).resize(w, w).toBuffer()).blur(w / 60).normalise().greyscale().raw().toBuffer();
+  for (let y = (w * .237) | 0; y < w; y++) for (let x = (w * .507) | 0; x < w; x++) { const i = (y * w + x) * 3, L = Math.max(a[i], a[i + 1], a[i + 2]); if (L - Math.min(a[i], a[i + 1], a[i + 2]) > 30) continue; const u = (x / w - .507) / .485, v = (y / w - .237) / .757, rim = Math.max(0, 1 - Math.min(u, 1 - u, v, 1 - v) / .22), k = Math.min(1, L / 140) * (.72 + .5 * cloud[y * w + x] / 255) * (1 - .35 * rim); for (let c = 0; c < 3; c++) a[i + c] = [104, 99, 88][c] * k; }
+  return sharp(a, { raw: { width: w, height: w, channels: 3 } }).png().toBuffer(); });
 // and the oval glass in the door of the old wardrobe: the only blue in its picture, the only smooth metal without a scratch
 await change('wardrobe_old', /^(color|data)$/, async (b, kind, w) => {
   const a = await sharp(b).raw().toBuffer(), fine = await sharp(await sharp(await noise(w >> 3, w >> 3, 90, .8)).resize(w, w).toBuffer()).blur(w / 200).normalise().greyscale().raw().toBuffer();

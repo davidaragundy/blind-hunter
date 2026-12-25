@@ -18,7 +18,7 @@ export class Body {
   private belt: T.Object3D | null = null; private colt: Revolver | null = null; private long12: T.Group | null = null; private asked = false; private bar: T.Object3D | null = null; private asked2 = false; private fetching = false;
   root: T.Object3D; private torso: Bone[]; private feet: Foot[]; private yaw = 0; private fresh = true; private long: number; private L1: number; private L2: number; 
   constructor(file: GLTF, private view: View, private hunter: Hunter, private assets: Assets) {
-    this.root = file.scene; let skin!: T.SkinnedMesh; this.root.traverse((o: any) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } if (o.isSkinnedMesh) skin = o; }); view.world.add(this.root);
+    this.root = file.scene; let skin!: T.SkinnedMesh; this.root.traverse((o: any) => { if (o.isMesh) { o.frustumCulled = false; o.castShadow = o.receiveShadow = true; } if (o.isSkinnedMesh) skin = o; }); this.skin = skin; view.world.add(this.root);
     const K = skin.skeleton, still = K.boneInverses[0], /* packing moved and shrank the mesh and hid that in here; the first bone sat at nought, so it undoes it */ bone = (n: string): Bone => { const i = K.bones.findIndex((b) => b.name === n); if (i < 0) throw new Error('no bone ' + n); const p = V(), q = new T.Quaternion(); K.boneInverses[i].clone().invert().premultiply(still).decompose(p, q, V()); return { o: K.bones[i], p, q }; };
     this.torso = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'spine_04', 'spine_05', 'neck_01'].map(bone); this.long = this.torso[6].p.distanceTo(this.torso[0].p);
     this.feet = (['l', 'r'] as const).map((s) => ({ side: s === 'l' ? -1 : 1, P: V(), yaw: 0, from: V(), was: 0, k: 0, air: '', thigh: bone('thigh_' + s), calf: bone('calf_' + s), foot: bone('foot_' + s), ball: bone('ball_' + s), at: V(), pitch: 0 })); const f = this.feet[0]; this.L1 = f.thigh.p.distanceTo(f.calf.p); this.L2 = f.calf.p.distanceTo(f.foot.p); this.root.visible = false;
@@ -36,7 +36,9 @@ export class Body {
   }
   /** Put somewhere else: his feet are simply there. */ reset() { this.fresh = true; this.long12?.removeFromParent(); this.long12 = null; /* its leather belongs to the place he left */ }
   private put(b: Bone, p: T.Vector3, q: T.Quaternion) { const P = b.o.parent!; P.matrixWorld.clone().invert().multiply(new T.Matrix4().compose(p, q, V(1, 1, 1))).decompose(b.o.position, b.o.quaternion, b.o.scale); b.o.updateMatrix(); b.o.matrixWorld.multiplyMatrices(P.matrixWorld, b.o.matrix); }
+  private skin: T.Mesh | null = null;
   tick(dt: number) {
+    if (this.skin!.castShadow !== this.hunter.shades) this.skin!.castShadow = this.hunter.shades;
     const H = this.hunter, cam = this.view.cam, G = H.gait, low = H.sunk, sat = H.seat, on = H.health > 0 && (!!sat || !(H.held && H.rise < -.2)) && !H.bodiless; this.root.visible = on; if (!on) { this.fresh = true; H.breast = H.hip = H.strap = H.loop = null; return; }
     const walks = G.v > .12 && !H.hop, away = turnTo(this.yaw, H.yaw), floor = sat ? sat.floor : H.rise; if (sat) this.yaw = sat.yaw; else if (this.fresh || Math.abs(away) > 150) this.yaw = H.yaw; else { /* walking, his hips go where he looks; standing, they wait until his neck has had enough */ const slack = walks ? 0 : 28; this.yaw += Math.sign(away) * Math.max(0, Math.abs(away) - slack) * (1 - Math.exp(-(walks ? 9 : 6) * dt)); }
     const down = clamp(-H.pitch / 75), crouch = clamp(low), crawl = clamp(low - 1), f = heading(this.yaw), r = V(-f.z, 0, f.x), look = sat ? f : heading(H.yaw), back = sat ? .13 : .145 + .05 * down;
