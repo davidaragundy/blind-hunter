@@ -25,7 +25,7 @@ export class Jump {
   async run(id: string): Promise<string> {
     const g = this.game, i = ALL.findIndex((s) => s.id === id); if (i < 0) throw new Error('no stop called ' + id); let a = i; while (!ALL[a].start) a--; const from = ALL[a].start!, v = g.view, S = g.sound, say = g.onSay, show = g.onGoal, end = g.onEnd; g.testing = true;
     g.saved = { from: '', tube: 0, reserve: 0, taken: [], ...structuredClone(from), came: structuredClone(from.bag) };
-    const h = g.hunter, was = { play: S.play, render: v.render, pace: v.pace }; g.jumping = true; g.playing = false; g.onSay = g.onGoal = () => {}; g.onEnd = () => {}; let lost = '';
+    g.onSay('', 0); const h = g.hunter, was = { play: S.play, render: v.render, pace: v.pace }; g.jumping = true; g.playing = false; g.onSay = g.onGoal = () => {}; g.onEnd = () => {}; let lost = '';
     try {
       const load = g.start(true); /* a first picture has to be drawn once, or the first real one would stutter */ await load; h.tube = from.tube ?? 0; h.reserve = from.reserve ?? 0; S.pause(true); S.play = (n, at, volume, o) => o?.loop ? was.play.call(S, n, at, volume, o) : hush(); v.render = () => {}; v.pace = () => {};
       for (let k = a; k <= i; k++) { const s = ALL[k]; await s.go?.(this); await this.until(s.here); }
