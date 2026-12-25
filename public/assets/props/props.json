@@ -344,6 +344,7 @@
 "razor":{"file":"razor","min":[-0.0035,-0.075,-0.0286],"max":[0.0035,0.2146,0.0286]},
 "record_player":{"file":"record_player","min":[-0.26,0,-0.1822],"max":[0.26,0.2386,0.1822]},
 "rocking_horse":{"file":"rocking_horse","min":[-0.41,0,-0.1834],"max":[0.41,0.4688,0.1834]},
+"root_cluster_01":{"file":"root_cluster_01","min":[-2.0622,-0.0437,-0.9925],"max":[2.0547,1.4639,1.6879]},
 "round_spectacles":{"file":"round_spectacles","min":[-0.0789,-0.0231,-0.1481],"max":[0.0789,0.0231,0.0009]},
 "rubber_boots_dirt_r":{"file":"rubber_boots","min":[-0.0449,0,-0.1339],"max":[0.0459,0.3728,0.1323]},
 "rubber_boots_dirty_l":{"file":"rubber_boots","min":[-0.0459,0,-0.1339],"max":[0.0453,0.3728,0.1323]},
