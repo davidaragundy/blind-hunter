@@ -224,4 +224,13 @@
 "tumble":[{"f":"tumble_01","len":1.9015,"first":0.004},{"f":"tumble_02","len":1.7,"first":0.0016},{"f":"tumble_03","len":1.8631,"first":0.004}],
 "call":[{"f":"call","len":248.1516,"first":1.0188}],
 "wrenchWood":[{"f":"wrenchWood_01","len":0.2969,"first":0.0039},{"f":"wrenchWood_02","len":0.2929,"first":0.0038},{"f":"wrenchWood_03","len":0.2948,"first":0.0033},{"f":"wrenchWood_04","len":0.2903,"first":0.0035},{"f":"wrenchWood_05","len":0.2809,"first":0.0039}],
-"fist":[{"f":"fist_01","len":0.2791,"first":0.0022},{"f":"fist_02","len":0.3146,"first":0.0011},{"f":"fist_03","len":0.2181,"first":0.0007},{"f":"fist_04","len":0.3128,"first":0.0009},{"f":"fist_05","len":0.3005,"first":0.0013},{"f":"fist_06","len":0.3202,"first":0.0024}]}
+"fist":[{"f":"fist_01","len":0.2791,"first":0.0022},{"f":"fist_02","len":0.3146,"first":0.0011},{"f":"fist_03","len":0.2181,"first":0.0007},{"f":"fist_04","len":0.3128,"first":0.0009},{"f":"fist_05","len":0.3005,"first":0.0013},{"f":"fist_06","len":0.3202,"first":0.0024}],
+"hammerBack":[{"f":"hammerBack_01","len":0.3471,"first":0.0037},{"f":"hammerBack_02","len":0.3382,"first":0.0037},{"f":"hammerBack_03","len":0.4055,"first":0.0029}],
+"gunRattle":[{"f":"gunRattle_01","len":0.62,"first":0.0379},{"f":"gunRattle_02","len":0.62,"first":0.0882}],
+"leather":[{"f":"leather_01","len":1.2,"first":0.2027},{"f":"leather_02","len":0.95,"first":0.0018},{"f":"leather_03","len":1.1,"first":0.0169},{"f":"leather_04","len":1.2,"first":0.0392}],
+"doorBang":[{"f":"doorBang_01","len":0.5,"first":0.0004},{"f":"doorBang_02","len":0.5,"first":0.0006},{"f":"doorBang_03","len":0.55,"first":0.0003},{"f":"doorBang_04","len":0.6,"first":0.0002},{"f":"doorBang_05","len":0.7,"first":0.0002}],
+"shoulder":[{"f":"shoulder_01","len":0.7139,"first":0.0002},{"f":"shoulder_02","len":0.7286,"first":0.0002},{"f":"shoulder_03","len":0.73,"first":0.0002},{"f":"shoulder_04","len":0.7139,"first":0.0002}],
+"debris":[{"f":"debris_01","len":2.6666,"first":0.0065},{"f":"debris_02","len":2.6666,"first":0.0008}],
+"porchFall":[{"f":"porchFall_01","len":0.9118,"first":0.0027},{"f":"porchFall_02","len":1.05,"first":0.0004},{"f":"porchFall_03","len":1.05,"first":0.0001},{"f":"porchFall_04","len":1.05,"first":0.0004}],
+"ironFist":[{"f":"ironFist_01","len":0.554,"first":0.0023},{"f":"ironFist_02","len":0.554,"first":0.0015},{"f":"ironFist_03","len":0.554,"first":0.0008},{"f":"ironFist_04","len":0.554,"first":0.003},{"f":"ironFist_05","len":0.554,"first":0.0015}],
+"steelClose":[{"f":"steelClose_01","len":1.781,"first":0.0015},{"f":"steelClose_02","len":1.75,"first":0.0045}]}
