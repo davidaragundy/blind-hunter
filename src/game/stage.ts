@@ -35,7 +35,7 @@ export class Stage {
     void this.game.hands.act({ grip, at: o, seconds: grip === 'lever' ? .45 : .3, held: done, move: (k) => { if (grip === 'lever') o.position.y = from.y - .1 * k * k; } });
   }
   /** Words on screen for something said or thought. */
-  say(text: string, seconds = 3, /** The recording it belongs to, so that his name can stand before it. */ id = '') { this.game.onSay(text, seconds, id); }
+  say(text: string, seconds = 3, /** The recording it belongs to, so that his name can stand before it. */ id = '') { this.game.onSay(text, seconds, id); if (id && text) this.game.acting.say(id, text); }
   /** Something new to be afraid of. Null when the model is missing, so a story must cope without it. */
   spawn(x: number, z: number, yaw = 0, kind?: Kind) { return this.game.spawn([x, z], yaw, kind); }
   /** Runs every frame until it returns true. */
