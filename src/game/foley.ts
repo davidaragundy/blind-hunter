@@ -35,3 +35,11 @@ export class Tractor {
   /** It coughs and dies, and then it is quiet out there. */
   stop() { if (!this.on) return; this.on = false; this.sound.play('tractorStop', this.at, this.volume, { pitch: 0 }); this.run?.stop(.5); this.first?.stop(.5); this.run = this.first = null; }
 }
+/** She hears a gun go off over her head, and he is up there. She doesn't count any more. */
+export function panic(sound: Sound, ear: T.Vector3, pipes: T.Vector3[], delay = 0) { const p = [...pipes].sort((a, b) => a.distanceToSquared(ear) - b.distanceToSquared(ear))[0]; let t = delay; for (const [gap, v] of [[0, .8], [.24, .7], [.27, .9], [.22, .75], [.3, .9], [.7, .7], [.23, .6], [.28, .7]]) sound.play('pipeKnock', p, v * .9, { pitch: .012, delay: t += gap }); }
+/** The comb goes down through her hair each time his hand does. Say so every frame while he combs. */
+export function combs(sound: Sound, hand: () => T.Vector3) { let y = 0, up = 0, down = 0, last = -9, t = 0; return (dt: number) => { t += dt; const p = hand(), d = p.y - y; if (Math.abs(d) < .1) { if (d > 0) { up += d; if (up > .015) down = 0; } else if ((down -= d) > .012 && up > .02 && t - last > .7) { up = 0; last = t; sound.play('combHair', p, 1.5, { pitch: .04 }); } } y = p.y; }; }
+/** A heavy gun in hands that shake: it rattles now and then, more the less he can bear it. how: 0 still to 1. */
+export function trembles(sound: Sound, at: () => T.Vector3, how: () => number) { let next = .6; return (dt: number) => { const k = how(); if (k > 0 && (next -= dt * k) < 0) { next = .7 + Math.random() * 1.3; sound.play('gunRattle', at(), .7 + .7 * k, { pitch: .06 }); } }; }
+/** Two spent shells fall out of a double barrel as it breaks open. */ export const spent = (sound: Sound, at: T.Vector3, floor = 0) => { for (const [d, x] of [[.42, .12], [.5, -.09]] as const) sound.play('casing', new T.Vector3(at.x + x, floor + .03, at.z + x), .9, { delay: d }); };
+/** The two hammers of an old double barrel, one after the other. */ export const hammers = (sound: Sound, at: T.Vector3, v = 1.3) => { sound.play('hammerBack', at, v); sound.play('hammerBack', at, v * 1.05, { delay: .38 }); };

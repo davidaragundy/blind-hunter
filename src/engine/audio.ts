@@ -1,11 +1,12 @@
 /** Sound placed exactly where it happens. What is behind a wall reaches you through the doorway it would really come through. */
-import * as T from 'three'; import { BASE, type Assets } from './assets'; import { clamp, lerp, rand } from './maths'; import { onSettings, settings } from '../settings'; import { Ears, Spot, Walls } from './ears'; import { Echo, type Trace } from './echo'; import { Air } from './air';
+import * as T from 'three'; import { BASE, type Assets } from './assets'; import { clamp, lerp, rand } from './maths'; import { onSettings, settings } from '../settings'; import { Ears, Spot, Walls } from './ears'; import { Echo, type Trace } from './echo'; import { Air } from './air'; import { beatsOf } from '../game/beats';
 type Take = { f: string; len: number; first: number }; 
 /** One way a sound reaches you. at: where it seems to come from, dist: how far it has travelled, lost: decibels left behind on the way, dull: 0 clear to 1 muffled. wall: straight through something solid. */
 export type Heard = { at: T.Vector3; dist: number; lost: number; dull?: number; wall?: boolean };
 /** How much of a room's true echo is let in. The recordings were made close up, and all of it at once is more than ears expect. */ const WET = .3;
 /** How loud the telephone is at his ear. */ const LINE = .75;
 const NEAR = 1.2, FAR = 26, HUSH = -38; // full volume up close, and this many decibels down at the far end
+/** What shuts the ears for a moment, and how much. His own he is ready for. */ const BLASTS: Record<string, number> = { shotDouble: 1, hisGun: 1, fire: .6, revolverFire: .5 };
 export type Voice = { stop(fade?: number): void; at: T.Vector3 | null; done: boolean; /** Follow something with it: set it while it plays, and it glides there. */ volume: number; node?: AudioBufferSourceNode };
 /** How much to turn a line up or down. A whisper stays softer than talk and a scream louder, but no line gets lost and none jumps out: half of what is missing below ordinary talk comes back, and a fifth of what is over it goes. */
 function level(d: Float32Array, rate: number) { const n = rate / 10 | 0; let top = 0; for (let i = 0; i + n <= d.length; i += n) { let e = 0; for (let j = i; j < i + n; j += 3) e += d[j] * d[j]; top = Math.max(top, e * 3 / n); } const off = -16 - 10 * Math.log10(top + 1e-9); return 10 ** (clamp(off > 0 ? off * .5 : off * .2, -4, 8) / 20); }
@@ -33,6 +34,12 @@ export class Sound {
     this.deaf.forEach((e, i) => { const hit = i === (side === 'right' ? 1 : 0), hold = t + (hit ? seconds * .3 : 1.2), back = hit ? seconds * .22 : 2.5; w.connect(e.ring); for (const [p, low, end] of [[e.clear.gain, hit ? .03 : .22, 1], [e.dull.gain, hit ? .35 : .5, 0]] as const) { p.setValueAtTime(p.value, t); p.setTargetAtTime(low, t + .05, .03); p.setTargetAtTime(end, hold, back); } e.ring.gain.setValueAtTime(0, t); e.ring.gain.setTargetAtTime(hit ? .011 : .0025, t + .08, .1); e.ring.gain.setTargetAtTime(0, t + (hit ? seconds * .15 : 2), hit ? seconds * .25 : 4); });
   }
   /** Both ears as they were, for a new start. */ undeafen(fade = .3) { const t = this.ctx.currentTime; this.whine?.stop(t + fade); this.whine = null; for (const e of this.deaf) for (const [p, v] of [[e.clear.gain, 1], [e.dull.gain, 0], [e.ring.gain, 0]] as const) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(.01, fade / 3)); } }
+  /** A gun goes off near him, indoors: for a moment both ears shut themselves, and the room comes back out of the ringing. k: 1 right in front of him. After the one beside his ear, that is bad enough as it is. */
+  private stun(k: number) {
+    const c = this.ctx, t = c.currentTime; if (this.whine || k < .1) return; const w = c.createOscillator(); w.frequency.value = 4700; w.start(); w.stop(t + 5); w.onended = () => w.disconnect();
+    for (const e of this.deaf) { w.connect(e.ring); for (const [p, low, end] of [[e.clear.gain, 1 - .82 * k, 1], [e.dull.gain, .45 * k, 0]] as const) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); /* the shot itself is heard whole */ p.setTargetAtTime(low, t + .16, .05); p.setTargetAtTime(end, t + .75, .55); } e.ring.gain.cancelScheduledValues(t); e.ring.gain.setValueAtTime(e.ring.gain.value, t); e.ring.gain.setTargetAtTime(.0035 * k, t + .16, .05); e.ring.gain.setTargetAtTime(0, t + .7, .7); }
+  }
+  /** For a place that is only known by its numbers. */ point = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   /** Phones only allow sound after a touch. */
   wake() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
   pause(on: boolean) { void (on ? this.ctx.suspend() : this.ctx.resume()); }
@@ -43,7 +50,7 @@ export class Sound {
   /** Lets go of one long track as soon as nothing plays it any more: decoded, four minutes take a hundred megabytes. */
   drop(name: string) { this.asked.delete(name); this.always?.delete(name); const free = () => { if (this.live.some((v) => v.name === name)) { setTimeout(free, 500); return; } if (!this.asked.has(name)) for (const t of this.list[name] ?? []) this.bufs.delete(t.f); }; free(); }
   async load(names?: string[]) {
-    for (const n of names ?? []) this.asked.add(n);
+    names &&= [...names, ...beatsOf(names)]; for (const n of names ?? []) this.asked.add(n);
     this.list = { ...await this.assets.json('sounds/sounds.json'), ...await this.assets.json('sounds/voices.json') }; if (!this.ears.ready) { await this.ears.load(this.assets); if (!this.walls) { this.walls = new Walls(this.ears); this.echo = new Echo(this.ears); this.air = new Air(this.ears, (n) => { const t = this.list[n]?.[0], b = t && this.bufs.get(t.f); return b ? { b, from: (b as any).skip, len: t.len } : null; }); this.room.connect(this.echo.in); let had = -1; const e = () => { if (settings.ears !== had) this.ears.use(had = settings.ears); }; e(); onSettings(e); } }
     const said = await this.assets.json('sounds/voices.json'); await Promise.all(Object.entries(this.list).filter(([n]) => !names || names.includes(n)).flatMap(([name, ts]) => ts.map(async (t) => {
       if (this.bufs.has(t.f)) return; const b = await this.assets.bytes(`sounds/${t.f}.mp3`).then((x) => this.ctx.decodeAudioData(x.slice(0))).catch((e) => { console.warn('sound lost:', t.f, e); return null; }); if (!b) return; /* one lost sound must never leave him in the dark for good */ const extra = b.duration - t.len; // every browser pads MP3 its own way, so find the true start
@@ -56,6 +63,7 @@ export class Sound {
   /** volume 1 is as recorded. at: where in the world, or nothing for a sound in your own hands. */
   play(name: string, at: T.Vector3 | null = null, volume = 1, { loop = false, pitch = .03, follow = false, delay = 0, phone = false as boolean | 'tone' | /** Behind a door or a floor from where that phone lies. */ 'far', /** A finished mix: straight to the ears, both sides as they are. */ dry = false } = {}): Voice {
     const takes = this.list[name]?.filter((t) => this.bufs.has(t.f)); if (!takes?.length) { console.warn(this.list[name] ? 'sound not loaded here:' : 'no sound', name); return { stop() {}, at: null, done: true, volume: 0 }; }
+    if (BLASTS[name] && !delay && this.air?.now !== 'open') this.stun(BLASTS[name] * (at ? clamp(1.1 - this.ear.distanceTo(at) / 9) : 1));
     let i = (Math.random() * takes.length) | 0; if (takes.length > 1 && i === this.last.get(name)) i = (i + 1) % takes.length; this.last.set(name, i); // never the same take twice running
     const c = this.ctx, b = this.bufs.get(takes[i].f)!, s = c.createBufferSource(), g = c.createGain(), send = c.createGain(), now = c.currentTime + delay; s.buffer = b; s.playbackRate.value = 1 + rand(-pitch, pitch); s.connect(g); const skip = (b as any).skip as number; if ((b as any).lift) volume = Math.min(volume, Math.sqrt(volume)) * (b as any).lift; // nobody talks half as loud again because a scene asked for it
     const v: any = { name, dry, tone: phone === 'tone', at: at ? (follow ? at : at.clone()) : null, volume, had: volume, due: now, g, send, loop, said: !!(b as any).lift, done: false, s, stop(fade = .08) { if (v.done) return; v.over = true; v.volume = 0; /* or the next place() would turn it back up */ g.gain.cancelScheduledValues(c.currentTime); g.gain.setTargetAtTime(0, c.currentTime, fade / 3); try { s.stop(c.currentTime + fade * 2); } catch { /* already over */ } } };
