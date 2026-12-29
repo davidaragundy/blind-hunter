@@ -63,11 +63,6 @@ function spray() {
   const nozzle = mesh(lathe([[.0068, 0], [.0068, .009], [.0062, .0115], [.004, .0125], [0, .012]], 32), white, 0, H / 2 + .0115), jet = mesh(new T.CylinderGeometry(.0011, .0011, .0012, 16), mat({ color: 0x1a1a1a, roughness: .6 }), 0, H / 2 + .0185, .0068); jet.rotation.x = PI / 2; const l = label(R, H - .009, print, .35); l.rotation.y = PI / 2; return group(body, l, nozzle, jet);
 }
 
-function lighter() { // brass, his grandfather's kind, out of the old man's ashtray
-  const W = .038, D = .0125, H = .036, b = brass(0xa5803f, .2, .62), dark = mat({ color: 0x2b2824, metalness: 1, roughness: .5 }), bot = mesh(new RoundedBoxGeometry(W, H, D, 4, .0022), b, 0, -.009), lid = new T.Group(), top = mesh(new RoundedBoxGeometry(W, .02, D, 4, .0022), b, W / 2, .0101); lid.name = 'lid'; lid.position.set(-W / 2, .0095, 0); lid.add(top);
-  const seam = mesh(new T.BoxGeometry(W - .0008, .0012, D - .0008), dark, 0, .0095), pin = mesh(new T.CylinderGeometry(.0013, .0013, D * .8, 12), b, -W / 2 - .0006, .0095); pin.rotation.x = PI / 2; const inner = new T.Group(); inner.name = 'inside'; const grill = new T.Shape(); grill.moveTo(-.011, 0); grill.lineTo(.004, 0); grill.lineTo(.004, .015); grill.lineTo(-.011, .015); for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) hole(grill, .0011, -.0088 + i * .0037, .005 + j * .005); inner.add(mesh(cut(grill, .009), steel(), 0, .009)); const wheel = mesh(new T.CylinderGeometry(.0036, .0036, .005, 26), dark, .0095, .0185); wheel.rotation.x = PI / 2; inner.add(wheel, mesh(new T.CylinderGeometry(.0013, .0013, .01, 10), mat({ color: 0xcfc6b2, roughness: 1 }), -.0035, .0165));
-  const mono = sheet(256, 256, (g) => { g.fillStyle = '#808080'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#111'; g.font = 'italic 700 120px Georgia, serif'; g.textAlign = 'center'; g.fillText('A.T.', 128, 168); }), cutIn = mesh(new T.PlaneGeometry(.018, .018), mat({ color: 0x8d6b32, metalness: 1, roughness: .5, bumpMap: tex(mono, false), bumpScale: 4 }), 0, -.012, D / 2 + .00005); return group(bot, seam, pin, lid, inner, cutIn);
-}
 /** Opens the lighter: 0 shut, 1 thrown back. */ export const flip = (o: T.Object3D, k: number) => { const l = o.getObjectByName('lid'); if (l) l.rotation.z = k * 2.1; };
 
 /** The candle in its pan, the very one that stands in the house: a downloaded one. Its handle is where his fingers hold it, and the origin; the wick is at WICK. */
@@ -125,7 +120,7 @@ function present() {
   const tag = paper('tag'); tag.scale.setScalar(.8); tag.rotation.set(-PI / 2, 0, .16); tag.position.set(.062, y + .003, .052); g.add(tag); return g;
 }
 
-const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lighter, lockpick, stone, gunkey, padkey, housekeys, ringkeys: housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
+const MADE: Record<string, () => T.Object3D> = { shells: () => shells(3), lastshell: () => shells(1), bandaid, bandage, pills, spray, lockpick, stone, gunkey, padkey, housekeys, ringkeys: housekeys, cagekey, truckkeys, phone: () => phone(false), mapphone: () => phone(false, true), coatphone: () => phone(true), wallet, fuse, glasses, flashlight, present };
 /** The pocket lamp that buttons to his shirt: a scanned one, with a light put behind its glass. Its glass is the origin, and it looks along -z. */
 export function pocketlamp(parts: T.Mesh[]) {
   also('chestlamp', () => { const g = new T.Group(), b = new T.Group(); for (const p of parts) { const m = p.clone(); m.castShadow = m.receiveShadow = true; b.add(m); }
