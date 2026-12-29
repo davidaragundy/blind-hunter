@@ -130,7 +130,7 @@ def flesh(sheet, P, N, look, face, head, tips=(), carved=None):
     if carved: # the colour a sculptor gave it, brought to this one's own tone
         C, _, K = carved; own = 1 - K; lines = lines * (1 - .85 * K)
     if carved and C is not None: K = K * (1 - scalp) if look.get('wig') or look.get('locks') else K; f = C / np.median(C[K > .5], 0); l = (f @ rgb(.3, .59, .11))[..., None]; f = (l + (f - l) * .55) * tone * (1 + .5 * pores[..., None]); c = mix(c, f, K)
-    if carved: c = mix(c, tone * .72 + 0 * c, step(1.6, 2.0, c[..., 0] / np.maximum(c[..., 1], .02)))
+    if carved: c = mix(c, tone * (.95 if well or look.get('clean') else .72) + 0 * c, step(1.6, 2.0, c[..., 0] / np.maximum(c[..., 1], .02)))
     # blood close under it in some places, gone from others
     red = .30 * step(-.1, .5, fbm(Q * 14 + warp, 4)); white = step(.05, .5, fbm(Q * 8 + 60, 4)); dark = np.zeros_like(g)
     if head:
@@ -140,9 +140,9 @@ def flesh(sheet, P, N, look, face, head, tips=(), carved=None):
     vein = (1 - step(0, .06, np.minimum(np.abs(noise(Q * 22 + warp * 2)), 1.4 * np.abs(noise(Q * 41 + warp * 2 + 9))))) * step(-.05, .4, fbm(Q * 7 + 40, 3)); vein = blur(vein.astype(np.float32), 2); where = (step(.035, .06, X) * step(-.01, .02, up) * .45 + .3 * scalp + step(-.09, -.13, up) * .7) if head else .9; c = mix(c, c * rgb(.66, .70, .74), vein * where * (.10 if well else .55))
     sp = spots(P, int(s) + 3, look.get('spots', 320) if head else 1100, .0006, .0034); area = np.clip(.25 + scalp + step(.02, .05, up), 0, 1) if head else 1.; c = mix(c, c * rgb(.62, .47, .35), sp * area * (.6 if head else .4))
     H, fold = face.crease(P, int(s), look.get('old', 1.)) if head else (np.zeros_like(g), np.zeros_like(g)); H, fold = H * own, fold * own; c = mix(c, c * rgb(.66, .53, .45), np.clip(fold, 0, 1) * .26)
-    if well and head: rest = sum(gauss(np.linalg.norm((P - e - [0, .006, .012]) * [.75, 1, .5], axis=-1), .017) for e in face.eye); c = mix(c, (tone * rgb(1.0, .93, .90)) * (1 + .5 * pores[..., None]), np.clip(rest, 0, 1) * .62)
+    if well and head: rest = sum(np.maximum(gauss(np.linalg.norm((P - e - [0, .006, .012]) * [.75, 1, .5], axis=-1), .017), 1.6 * gauss(np.linalg.norm((P - e - [0, .015, .012]) * [.6, 1, .5], axis=-1), .012)) for e in face.eye); c = mix(c, (tone * rgb(1.0, .93, .90)) * (1 + .5 * pores[..., None]), np.clip(rest, 0, 1) * (.84 if carved else .62)) # no make-up on the lids, and no brow painted under her own
     if well: # freckles, thick over the nose and cheeks, thinning out
-        for k, (n_, lo_, hi_, a_) in enumerate(((9000, .0004, .0010, .62), (2600, .0007, .0015, .66))): f_ = spots(P, int(s) + 31 + k, n_, lo_, hi_); c = mix(c, c * rgb(.74, .56, .42), f_ * a_ * ((np.clip(1.25 * nose + 1.15 * cheek + .30 * step(.0, .05, up) + .16, 0, 1) * (1 - np.clip(1.6 * lips, 0, 1)) * (1 - .7 * lids)) if head else .35))
+        for k, (n_, lo_, hi_, a_) in enumerate(((9000, .0003, .0007, .34), (1500, .0004, .0010, .30))): f_ = spots(P, int(s) + 31 + k, n_, lo_, hi_); c = mix(c, c * rgb(.74, .56, .42), f_ * a_ * ((np.clip(1.1 * nose + .8 * cheek + .12 * step(.0, .05, up) + .06, 0, 1) * (1 - np.clip(1.6 * lips, 0, 1)) * (1 - .7 * lids)) if head else .35))
         if head: c = mix(c, c * rgb(1.04, .66, .62), np.clip(lips * 1.15, 0, 1) * .55)
     # it burns, so they scratch: rows of nail marks, some fresh
     r = np.random.default_rng(int(s) + 9); on = P.reshape(-1, 3); ok = np.where((on[:, 1] > E[1] - .20 if head else on[:, 1] > .5) & (np.abs(on).sum(1) > 0) & ((np.abs(on[:, 0]) > .035) if head else True))[0]; nail = np.zeros_like(g)
@@ -180,7 +180,7 @@ def flesh(sheet, P, N, look, face, head, tips=(), carved=None):
     mot = fbm(Q * 130, 3); c = c * (1 + .10 * mot[..., None]) * (1 + 1.3 * lines[..., None])
     fine = np.abs(noise(Q * np.array([520, 300, 520]) + warp * 8)) * (.00005 if well else .00009) + np.abs(noise(Q * np.array([300, 560, 300]) + 40 + warp * 8)) * .00009
     h = pores * (.0008 if carved else .0012 if well else .0022) + lines * (.0030 if well else .0075) + H + fine + fbm(Q * 90 + warp * 3, 3) * (.00010 if carved else .00030) + vein * where * .00035 + scab * .0007 * (1 + noise(Q * 500)) + dry * .00012 + rim * .0003 + sp * .00010 - nail * .0002 - step(.4, .9, dead) * np.abs(noise(Q * np.array([420, 200, 420]) + warp * 6)) * .0006
-    oil = (.55 * gauss(np.linalg.norm(P - (E + [0, -.030, .030]), axis=-1), .026) + .55 * step(.02, .05, up) + .3 * cheek + .5 * rims + .6 * lips if head else 0.); rough = .60 - .20 * oil * (.7 + .6 * fbm(Q * 40, 3)) + .07 * noise(Q * 700) + .14 * grime - .06 * white
+    oil = (.55 * gauss(np.linalg.norm(P - (E + [0, -.030, .030]), axis=-1), .026) + (.12 if well else .55) * step(.02, .05, up) + .3 * cheek + .5 * rims + .6 * lips if head else 0.); rough = .60 - .20 * oil * (.7 + .6 * fbm(Q * 40, 3)) + .07 * noise(Q * 700) + .14 * grime - .06 * white
     
     if head: # tears that never stop
         wet = np.zeros_like(g)
@@ -381,7 +381,7 @@ def linen(size=512):
 
 
 def denim(P):
-    a = np.arctan2(P[..., 0] - np.sign(P[..., 0]) * .1, P[..., 2]) * .08; c = np.zeros(P.shape, np.float32) + rgb(.15, .19, .26); worn = step(-.2, .5, fbm(P * 12, 4)); return mix(c, rgb(.33, .37, .42), worn * .45) * (1 + .12 * np.sin((a + P[..., 1]) * 2 * np.pi / .0016) + .1 * noise(P * 300))[..., None]
+    a = np.arctan2(P[..., 0] - np.sign(P[..., 0]) * .1, P[..., 2]) * .08; c = np.zeros(P.shape, np.float32) + rgb(.15, .19, .26); worn = step(-.2, .5, fbm(P * 12, 4)); return mix(c, rgb(.33, .37, .42), worn * .45) * (1 + .07 * noise(P * np.array([420, 90, 420])) + .06 * noise(P * 160))[..., None]
 
 
 def cap(points, end, up, seed=0):

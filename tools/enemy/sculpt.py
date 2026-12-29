@@ -130,6 +130,7 @@ HEADS = {  # file, the mesh with the skin, its eyes, the middle of its face and 
     'plain': ('c613f570ecda43628018e78ef932b89d', 0, (), ((0, 1.68, 0), .36)),
     'girl': ('3f0007b44b3e4b8d851c4395b60f4a42', 0, (1,), ((0, 1.1, .1), 3.6)),
     'woman': ('78a6f34a23824eab8ab0bb0ff7a89983', 0, (1, 2), ((0, 4., 0), 25.)),
+    'young': ('27f75fa94c384000bb6a79a3000f8e80', 2, (3,), ((0, 380., 110), 130.)),
     'bust': ('482befbbdb7342e1bad930d59f95abb1', 2, (6, 7), ((0, .02, 0), 1.5)),
 }
 

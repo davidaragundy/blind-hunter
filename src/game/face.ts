@@ -16,7 +16,7 @@ export class Face {
   }
 }
 /** A flame or a torch a hand away does not burn anybody white, and a shadow side does not glow like a coal. */
-const TAME = '#include <lights_fragment_end>\n{ /* a flame or a torch a hand away does not burn a face white, and its shadow side does not glow like a coal */ vec3 d = reflectedLight.directDiffuse; float m = max(d.r, max(d.g, d.b)), top = .34; if (m > top) reflectedLight.directDiffuse = d * (top + .46 * (1. - exp(-(m - top) / .8))) / m; reflectedLight.directDiffuse.r = min(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g * 2.9 + .02); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.45)); }';
+const TAME = '#include <lights_fragment_end>\n{ /* a flame or a torch a hand away does not burn a face white, and its shadow side does not glow like a coal */ vec3 d = reflectedLight.directDiffuse; float m = max(d.r, max(d.g, d.b)), top = .24; if (m > top) reflectedLight.directDiffuse = d * (top + .38 * (1. - exp(-(m - top) / 1.5))) / m; reflectedLight.directDiffuse.r = min(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g * 2.9 + .02); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.45)); }';
 /** Light goes into skin and comes out redder a little further on, so the edge of a shadow on a face is warm, not grey. */
 export function softSkin(m: T.Material) {
   if (m.userData.soft) return; m.userData.soft = true;
@@ -26,6 +26,6 @@ export function softSkin(m: T.Material) {
 /** What people wear. A light that only grazes the cloth lights no thread, so the edge of a sleeve has no jagged bright seam where the shadow picture ends. */
 export function softCloth(m: T.Material) {
   if (m.userData.soft || !(m as T.MeshStandardMaterial).isMeshStandardMaterial || m.transparent) return; m.userData.soft = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey();
-  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * smoothstep(.02, .32, dotNL) * directLight.color;');
+  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * smoothstep(.03, .46, dotNL) * directLight.color;');
   m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', lit).replace('#include <lights_fragment_end>', TAME.replace(/reflectedLight\.directDiffuse\.r = [^;]+;/, '').replace('vec3(.45)', 'vec3(.09)')); }; m.customProgramCacheKey = () => key + 'cloth';
 }
