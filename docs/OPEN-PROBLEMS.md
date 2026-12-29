@@ -64,5 +64,5 @@ Start `npx vite --port 5180 --host 127.0.0.1`, then:
 
 - `node tools/test/whole.mjs <out> --route=quiet|loud|third|fourth --qa --film --every=2 --busy=2 > run.log` plays a whole route with pictures and prints draws and triangles for each. `--film-from=<part>` plays the earlier parts without pictures, so he carries the right things; `--from=<part>` starts there without them. Parts: road, yard, ground, upstairs, shave, cellar, barn, deputy, siege, under, air, out, end.
 - `node tools/test/sheet.mjs <out> run.log <part>` lays the pictures of one part out on sheets.
-- About 40 minutes a route on 4 cores, 3 to 5 GB of memory each, so two at once at most on 16 GB.
+- About 25 to 30 minutes a route on 4 cores, 3 to 5 GB of memory each, so two at once at most on 16 GB.
 - The routes differ in choices, listed as `R` in `whole.mjs`. `third` and `fourth` shoot in the last part (`SHOOT`, `FELL`).
