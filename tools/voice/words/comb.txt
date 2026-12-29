@@ -1,0 +1,23 @@
+A93 || combing her hair, humming, then warning, soft || Sit still, Connie. He won't take you. I won't let him.
+A94 || suspicious, frightened, the razor in his hand || Who are you? You the fella from Charleston? You the one come to take her?
+D138 || hands open, tears running, hardly daring to breathe || Mr. Toler. Please. Put it down. Please. That's my daughter.
+A33 || crying, straining, then exploding with fury || She was leaving! Same as yours! You'd have done the same. You'd have shut the door. You'd have SHUT THE DOOR!
+D47 || shattered, honest || Yes. <sob> Yes, I would. I almost did.
+N61 || terrified, choosing to be Connie, finding a tender voice || Daddy? ... Daddy, look at me. He's just the driver.
+N62 || saying a dead girl's words, trembling, growing steady || I got the job in Charleston. I'm not leaving you, Daddy. I'm only going to work. I'll come home Sundays.
+A95 || crumbling, a child || You'll be cold.
+N63 || crying, smiling at him || I've got a coat.
+A96 || turning to him, stern, trusting, heartbreaking || You'll have her home Sundays?
+D139 || sobbing || Every Sunday. I swear to you.
+A97 || his fingers in her hair, stopping, puzzled || Connie had a scar. Right here. Fell off the porch. ... Where's it gone?
+A98 || his mind clearing like a window, his voice quite different, sane, appalled || You're not her. ... She's dead. My girl's dead. I buried her myself. ... Who are you? Child, what did I do to your hair?
+A99 || turning to the other woman, afraid of the answer || And you. How long have you been in my house?
+A101 || shaking, begging to be told || I lit that stove. Didn't I? I shut the door, and I lit that stove, and I killed her. Tell me. TELL ME!
+D140 || telling the truth, hating it || No. It was Randy. He was fifteen. She was cold.
+A102 || a long silence, then all of it at once || ... My boy? <sob> All them years. All them years, and he never said. He was only a boy!
+D141 || keeping a dead man's secret, gently || It was an accident. She wasn't mad at you. She wrote it down. She was coming home Sundays.
+A103 || reading it with his lips, weeping quietly || "I'll come home Sundays." ... She was coming back. All I had to do was open the door.
+A104 || sane, worn out, very gentle, saying goodbye || Take your girl home. Take them all. I'll go and sit with her a while. ... It's just the one night.
+A32 || heartbroken, crying, cannot believe it || You'd shoot me? <sob> You would shoot an old man?
+A36 || a sob of hope, voice breaking || Connie? Is that my girl?
+A37 || bewildered, crying, a child asking to be forgiven || I only shut the door the one night. <sob> Just the one night.

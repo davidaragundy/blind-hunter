@@ -1,0 +1,15 @@
+R20 || a tired man at his own front door, polite, giving nothing away || Help you?
+R21 || polite, flat, wanting this to be over || Ain't seen nobody. Phone's out, power's out. You'd best go on back down to your vehicle.
+R8 || alone, working, muttering bitterly at himself || Forty dollars. <sigh> Forty goddamn dollars a tow. Should've pulled them boards up, Randy. Should've pulled 'em up in the spring.
+R24 || shock, then shouting || Hey! HEY! Who the hell... Pa, get back! Get back from him!
+R22 || exhausted, sick with dread, he already knows || Pa? Pa, what did you do? Who is that?
+R23 || hissing, scared, hurrying || Get her downstairs. Get her downstairs, before somebody hears her!
+R30 || on cellar stairs, tired, annoyed || Pa? You leave this open again?
+R31 || he smells it, stops dead, then shouts up the stairs in terror || ... No. No, no. PA! DID YOU LIGHT THAT STOVE? PA!
+R32 || fighting for breath, a boy again || Oh, God. Oh, God, not again.
+N50 || weak, polite, hopeful || Hello? Sir? Please. I feel sick. Could you open a window? Could you just open something?
+R33 || after a long silence, very quietly || ... There ain't a window.
+N51 || crying, trying to be a person to him || My name's Kayla. I'm twenty. I won't tell anybody. I swear to God. Just open the door. Please, just open the door.
+R34 || close to tears, terribly gentle, making up his mind while he speaks || It don't hurt. ... You just get sleepy. That's all it is. You lay down, and you get sleepy. <sob> It's better than what I was going to do.
+N52 || not understanding, then understanding, screaming || What? What does that mean? Sir? What does that MEAN? SIR! COME BACK! COME BACK!
+R35 || muttering to himself through tears, walking away fast || I'm sorry. I'm sorry. I'm sorry.

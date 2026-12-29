@@ -1,0 +1,7 @@
+O1 || calm, professional woman, tired, over a phone || Sir, the ford's under water. A deputy can be there in two hours. Do not go up there. Sir?
+O3 || professional woman on a police radio, then puzzled || Unit four, go ahead. ... Unit four? Sir, who is this?
+O4 || shaken, holding on to her training || Okay. Okay, sir, everybody's coming. Nearest car's forty minutes. Stay on the line. Sir?
+O2 || calm, professional woman, then careful, slower || Sir? Sir, how many people are in the house?
+O5 || a long silence on the radio, then her training slips, a woman from this county || ... Lindsey? ... Lindsey Breeden?
+R25 || a tired man who has heard a noise in his own house, wary, calling out || Somebody there? ... Pa?
+R13 || finding a stranger in the dark, startled, then furious, shouting || Who the hell are you?

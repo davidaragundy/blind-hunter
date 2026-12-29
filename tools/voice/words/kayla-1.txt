@@ -1,0 +1,13 @@
+N1 || laughing, singing off key, teasing her dad || Dad. Dad! You hung up on my solo! That was the best part!
+N2 || giggling, complaining, affectionate || Yes, I took 16. It's all trees! If I get eaten by a bear, that's on you.
+N3 || shrieking in surprise, then groaning, half laughing || WHOA! Oh, no. No, no, no! <sigh> Flat tire. Of course. Dad, I hate this road.
+N4 || laughing, relieved || No, it's fine, Dad, somebody's stopping. It's just some old guy. He's sweet.
+N5 || polite, giggling nervously at a stranger, then uneasy || Oh, I'm okay, thank you, sir. I'm just... I'm on with my dad.
+N6 || confused, then scared, breath shaking, then screaming || What? No, I... let go. Let go of my arm. Let GO of me! Dad? DAD! He won't let go, he won't... GET OFF ME!
+N33 || hyperventilating, crying, words falling over each other, frantic || I'm in, I'm in, I locked it! <sob> Dad, he's right there. He's right at the window. He's just... he's looking at me. He's crying. Dad, why is he crying?
+N34 || crying in frustration, frantic, voice cracking || I can't! It won't go, the tire's flat, it's just spinning! Dad, I can't!
+N36 || panic rising with every word until her voice shatters into a scream || He's hitting the glass! Dad! He's hitting the... it's cracking! It's cracking! Daddy, what do I do? What do I DO? NO!
+N35 || shrieking in terror, dragged, voice tearing || No, no, no, NO! Dad! He's got my hair! DAD! DADDY!
+N30 || sobbing, choking, begging, gasping for air || <sob> Please! Please, sir, I'm sorry, whatever I did, I'm sorry! You're hurting me! <sob> I wanna go home! I just wanna go HOME!
+N31 || crying hysterically, choking on tears, then screaming, throat tearing || That's not my name! <sob> That's not my NAME! I don't want to go! DADDY! DADDY, HELP ME! HELP ME!
+N32 || a cheerful voicemail greeting, giggling, carefree || Hey, it's Kayla! I can't talk right now, so leave a message. Or just text me, like a normal person. Bye!

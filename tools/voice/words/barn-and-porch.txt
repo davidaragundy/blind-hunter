@@ -1,0 +1,11 @@
+R36 || right behind him, calm, worn out || Don't turn round.
+R37 || almost sorry for him || She'll run by herself for hours, that tractor. Everybody listens to the tractor.
+R38 || a gun has clicked and clicked, he hardly reacts || Them rounds are older than you are, mister. Give me that. That's my mother's.
+R39 || he has worked it out || Pa said there was somebody under that table. I should've listened. ... You're Eric. She's been hollering for you all day long.
+R40 || cracking, honest, begging for a way out || I can't do it. You hear me? I been digging since three o'clock, I dig 'em, and I stand there, and I... <sob> I can't do it. So you take her. You take her home. And you never seen nobody else. All right? You never seen nobody else.
+D125 || quiet, he cannot let it go || ... And the other two?
+R41 || cold, slow, a warning || What other two?
+D126 || giving in, ashamed, desperate || Okay. Okay! Nobody. I never saw anybody. Just give her to me. Please. <sob> Please, just give her to me!
+R42 || relief breaking, then headlights, his voice dying || All right. All right, then. We'll go in, and I'll... ... Who's that? ... You called them.
+D127 || helpless, half laughing with horror || Four hours ago! I called them four HOURS ago!
+R43 || low, fast, shaking, deadly || Look at me. Look at my hands! He takes one look at me, and he... No. You. You're going to open my door, and you're going to smile, and you're going to send him home. I'll be right there behind it. Or she don't ever come up out of there. You understand me?

@@ -1,0 +1,24 @@
+N9 || crying, trembling, scared to hope || Hello? Is... is somebody there? Please be somebody.
+N10 || crying, worn out, pleading with somebody behind a door || Please. I'm not Connie. My name's not Connie. I wanna go home.
+N11 || disbelief, then screaming with hope, crying || Dad? DAD! Over here! I'm over HERE! DADDY!
+D33 || sobbing with joy and pain, words tumbling out || I'm here! I'm here, Bug! <sob> Did he hurt you? Look at me. Look at me, baby. You're okay. You're okay!
+N12 || collapsing into sobs of relief, laughing and crying || You came. Oh my God, you came! <sob> I told him you would. I TOLD him!
+D112 || touching her cut hair, trying not to scream || Your hair. What did he do to your hair?
+N48 || drowsy, confused, sweat on her voice || My head hurts, Dad. It was so cold, and now it's so warm.
+D113 || straining at a rusted bolt, wild hope || It's moving. It's moving! One more, Bug. One more!
+N49 || hope freezing || Dad? What is it? Why'd you stop?
+D114 || quick, trembling, forcing calm || Listen to me. Not a sound. I'm right here. I'm not leaving you. I'm right here. Not a sound.
+D115 || fighting in the dark with his hand over somebody's mouth, begging, frantic, breathless || Shh! Shh. Feel my hand. Feel the ring. I'm not him. I'm not him!
+D117 || pulling at a padlock, losing his mind || No. No, no, I had it open. I had it OPEN! <sob> I had you!
+D118 || urgent, scared, a man who knows boilers || Kayla, look at me. That stove's poison. The chimney's blocked. Get down here by the hatch. Put your mouth right here. Right here.
+N53 || slurred, slipping away || I'm just gonna lie down a minute.
+D119 || shouting in panic || No! NO! You don't lie down! Look at me! KAYLA!
+D120 || desperate, then the confession falls out of him || Portland. The letter from Portland. It came. Three weeks ago. I opened it, and I hid it.
+N54 || surfacing || ... You what?
+D121 || crying || I hid it from you. I didn't want you to go. <sob> I didn't want you to go!
+N55 || waking with fury, crying, coughing, louder with every word || You read my MAIL? You opened my... Dad! That was MINE! What is WRONG with you? You don't get to do that! You don't get to DECIDE!
+D122 || laughing and sobbing with relief || That's it. That's my girl. You be mad at me. You stay mad!
+D123 || holding her hands, fierce || You knock on that pipe. Two knocks. Every minute, you tell me how mad you are. Don't you stop. Don't you ever stop.
+N56 || crying, letting go of his hands one finger at a time || Hurry up, Dad. ... I'm really mad.
+D94b || out of breath, gentler, to a boy in the dark || I'm looking for my daughter. I'm not gonna hurt you. I'm just looking for my daughter.
+D96 || promising, meaning it || I'm coming back for you. You hear me? I'm coming back.

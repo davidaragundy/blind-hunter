@@ -1,0 +1,12 @@
+D1 || warm, teasing, smiling, tired after work || Saves you the tolls, Bug. Call me when you hit Charleston. And lock your doors!
+D2 || smiling, then a father's worry creeping in || You okay? Stay in the car, honey. I'm coming to get you.
+D61 || relieved, warm, then a father's worry he laughs off || Oh, thank God. Okay. Tell him thank you. But you keep those doors locked, Bug, you hear me?
+D53 || smile dying, terror hitting him all at once, voice climbing and cracking || Kayla? Bug, who is that? Kayla? Kayla, get back in the car. Get in the car! GET IN THE CAR!
+D59 || fighting to stay calm for her, voice shaking, then losing it || Okay. Okay, good girl. Don't open that door. You hear me? Don't look at him, look at the road. Start the car. Drive, baby. I don't care about the tire, just drive. DRIVE!
+D60 || shouting instructions over her screams, helpless, voice cracking || Get in the back! Kayla, get in the back! Cover your face, baby! Cover your FACE!
+D54 || screaming in panic, voice cracking apart || HEY! HEY! Get away from her! Don't you touch her! Don't you TOUCH my daughter! KAYLA!
+D55 || begging a stranger, crying, desperate, falling apart || Please, please, mister, listen to me. Listen to me. She's all I got. <sob> Take whatever you want. Take me, I'll come to you, just... don't hurt her. <sob> Please! She's just a kid! She's my kid!
+D3 || howling her name, sobbing, voice tearing || Kayla? Baby, say something. Kayla? KAYLA! No. No, no, no, no... KAYLA!
+D56 || gasping, shaking, crying, talking to a dead phone || Pick up. Pick up, baby, come on, pick up. <sob> Oh God. Oh God, please, not my little girl.
+D57 || trying to sound calm for her, then breaking down completely || Hey, Bug. It's... it's Dad. <sob> You call me back, okay? You call me right back. I'm not mad. I'm coming to get you. I love you. I love you so much. <sob> Oh God...
+D58 || through clenched teeth, crying, furious, sworn from the gut || I'm coming. You hear me? Daddy's coming!

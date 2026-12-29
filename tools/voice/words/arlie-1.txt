@@ -1,0 +1,6 @@
+A1 || trembling, kind, voice cracking with tender joy, very old || You hungry, sweetheart? Oh, look at you. You look half froze.
+A2 || hurt, voice wobbling, tears starting, the kindness curdling || Your dad? ... No. No, honey. I'm right here. I'm right here!
+A45 || sweet, hurt, crying, coaxing, then a scream of rage || Open the door, Connie. It's cold, honey. You'll catch your death. <sob> Open the door for your daddy. Open it. OPEN IT!
+A42 || sobbing with joy, choking, clutching her || <sob> Don't cry. Don't cry, Connie. I looked for you everywhere. Forty years I looked for you!
+A43 || pleading, crying, then angry || Hush now. Hush! You're letting the cold in. Come home!
+A44 || breathing hard, crying happily, then cold and flat || She's home now. ... <sob> She's home. Don't you call here no more.
