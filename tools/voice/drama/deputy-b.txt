@@ -1,0 +1,12 @@
+B1 || friendly, wet, cold, then a small surprise || Evening, Randy. Sorry to get you up from... Oh. You're not Randy.
+D128 || a gun in his ribs, smiling, stumbling, voice a little too bright, fear under it || No, I'm, uh... I'm his cousin. Down from Ohio.
+B5 || chatty, kind, no idea || Huh. Never said he had one. How's Connie doing? I always wave at her, up in that window. She never waves back.
+D129 || sick to his stomach, forcing brightness, voice wobbling || She's... yeah. She's good. She's good.
+B6 || curious, listening || What's that?
+D130 || his heart breaking on one word, voice cracking || ... Pipes.
+B2 || friendly, tired, sorry for the man he is looking for || Listen, I'm looking for a fella, Hostetler? His girl's car quit on 16. Dispatch says he was about out of his mind, poor guy. You ain't seen him?
+D131 || every part of him screaming yes, a strangled polite smile, almost crying || No. Sorry. Nobody.
+B7 || cheerful, leaving, then slowing down, his voice turning cold and alert || Well. Happy Thanksgiving, then. ... Ohio, you said? 'Cause there's a truck down on 16 with Ohio plates. ... Sir? Whose yellow coat is that?
+D132 || tears coming, words tumbling out, desperate to be understood before he is stopped || That's me. <sob> I'm him, that's me. She's downstairs. She's down in the...
+B8 || the smile gone, steady, commanding, afraid || ... Okay. Sir, I want you to step out here to me. Right now. Just walk to me.
+D98 || out of breath, shouting into a radio, crying, falling over his words || He's been shot! Your deputy, he's been... they shot him! I'm at the Toler place, my daughter's in the cellar, she's... Send somebody! Please! Send everybody!

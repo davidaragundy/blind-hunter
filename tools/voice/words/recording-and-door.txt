@@ -1,0 +1,10 @@
+A11 || sing-song, crying, as if to a small child || This is your hook, Connie. See? I kept it for you. I never let nobody touch it.
+N7 || terrified, crying, forcing every word through her tears so somebody will hear || My name is Kayla. Kayla Hostetler! <sob> My dad's name is Eric Hostetler, and he's gonna find me! He's gonna FIND me!
+A12 || puzzled, hurt, voice cracking || Eric. That's a good name. We never had an Eric.
+N8 || sobbing hysterically, begging, then a scream of pure terror || No. No! Please, I don't want to go down there! Please! <sob> I won't tell anybody, I'll be good, I'll be Connie, I'll be whoever you want, just... NO! DAD!
+N45 || far away, muffled by stone, screaming with all the breath she has left || DAD! DAD, I'M DOWN HERE! DADDY!
+N46 || waking up in terror, backing away || No. No, please. What's that? What is that in your hand?
+A67 || gentle, patient, a barber with a nervous child || Hold still, Connie. Hold still, now. I never cut nobody yet.
+N47 || begging, crying, then a shriek || Please. Please, not my... No. No! DON'T! DON'T TOUCH ME!
+A68 || a sudden terrible roar, then at once soft, pleased, tearful || HOLD STILL! ... There. There, now. <sob> Now you look like yourself.
+A69 || humming to himself, content, then speaking fondly to something in his hand || Mm-hm. We'll keep that. Her mother'll want to keep that.

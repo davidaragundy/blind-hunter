@@ -1,0 +1,25 @@
+A93 || humming fondly while he combs, then a hard frightened warning in the old voice || Sit still, Connie. He won't take you. I won't LET him.
+A94 || frightened and dangerous, razor up, voice shaking with an old jealousy || Who are you? You the fella from Charleston? You the one come to take her?
+D138 || his daughter has a razor at her throat: hands open, crying, begging one careful word at a time || Mr. Toler. Please. Put it down. <sob> Please. That's my daughter.
+A33 || weeping, pleading his case, then exploding in a howl of guilt and rage || She was leaving! Same as yours! You'd have done the same. You'd have shut the door. You'd have SHUT THE DOOR!
+D47 || the truth breaks him, sobbing, ashamed || Yes. <sob> Yes, I would. I almost did.
+N61 || shaking with terror, forcing herself to become a dead girl, finding a daughter's tenderness || Daddy? ... Daddy, look at me. He's just the driver.
+N62 || crying, saying a dead girl's words and meaning them, trembling at first, warm at the end || I got the job in Charleston. I'm not leaving you, Daddy. <sob> I'm only going to work. I'll come home Sundays.
+A95 || crumbling, a little boy's voice in an old man, lip trembling || You'll be cold.
+N63 || smiling at him through streaming tears, voice wobbling || I've got a coat.
+A96 || turning to the father, stern, then his old voice cracks with hope || You'll have her home Sundays?
+D139 || sobbing, swearing it with all his heart || Every Sunday. <sob> I swear to you.
+A97 || his fingers stop in her hair, puzzled, unease creeping in || Connie had a scar. Right here. Fell off the porch. ... Where's it gone?
+A98 || his mind clears: a sane old man, appalled, grief hitting him fresh, voice breaking on dead || You're not her. ... She's dead. My girl's dead. <sob> I buried her myself. ... Who are you? Child, what did I do to your hair?
+A99 || turning to the other woman, dreading the answer, throat tight || And you. How long have you been in my house?
+J25 || looking him in the eye for the first time, tears running, not sparing him || Eleven years.
+A101 || shaking all over, weeping, begging, then shouting || I lit that stove. Didn't I? I shut the door, and I lit that stove, and I killed her. <sob> Tell me. TELL ME!
+D140 || telling a dying father the truth, hating it, voice thick with tears || No. It was Randy. He was fifteen. She was cold.
+A102 || stunned, then forty years of grief at once, sobbing, wailing the last words || ... My boy? <sob> All them years. All them years, and he never said. He was only a BOY!
+D141 || lying out of mercy, tender, crying || It was an accident. She wasn't mad at you. She wrote it down. She was coming home Sundays.
+A103 || reading with a finger, tears choking him, the last sentence hardly gets out || "I'll come home Sundays." <sob> She was coming back. All I had to do was open the door.
+A104 || emptied out, sane, infinitely sad, kind, a tremble in every word || Take your girl home. Take them all. I'll go and sit with her a while. ... It's just the one night.
+A32 || heartbroken, crying, cannot believe it of him || You'd shoot me? <sob> You would shoot an old man?
+A36 || a sob of joy, reaching out, voice breaking on her name || Connie? <sob> Is that my girl?
+N64 || crying hard for a dying man, giving him what he needs, tender || Yes, Daddy. <sob> I'm here. I came home.
+A37 || bewildered, weeping, a child asking to be forgiven || I only shut the door the one night. <sob> Just the one night.

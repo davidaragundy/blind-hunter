@@ -1,0 +1,12 @@
+R24 || shock, then bellowing in alarm, running || Hey! HEY! Who the hell... Pa, get back! Get back from him!
+R30 || dead tired, annoyed, coming down cellar stairs || Pa? You leave this open again?
+R31 || he smells the stove, stops dead, then screams up the stairs in terror || ... No. No, no. PA! DID YOU LIGHT THAT STOVE? PA!
+R32 || panic, gasping for air, fifteen years old again, crying || Oh, God. <sob> Oh, God, not again.
+N50 || sick, scared, terribly polite, hope trembling || Hello? Sir? Please. I feel sick. Could you open a window? Could you just open something?
+R33 || ashamed, a lump in his throat, rough || ... There ain't a window.
+N51 || crying, making him see she is a person, begging, losing control on the last words || My name's Kayla. I'm twenty. I won't tell anybody. <sob> I swear to God. Just open the door. Please, just open the DOOR!
+R34 || a gruff man breaking down as he decides to let her die, gentle, crying, trying to comfort her || It don't hurt. ... You just get sleepy. That's all it is. You lay down, and you get sleepy. <sob> It's better than what I was going to do.
+N52 || not understanding, then understanding, screaming in pure terror, throat tearing || What? What does that mean? Sir? What does that MEAN? SIR! COME BACK! COME BACK!
+R35 || sobbing out loud, hurrying away from her screams, hating himself || I'm sorry. I'm sorry. <sob> I'm sorry.
+R22 || exhausted, sick with dread, he already knows what he will find || Pa? Pa, what did you do? Who is that?
+R23 || frantic, scared, ordering him about, voice cracking || Get her downstairs. Get her downstairs, before somebody hears her!

@@ -1,0 +1,22 @@
+D98 || out of breath, falling over his words || He's been shot! Your deputy, he's been... they shot him! I'm at the Toler place, my daughter's in the cellar, she's... Send somebody! Please! Send everybody!
+D99 || trying to sound calm, fear climbing || Bug? Knock for me. Two knocks, come on. ... Kayla. Knock!
+D85 || holding her, shaking her, terror || Bug? Hey. Hey, wake up. Wake up! Breathe. Breathe for me, baby, come on!
+D135 || hammering on steel || Lindsey? LINDSEY! Open the door!
+D100 || hammering, screaming, coughing || She's dying! There's no air down here! Lindsey, she's DYING!
+D102 || coughing, almost laughing, crying || What? Not now, honey.
+D103 || laughing and sobbing || It's perfect. <sob> It's perfect, Bug.
+D136 || reading a card by the light of the present itself, his voice failing || "For when I'm in Portland and nobody's there to find your keys." <sob> You knew. You already knew.
+D86 || laughing through tears, completely broken with relief || That was the best part.
+D137 || shouting through steel, crying, everything he has || Your mother leaves the porch light on! It says so, on the pole! Eleven years, Lindsey! She leaves it ON!
+D92 || frozen with fear, imitating a dead man, low and tired || It's me, Pa. Go on to bed.
+D23 || hope bursting out of him, holding his voice down || Kayla? Oh, thank God. Baby, it's me. It's Dad, I got you, I got you...
+D90 || hope collapsing, frantic, trying to be gentle || You're not... Where is she? Where is she? Please, she's my... Where's my daughter?
+D26 || slowly recognizing her, heartbroken || I know you. I know your face, you're... you're on that pole. Down by the road. ... Lindsey? You're Lindsey.
+D91 || gentle, urgent, hand held out || Hey. Hey, come on. Come with me. It's open, see? Look. It's open.
+D52 || hands shaking || Three. Okay. Three.
+D142 || looking back at the house, a long breath, crying quietly || ... One. There's one.
+D142b || looking at an old man wrapped in a blanket || ... Nobody. We got them all out.
+D143 || ashamed || Yeah. ... Yeah, I did.
+D144 || it costs him everything, trying to smile || I know. ... You'll come home Sundays?
+D145 || giving up, crying, laughing || Some Sundays.
+D146 || laughing, sobbing, holding on || Keep going. Keep going, Bug. I'm not hanging up.

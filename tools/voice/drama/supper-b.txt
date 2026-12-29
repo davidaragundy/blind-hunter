@@ -1,0 +1,30 @@
+A3 || calling his family to the table, bright, happy, heartbreakingly sure they will come, loud || Supper! Randy! Connie! Come and sit, now, before it's cold!
+A4 || praying aloud through tears, voice cracking, begging God harder and harder || Thank you for this food. Thank you for bringing my Connie home. Make her hungry. Please. <sob> Please, just make her hungry!
+R1 || worn to the bone, gruff, patient for the ten thousandth time || She'll eat when she's hungry, Pa. ... Come on. Eat. It's getting cold.
+R2a || wary, stopping dead, alarm rising || Dining room window's broke. ... Pa, there's glass all over the inside.
+R2b || wary, alarmed, not believing his own question || Who's been at that back door? Frame's split clean through. ... Pa? Was that you?
+A105 || chatty, delighted to have news || There was a man at the window, Randy. I waved at him.
+R50 || tired, gruff, humouring him || That's your own reflection, Pa.
+R51 || his fork stops, cold fear in a plain voice || ... What man, Pa?
+A106 || pleased to be asked, a little hurt by the stranger || Sad fella. I waved at him, and he never waved back.
+R52 || tense, staring at the window, gruff || ... Eat your supper.
+A61 || coaxing a dog, sweet, loving, sing-song || Here, Buck. Here, boy. ... Go on. Take it.
+A62 || puzzled, a little hurt, voice wavering || Randy? Dog won't take it.
+R26 || mouth full, flat, sick of saying it || Dog's dead, Pa. Dog's been dead since ninety-eight.
+A63 || wide awake all at once, clear and chilling || ... Then who's under the table?
+A64 || delighted, chuckling, loving || Ah. There's my good boy. You need a haircut, Buck.
+R27 || he stops chewing, wary, fear creeping in || ... There's nobody under the table. ... Is there?
+A47 || waking up in a strange room, confused, then badly frightened, voice climbing || Who's this? Randy, who's this? Who's this sitting in Connie's chair?
+R4 || so tired he could weep, voice breaking on eleven years || That's Connie, Pa. That's been Connie eleven years.
+A48 || panicking, shouting, shaking with fear and anger, cut off at the end || No. No! Connie's nineteen! She's old, look at her, look at her hands, she's old! You look at me. You look at me when I'm...
+A6 || screaming at the top of his lungs, old voice tearing || LOOK AT ME!
+A7 || horrified at himself, weeping like a child || I'm sorry. I'm sorry. <sob> I didn't mean to shout.
+A50 || tender, worried, a little plan, sweet || It's cold down there, Randy. She's all by herself. I could light the stove for her.
+R6 || a fist on the table: terror, not anger, shouting, an old horror breaking his voice, he cannot say the rest, crying || NO! No! You don't light that stove! You don't touch it, you don't go near it! That chimney's stopped up, Pa, it's been stopped up since... <sob> You know what it did. You KNOW what it did!
+A65 || scared like a scolded boy, crying, lost || I don't remember. <sob> Randy, I don't remember.
+R28 || breathing hard, tears held back, ashamed, gentle again, gruff || I know. I know you don't, Pa. ... I got to get back out there. Get it done while it's still raining.
+A66 || innocent, trusting || Get what done, son?
+R29 || it sticks in his throat, sick with shame || ... Drainage.
+R7 || gruff, worn out, almost kind || Come on. Upstairs.
+A70 || fond, stubborn, muttering to himself aloud || He's a good boy. But he's hard. You can't let a girl sleep in the cold.
+A83 || calling from far above, cheerful, proud || She was cold, Randy!
