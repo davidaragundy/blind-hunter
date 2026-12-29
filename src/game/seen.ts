@@ -21,7 +21,7 @@ export function split(meshes: T.Mesh[], whole: (m: T.Mesh) => boolean) {
   }
   return out;
 }
-/** A layer no camera looks at. Not `visible`, which the story uses for its own ends. */ export const HID = 1; const BOX = new T.Box3();
+/** A layer no camera looks at. Not `visible`, which the story uses for its own ends. */ export const HID = 1; /** What he can't see but a light can: it throws shadows and is not drawn. */ export const LIT = 2; const BOX = new T.Box3();
 /** So that a file made for another version of the place is never used. */
 export const mark = (pieces: T.Mesh[]) => { let h = 2166136261; for (const m of pieces) h = Math.imul(h ^ m.geometry.index!.count, 16777619) >>> 0; return h; };
 /** The file: "BHV1", mark, pieces, cells, x0, z0, step, columns, rows; which cell each square is (65535 none); then for each cell a bit for every piece, and a bit for every cell. */
@@ -32,9 +32,9 @@ export class Seen {
   private cell(p: { x: number; z: number }) { const i = Math.floor((p.x - this.x0) / this.step), j = Math.floor((p.z - this.z0) / this.step); if (i < 0 || j < 0 || i >= this.nx || j >= this.nz) return -1; const c = this.of[j * this.nx + i]; return c === 65535 ? -1 : c; }
   /** Draws what can be seen from here, and what a light that stands somewhere else can shine on. Off the map, everything. What has been carried off is asked for where it is now. */
   look(p: { x: number; z: number } | null, light: { x: number; z: number } | null, root: T.Object3D) {
-    const a = p ? this.cell(p) : -1, b = light ? this.cell(light) : a, w = this.far + this.wide, all = a < 0 || b < 0, fresh = a !== this.now || b !== this.also; this.now = a; this.also = b;
-    if (fresh) for (let i = 0; i < this.n; i++) { const k = i >> 3, m = 1 << (i & 7); this.pieces[i].layers.mask = all || this.bits[a * w + k] & m || this.bits[b * w + k] & m ? 1 : 1 << HID; }
-    for (let i = 0; i < this.n; i++) { const o = this.pieces[i], e = o.matrixWorld.elements, h = this.home; if (Math.abs(e[12] - h[i * 3]) + Math.abs(e[13] - h[i * 3 + 1]) + Math.abs(e[14] - h[i * 3 + 2]) < .2) continue; let r: T.Object3D | null = o; while (r && r !== root) r = r.parent; if (!r || all) { o.layers.mask = 1; continue; } /* by its box and not by where its corners are counted from: a door or a lid is drawn in the place's own measures, and turned, that point is somewhere else altogether */ const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); BOX.copy(g.boundingBox!).applyMatrix4(o.matrixWorld); const { min: u, max: v } = BOX; o.layers.mask = this.there({ x: (u.x + v.x) / 2, z: (u.z + v.z) / 2 }) || this.there({ x: u.x, z: u.z }) || this.there({ x: v.x, z: v.z }) || this.there({ x: u.x, z: v.z }) || this.there({ x: v.x, z: u.z }) ? 1 : 1 << HID; }
+    const a = p ? this.cell(p) : -1, b = light ? this.cell(light) : a, w = this.far + this.wide, fresh = a !== this.now || b !== this.also; this.now = a; this.also = b;
+    if (fresh) for (let i = 0; i < this.n; i++) { const k = i >> 3, m = 1 << (i & 7); this.pieces[i].layers.mask = a < 0 || this.bits[a * w + k] & m ? 1 : b < 0 || this.bits[b * w + k] & m ? 1 << LIT : 1 << HID; }
+    for (let i = 0; i < this.n; i++) { const o = this.pieces[i], e = o.matrixWorld.elements, h = this.home; if (Math.abs(e[12] - h[i * 3]) + Math.abs(e[13] - h[i * 3 + 1]) + Math.abs(e[14] - h[i * 3 + 2]) < .2) continue; let r: T.Object3D | null = o; while (r && r !== root) r = r.parent; if (!r || a < 0) { o.layers.mask = 1; continue; } /* by its box and not by where its corners are counted from: a door or a lid is drawn in the place's own measures, and turned, that point is somewhere else altogether */ const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); BOX.copy(g.boundingBox!).applyMatrix4(o.matrixWorld); const { min: u, max: v } = BOX; o.layers.mask = this.there({ x: (u.x + v.x) / 2, z: (u.z + v.z) / 2 }) || this.there({ x: u.x, z: u.z }) || this.there({ x: v.x, z: v.z }) || this.there({ x: u.x, z: v.z }) || this.there({ x: v.x, z: u.z }) ? 1 : 1 << HID; }
   }
   /** Can anything that stands there be seen from where he last looked? */
   there(p: { x: number; z: number }) { const c = this.cell(p); if (c < 0 || this.now < 0) return true; const at = this.now * (this.far + this.wide) + this.wide; return !!(this.bits[at + (c >> 3)] & 1 << (c & 7)); }

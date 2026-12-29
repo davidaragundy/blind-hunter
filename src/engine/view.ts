@@ -72,12 +72,12 @@ export class View {
   /** This light's shadows are drawn as finely as the machine can take. */
   fine(l: T.Light, size: (q: Q) => number) { this.shades.push({ l, size }); if (l instanceof T.PointLight) this.halves(l); }
   /** A flame throws its shadows six ways, and all six for every picture is most of the work in a room. So three are drawn anew for one picture and the other three for the next: every picture costs the same, and nobody sees a shadow that is a sixtieth of a second old. */
-  /** Somebody moves right by the flame: his shadow falls on what is next to him, and has to keep up. */ close = false;
+  /** Somebody moves right by the flame: his shadow falls on what is next to him, and has to keep up. */ close = false; /** Where everybody is who can move, himself too. */ movers: T.Vector3[] = [];
   private halves(l: T.PointLight) {
-    const s = l.shadow, own = s.camera.layers, cam = this.cam.layers, each = s.getCamera.bind(s), wipe = this.gl.clear.bind(this.gl); let keep = false, all = true, map: unknown = null; const faced = new T.Quaternion();
+    const s = l.shadow, own = s.camera.layers, cam = this.cam.layers, each = s.getCamera.bind(s), wipe = this.gl.clear.bind(this.gl); let keep = false, all = true, stood = false, map: unknown = null, since = 0; const at = new T.Vector3(), now = new T.Vector3(), laid = new T.Vector3(), WAYS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as const; const faced = new T.Quaternion();
     this.gl.clear = (c, d, t) => { if (keep) keep = false; else wipe(c, d, t); };
-    own.mask = 1 << 30; /* not only the first layer, or three would look with the eye's own */
-    s.getCamera = (face?: number) => { const f = face ?? 0; if (!f) { /* a quick turn takes the hand out of its own old shadow */ all = s.needsUpdate || s.map !== map || this.close || faced.angleTo(this.cam.quaternion) > .09; map = s.map; faced.copy(this.cam.quaternion); } keep = !all && (f & 1) !== (this.frame & 1); own.mask = keep ? 1 << 30 : cam.mask | 1 << 30; return each(face as never); };
+    const MORE = 1 << 30 | 1 << 2; /* and what only a light can see: LIT in seen.ts */ own.mask = MORE; /* not only the first layer, or three would look with the eye's own */
+    s.getCamera = (face?: number) => { const f = face ?? 0; if (!f) { /* a quick turn takes the hand out of its own old shadow */ all = s.needsUpdate || s.map !== map || this.close || faced.angleTo(this.cam.quaternion) > .09; map = s.map; faced.copy(this.cam.quaternion); /* one that has been stood down somewhere: its shadows only change where somebody moves */ now.setFromMatrixPosition(l.matrixWorld); if (now.distanceTo(laid) > .06) { laid.copy(now); stood = false; since = this.frame; } else stood = this.frame - since > 30; } keep = !all && (stood && !this.movers.some((m) => { at.copy(m).sub(laid); const d = at.length(); return d < (l.distance || 60) + 1 && at.dot(now.fromArray(WAYS[f])) > d * .45 - .7; }) ? f !== this.frame % 6 : (f & 1) !== (this.frame & 1)); own.mask = keep ? 1 << 29 : cam.mask | MORE; return each(face as never); };
   }
   /** This many steps down from the best this kind of machine starts with. */
   private set(n: number) {
