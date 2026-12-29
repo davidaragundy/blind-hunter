@@ -6,24 +6,18 @@ What was covered: all four routes were played to the last scene on main bf3b29f 
 
 ## 1. Breaks or stalls the game
 
-- **Eric keeps letting go of Kayla in the cellar** (`src/levels/air.ts`, way out through the hole in the wall, after her card). He takes her under the arms, lets go and has to start over, about nine times in 90 seconds, at 4.90 7.69 with her at 5.34 8.13. The first `haul` ends when he is within .8 m of 4.4 7.1; he is at .77 bent down and at .83 standing up, so it asks again. The end has to stay reached once reached (`there ||=`), as the second haul does. The Level designer reported it fixed on their branch; it was not on `origin/claude/project-thread-ivv6ou` when this was written. Check `air.ts` first.
 - **Supper: Randy did not sit down** (ground floor, broken-window route, seen once in the fourth route, cause unknown). He stayed at 10.1 4.2, the supper did not go on, and Eric died under the table at 138 s. The second try went well.
 
-## 2. Finished on a branch, not on main when this was written
+## 2. On main since the last update, but never seen in a full run
 
-See with `git log origin/main..origin/<branch>`. Nothing here was checked in a full run.
+Cheaper drawing (ground floor, lamps, glass), readable subtitles, new voices for fourteen scenes with sounds timed to them, people who act what they say, Kayla's and Lindsey's new hair, the inside of the truck, and these fixes in the steps: Eric no longer lets go of Kayla at the hole in the cellar, Randy's face is lit before his confession in every hall, Eric counts the four graves when he looks at them, and nobody who slid down a wall can block the only way out. The changed scenes were played one by one, not the whole game.
 
-| Branch `claude/project-thread-…` | What it holds |
-|---|---|
-| `ugx44f` (95dabd0) | Cheaper drawing: glass was drawn twice, lamps that are out still worked out shadows |
-| `ro6h2t` (fe8de49) | Subtitles readable on lit surfaces, shells shown only while a gun is out |
-| `suapc2` (b1490b6) | Kayla's face and hair, Lindsey's hair, the truck's gauges, softer light on faces |
-| `utt6z7` (eae7077) | People act what they say: lips, eyes, gestures |
-| `2li9o6` (a62e08f), `7bwbo5` (a2b59f2) | New recordings and the sounds that go with them |
+- 11 lines were to be recorded again but the free limit refused them; an earlier take plays: J15 A96 A97 A32 A37 A85 D102 D143 D19 R18 R48.
+- What the acting costs on a weak computer was not measured.
+- The road's light was baked with 8 rays instead of 32 and may be a little grainy: `node tools/bake.mjs road 32`.
 
 ## 3. Scenes that don't work as they should
 
-- **Randy's confession is almost black** (quiet route, siege, shot in the front hall, he sits at 6.7 6.6). For 22 seconds his face can't be seen during the biggest line of the story. In the back hall it is fine. Give him a light with a reason: his lamp, or headlights through the open door.
 - **After Arlie is shot** (barber room, and pantry at 6.7 4.6): new on a5763b6, Eric puts the gun away and kneels, Kayla goes to him. Never seen in a full run. Before, the view stayed on a wall for 32 seconds.
 - **"Step in front of him"** (siege, Eric between Randy and Arlie) was never seen on film.
 - The opening call was not filmed again after its captions and the "Any key" tip changed. It runs on the sound card's clock, so film it in real time.
