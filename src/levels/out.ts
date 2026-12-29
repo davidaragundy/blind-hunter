@@ -78,7 +78,7 @@ const beside = (pa: Enemy) => { const a = pa.yaw * DEG; return V(pa.pos.x + Math
 function besideChair(s: Stage, her: Enemy, pa: Enemy) { const n = beside(pa), nav = s.level.nav; for (let r = .5; r < 1.5; r += .15) for (let i = 0; i < 12; i++) { const c = { x: her.pos.x + Math.cos(i * 30 * DEG) * r, z: her.pos.z + Math.sin(i * 30 * DEG) * r }, own = nav.path(c, c)?.at(-1), e = nav.path(c, n)?.at(-1); if (own && flat(own, c) < .12 && e && flat(e, n) < .35) return c; } return null; }
 /** Out of the chair, or from where she stood, to him. */
 async function goes(s: Stage, her: Enemy, pa: Enemy, from: { x: number; z: number } | null) {
-  const n = beside(pa); if (from) { const x = her.pos.x, z = her.pos.z; her.stand(from); let k = 0; await s.each((dt) => { k = Math.min(1, k + dt / 1.1); her.place(x + (from.x - x) * ease(k), z + (from.z - z) * ease(k)); return k >= 1; }); }
+  const n = beside(pa); if (from) { s.sound.play('leather', her.pos.clone().setY(.5), 1.4); const x = her.pos.x, z = her.pos.z; her.stand(from); let k = 0; await s.each((dt) => { k = Math.min(1, k + dt / 1.1); her.place(x + (from.x - x) * ease(k), z + (from.z - z) * ease(k)); return k >= 1; }); }
   her.planted = false; her.K = { ...her.K, walk: 'Walk_Weak' }; await Promise.race([s.walk(her, n.x, n.z, .7, pa.pos), s.wait(14)]); her.stand(pa.pos); await s.wait(.5);
 }
 /** The gun goes on his shoulder, and he gets down where he can see the man's face, and hers beside it. */
