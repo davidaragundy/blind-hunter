@@ -104,27 +104,30 @@ def cards(file, head, eye, shell, shell_no, keep=1., long=1., cut=None, rough=.0
     from scipy.sparse import coo_matrix
     from scipy.sparse.csgraph import connected_components
     r = np.random.default_rng(seed); E = np.mean(eye, 0); k = head[(head[:, 1] > E[1] + .035)]; band = k[np.abs(k[:, 1] - E[1] - .05) < .012]; half = np.percentile(np.abs(band[:, 0]), 98); z0, z1 = np.percentile(band[:, 2], [1, 99]); size = np.array([half / 7.5, 0, (z1 - z0) / 2 / 8.2]); size[1] = (size[0] + size[2]) / 2; top = k[:, 1].max(); mid = np.array([0, top, (z0 + z1) / 2]); P, U, V, F = [], [], [], []; o = 0; tree = cKDTree(shell)
+    even = np.linspace(0, 1, rows) ** 1.45 # closer together over the crown, where a lock bends
     for m in range(5):
         s = Sculpture(file, m); T = s.tri; n = len(s.co); lab = connected_components(coo_matrix((np.ones(len(T) * 2), (np.r_[T[:, 0], T[:, 0]], np.r_[T[:, 1], T[:, 2]])), (n, n)), False)[1]; order = np.argsort(lab, kind='stable'); cards_ = np.split(order, np.flatnonzero(np.diff(lab[order])) + 1); u0, u1 = s.uv[:, 0].min(), s.uv[:, 0].max()
         for c in cards_:
             if r.uniform() > (keep * .25 if m == 0 else keep * .5 if m == 1 else keep if m < 4 else 1): continue
             cols = []; u = (s.uv[c, 0] - u0) / (u1 - u0)
             for w in (0, .5, 1):
-                q = c[np.abs(u - w) < .2]; q = q[np.argsort(-s.uv[q, 1])]; v = (.95 - s.uv[q, 1]) / .91; t = np.linspace(v.min(), v.max(), rows); cols.append(np.stack([np.interp(t, v, s.co[q, a]) for a in range(3)], 1))
+                q = c[np.abs(u - w) < .2]; q = q[np.argsort(-s.uv[q, 1])]; v = (.95 - s.uv[q, 1]) / .91; t = v.min() + (v.max() - v.min()) * even; cols.append(np.stack([np.interp(t, v, s.co[q, a]) for a in range(3)], 1))
             p = (np.stack(cols, 1) - [0, 169.9, -5.2]) * size; low = np.minimum(p[..., 1] + .115, 0); p[..., 1] += low * (long - 1); p = p + mid
             if cut is not None: # shorter cards rather than cut ones, each at a length of its own
                 end = cut + r.normal() * rough; y = p[:, 1, 1]
                 if y.min() < end:
-                    t = np.linspace(0, 1, rows); hit = np.argmax(y < end); at = 0 if hit == 0 else t[hit - 1] + (t[hit] - t[hit - 1]) * (y[hit - 1] - end) / max(y[hit - 1] - y[hit], 1e-6)
+                    t = even; hit = np.argmax(y < end); at = 0 if hit == 0 else t[hit - 1] + (t[hit] - t[hit - 1]) * (y[hit - 1] - end) / max(y[hit - 1] - y[hit], 1e-6)
                     if at < .15: continue
                     p = np.stack([np.stack([np.interp(t * at, t, p[:, a, b]) for b in range(3)], 1) for a in range(3)], 1)
             q = p[rows // 3, 1] - mid; shade = int(np.clip(1.5 + 1.2 * noise(np.array([[np.arctan2(q[0], q[2]) * 5.5, 2.2 * q[1] / .1, 7.]]))[0] + .4 * r.normal(), 0, 2.99)) if m < 4 else 3; P.append(p); # a lock is one colour, not every card its own
-            U.append(np.stack(np.broadcast_arrays((shade + .02 + .96 * np.array([0, .5, 1])[None]) / 4, np.linspace(0, 1, rows)[:, None]), -1)); a = (np.arange(rows - 1)[:, None] * 3 + np.arange(2)).ravel() + o; F.append(np.concatenate([np.stack([a, a + 3, a + 4], 1), np.stack([a, a + 4, a + 1], 1)])); o += rows * 3
+            U.append(np.stack(np.broadcast_arrays((shade + .02 + .96 * np.array([0, .5, 1])[None]) / 4, even[:, None]), -1)); a = (np.arange(rows - 1)[:, None] * 3 + np.arange(2)).ravel() + o; F.append(np.concatenate([np.stack([a, a + 3, a + 4], 1), np.stack([a, a + 4, a + 1], 1)])); o += rows * 3
     P = np.stack(P); wide = (P[:, :, 2:] - P[:, :, :1]); face_ = np.cross(wide, np.gradient(P, axis=1)[:, :, 1:2]); turned = (face_ * (P[:, :, 1:2] - (mid - [0, .085, 0]))).sum((1, 2, 3)) < 0; F = [f if t else f[:, ::-1] for f, t in zip(F, turned)] # seen from outside each card shows its front
     # who lies on top stays on top: how high a card lay among its neighbours in the finished head of hair is how high it lies here, and every root is tucked in under the rest
-    C = P[:, rows // 2, 1]; deep = np.linalg.norm(P - (mid - [0, .085, 0]), axis=-1).mean((1, 2)); near_ = cKDTree(C).query(C, 14)[1]; rank = (deep[near_] < deep[:, None]).mean(1); lift = (.0014 + .0052 * rank + r.uniform(0, .0006, len(P)))[:, None, None] * np.interp(np.linspace(0, 1, rows), [0, .22], [.15, 1])[None, :, None]; down = -.02 * np.interp(np.linspace(0, 1, rows), [0, .3], [1, 0])[None, :, None] # and pressed onto the scalp at its start
+    C = P[:, rows // 2, 1]; deep = np.linalg.norm(P - (mid - [0, .085, 0]), axis=-1).mean((1, 2)); near_ = cKDTree(C).query(C, 14)[1]; rank = (deep[near_] < deep[:, None]).mean(1); lift = (.0014 + .0052 * rank + r.uniform(0, .0006, len(P)))[:, None, None] * np.interp(even, [0, .22], [.15, 1])[None, :, None]; down = -.02 * np.interp(even, [0, .3], [1, 0])[None, :, None] # and pressed onto the scalp at its start
     for _ in range(4):
         d, i = tree.query(P.reshape(-1, 3), 6); w = 1 / (d + .002) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; no = unit((shell_no[i] * w).sum(1)); high = (((P.reshape(-1, 3)[:, None] - shell[i]) * shell_no[i]).sum(-1, keepdims=True) * w).sum((1, 2)).reshape(P.shape[:3]); go = np.clip(lift - high, down, .02) * (d[:, 0].reshape(P.shape[:3]) < .04); go[:, 1:-1] = np.maximum(go[:, 1:-1], .5 * (go[:, 2:] + go[:, :-2])); P = P + no.reshape(P.shape) * go[..., None]
+    # over the crown nothing stands off the skull like a tent: what is higher than its place in the pile is laid down
+    d, i = tree.query(P.reshape(-1, 3), 6); w = 1 / (d + .002) ** 2; w = (w / w.sum(1, keepdims=True))[..., None]; no = unit((shell_no[i] * w).sum(1)); high = (((P.reshape(-1, 3)[:, None] - shell[i]) * shell_no[i]).sum(-1, keepdims=True) * w).sum((1, 2)).reshape(P.shape[:3]); over = np.clip((P[..., 1] - E[1] - .055) / .025, 0, 1); P = P - no.reshape(P.shape) * (np.maximum(high - lift - .0045, 0) * over)[..., None]
     core = mid - [0, .085, 0]; P[:, 1:-1] = P[:, 1:-1] * .5 + (P[:, 2:] + P[:, :-2]) * .25; out = P - core; out[..., 1] = np.maximum(out[..., 1], 0); D = unit(np.gradient(P, axis=1)); no = unit(out); no = unit(no - (no * D).sum(-1, keepdims=True) * D); X = unit(P[:, :, 2:] - P[:, :, :1]); no = unit(no + X * np.array([-.16, 0, .16])[None, None, :, None]); return P.reshape(-1, 3), no.reshape(-1, 3), np.concatenate([u.reshape(-1, 2) for u in U]), np.concatenate(F)
 
 
