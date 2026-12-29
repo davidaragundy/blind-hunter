@@ -1,0 +1,24 @@
+/** What a mouth does while it says something: read from the recording itself and the words that are in it. Nothing is made beforehand, so a new recording fits the moment it is there. */
+import { clamp } from '../engine/maths';
+/** How far the jaw is down, how round and how wide the lips are, and how firmly they are shut, each 0 to 1. */ type Shape = readonly [open: number, round: number, wide: number, shut: number];
+const SHAPES: Record<string, Shape> = { a: [1, 0, .25, 0], e: [.62, 0, .5, 0], i: [.45, 0, .7, 0], y: [.35, 0, .6, 0], o: [.8, .75, 0, 0], u: [.42, 1, 0, 0], w: [.2, 1, 0, 0], q: [.2, .8, 0, 0], r: [.3, .45, 0, 0], m: [0, 0, 0, 1], b: [0, 0, 0, 1], p: [0, 0, 0, 1], f: [.1, 0, .2, .55], v: [.1, 0, .2, .55], l: [.38, 0, .2, 0], t: [.2, 0, .25, 0], d: [.22, 0, .2, 0], n: [.22, 0, .15, 0], s: [.1, 0, .45, 0], z: [.1, 0, .45, 0], c: [.18, 0, .3, 0], x: [.12, 0, .4, 0], j: [.2, .5, 0, 0], g: [.3, 0, .1, 0], k: [.3, 0, .1, 0], h: [.4, 0, .1, 0] };
+/** How long a letter takes, against the others. */ const long = (c: string) => 'aeiou'.includes(c) ? 1.7 : c === 'y' ? 1.2 : 'mnlrswz'.includes(c) ? .9 : .7;
+const FPS = 60;
+export type Mouth = { open: number; round: number; wide: number; shut: number; /** How loud it is here, against the loudest place in this line. */ loud: number };
+export class Lips {
+  private rows: Float32Array[]; private n: number; /** 0: he talks. 1: he screams with everything he has. */ readonly force: number; /** Where the loudness jumps, in seconds: that is where a body moves. */ readonly beats: number[] = [];
+  constructor(d: Float32Array, rate: number, skip: number, readonly seconds: number, readonly says: [number, string][]) {
+    const n = this.n = Math.max(2, Math.ceil(seconds * FPS)), e = new Float32Array(n), w = rate / FPS; let top = 1e-4;
+    for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = Math.floor(skip * rate + i * w), to = Math.min(d.length, j + w * 1.6); j < to; j += 4) { s += d[j] * d[j]; c++; } e[i] = c ? Math.sqrt(s / c) : 0; top = Math.max(top, e[i]); }
+    this.force = clamp((20 * Math.log10(top) + 15) / 8); const loud = e.map((v) => clamp(v / top) ** .6), [open, round, wide, shut] = [0, 1, 2, 3].map(() => new Float32Array(n));
+    says.forEach(([from, text], i) => {
+      const a = clamp(Math.round(from * FPS), 0, n), b = i + 1 < says.length ? clamp(Math.round(says[i + 1][0] * FPS), a, n) : n, letters = [...text.toLowerCase().replace(/([a-z])\1/g, '$1').replace(/th/g, 'd').replace(/wh/g, 'w').replace(/ou|oo|ow/g, 'ou').replace(/e\b/g, '').replace(/[^a-z]/g, '')].filter((c) => SHAPES[c]); if (!letters.length || b <= a) return;
+      /* he only gets on with the word while there is a voice */ let sum = 0; const went = new Float32Array(b - a); for (let k = a; k < b; k++) { sum += loud[k] > .16 ? .35 + loud[k] : 0; went[k - a] = sum; } if (!sum) return; const all = letters.reduce((s, c) => s + long(c), 0); let at = 0, done = long(letters[0]);
+      for (let k = a; k < b; k++) { const u = went[k - a] / sum * all; while (at < letters.length - 1 && u > done) done += long(letters[++at]); const s = SHAPES[letters[at]], on = clamp((loud[k] - .1) / .16); open[k] = s[0] * on * (.45 + .75 * loud[k]); round[k] = s[1] * on; wide[k] = s[2] * on; shut[k] = s[3] * clamp((loud[k] - .04) / .08); }
+    });
+    /* lips are flesh: they start before the sound and never jump */ const soft = (r: Float32Array, m: number) => { const o = new Float32Array(n); for (let i = 0; i < n; i++) { let s = 0, c = 0; for (let j = -m; j <= m; j++) { const q = i + j + 2; if (q < 0 || q >= n) continue; const k = m + 1 - Math.abs(j); s += r[q] * k; c += k; } o[i] = c ? s / c : 0; } return o; };
+    this.rows = [soft(open, 3), soft(round, 4), soft(wide, 4), soft(shut, 2), soft(loud, 5)]; let last = -1; for (let i = 4; i < n; i++) if (loud[i] > .5 && loud[i] - loud[i - 4] > .28 && i / FPS - last > .45) { last = i / FPS; this.beats.push(last); }
+  }
+  at(t: number): Mouth { const x = clamp(t * FPS, 0, this.n - 1.001), i = x | 0, f = x - i, v = this.rows.map((r) => r[i] + (r[i + 1] - r[i]) * f); return t < 0 || t > this.seconds ? { open: 0, round: 0, wide: 0, shut: 0, loud: 0 } : { open: v[0], round: v[1], wide: v[2], shut: v[3], loud: v[4] }; }
+  /** When these words begin. '' is the beginning, '$' the end, -1: he doesn't say them. In the middle of a phrase it is as far in as its letters are. */ when(words: string) { if (!words) return 0; if (words === '$') return this.seconds; const p = (s: string) => s.toLowerCase().replace(/[^a-z ]/g, '').replace(/ +/g, ' ').trim(); let text = ' '; const when: number[] = [0]; this.says.forEach(([a, s], i) => { const w = p(s) + ' ', b = this.says[i + 1]?.[0] ?? this.seconds; for (let k = 0; k < w.length; k++) when[text.length + k] = a + (b - a) * k / w.length; text += w; }); const k = text.indexOf(' ' + p(words)); return k < 0 ? -1 : when[k + 1]; }
+}

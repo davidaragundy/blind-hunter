@@ -151,3 +151,11 @@ Loose things under 3.5 kg (`light`) never stop anybody: shins kick them aside. B
 - Limits for new files: small thing 2,000 triangles, furniture 5,000 to 10,000, person 35,000; pictures 512, 1024, and 2048 only up close; one material per prop.
 - People further off than 4.5 m are drawn with about a third of their triangles (`src/engine/lean.ts`, worked out when they load).
 - `node tools/cost.mjs <place…>` says what a place costs to draw and which models are over the limits. Run it after a rebuild.
+
+## Acting (2026-12-29)
+- `src/game/lips.ts` reads mouth shapes and loudness out of a recording and its words (`words`, else `says`, in voices.json). `src/game/acting.ts` has one `Actor` for each person: jaw, lips, eyes, brows, breath, sobs, shaking, 15 hand gestures, kneeling. It is laid over whatever clip runs, before `craft`. `Stage.say` and `Enemy.onSpeak` start it; `Sound.voice` and `Sound.into` give it the recording and how far into it the voice is.
+- `src/game/score.ts` says what each line does, by the words it begins with, for the one who speaks and for those who listen (`who`). After changing recordings run `node tools/score.mjs`: it lists words that are no longer said.
+- `src/game/face.ts` makes extra shapes at run time: `round` lips, `grief` brows, eyes `left`/`up`, `gape` for the teeth.
+- `Enemy.thread(points)` walks between furniture where no path fits and ignores collisions: only for points the scene is sure of. The confession (`comb()` in out.ts) uses it; before, he was wedged behind the chair all through it.
+- Checked with the new recordings: the way out and the cellar, start to end. Filmed before the new recordings were merged: the shave, Randy's last words. Not checked in place after the merge: siege, deputy, shave (view tilted from 21 to 25 degrees), supper, barn, upstairs; their gestures were only filmed in the test room, and only for some lines. The checks for siege and deputy did not start (the page timed out while loading), so they say nothing either way.
+- Ideas left: tears and wet cheeks, a check of what the acting costs on a weak computer.
