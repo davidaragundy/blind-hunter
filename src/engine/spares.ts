@@ -8,12 +8,13 @@ export class Spares {
   private own: Record<keyof Lamps, T.Light[]> = { points: [], spots: [], shaded: [] }; private mine = new Set<T.Object3D>(); /** What there is room for now. */ room: Required<Lamps> = { points: 0, spots: 0, shaded: 0 }; /** The most there have been here. */ most: Required<Lamps> = { points: 0, spots: 0, shaded: 0 };
   constructor(private world: T.Scene) {}
   place(name: string) { this.room = { points: 0, spots: 0, shaded: 0, ...MOST[name] }; this.most = { points: 0, spots: 0, shaded: 0 }; this.fit(); }
+  /** Lamps that are out: nobody works out their shadows until they burn again. */ private out = new WeakSet<T.Object3D>();
   private known = new WeakSet<T.Material>();
   /** Things that joined the place after it was prepared, hidden ones too: their shaders are built in the background now, not in the moment they first show. */
   ready(gl: T.WebGLRenderer, scene: T.Scene, cam: T.Camera) { const fresh: T.Object3D[] = []; scene.traverse((o) => { const m = (o as T.Mesh).material; if (!m) return; let is = false; if (Array.isArray(m)) { for (const k of m) if (!this.known.has(k)) { this.known.add(k); is = true; } } else if (!this.known.has(m)) { this.known.add(m); is = true; } if (is) fresh.push(o); }); for (const o of fresh) gl.compile(o, cam, scene); return fresh.length; }
   /** Before every picture. */
   fit() {
-    const n = { points: 0, spots: 0, shaded: 0 }, count = (o: T.Object3D) => { if (!o.visible || this.mine.has(o)) return; if ((o as T.Light).isLight) { const k = kind(o as T.Light); if (k) n[k]++; } const c = o.children; for (let i = 0; i < c.length; i++) count(c[i]); }; count(this.world);
+    const n = { points: 0, spots: 0, shaded: 0 }, count = (o: T.Object3D) => { if (!o.visible || this.mine.has(o)) return; if ((o as T.Light).isLight) { const k = kind(o as T.Light); if (k) n[k]++; const w = (o as T.PointLight).castShadow && (o as T.PointLight).shadow; if (w) { const lit = (o as T.Light).intensity > .001; if (!lit && w.autoUpdate) { w.autoUpdate = false; this.out.add(o); } else if (lit && this.out.delete(o)) w.autoUpdate = true; } } const c = o.children; for (let i = 0; i < c.length; i++) count(c[i]); }; count(this.world);
     for (const k of ['points', 'spots', 'shaded'] as const) {
       if (n[k] > this.most[k]) this.most[k] = n[k]; if (n[k] > this.room[k]) this.room[k] = n[k]; const own = this.own[k], need = this.room[k] - n[k];
       while (own.length < need) { const l = k === 'points' ? new T.PointLight(0, 0, .01) : new T.SpotLight(0, 0, .01); if (k === 'shaded') { l.castShadow = true; l.shadow!.autoUpdate = false; l.shadow!.mapSize.set(4, 4); } own.push(l); this.mine.add(l); this.world.add(l); }
