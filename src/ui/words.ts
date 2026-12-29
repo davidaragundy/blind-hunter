@@ -24,7 +24,7 @@ export class Words {
     for (const r of [...this.rows]) if (r.by !== by && (!r.id || !on.includes(r.id))) this.drop(r); this.row(by, id, text, seconds, (this.length(id) ? this.phrases(id) : undefined) ?? cut(text, this.length(id) || seconds)); if (TOLD[id]) this.told = TOLD[id];
   }
   /** Everybody who talks at this moment of a finished track. */
-  now(all: { id: string; text: string }[]) { const by = all.map((a) => this.by(a.id)); for (const r of [...this.rows]) if (!by.includes(r.by)) this.drop(r); for (const a of all) this.row(this.by(a.id), a.id, a.text, 1); }
+  now(all: { id: string; text: string }[]) { /* his last words stay a little: long enough to read a short one, and no blinking between two phrases */ for (const a of all) this.row(this.by(a.id), a.id, a.text, .9); }
   private by(id: string) { return this.name(id) ? id[0] : ''; }
   private row(by: string, id: string, text: string, left: number, parts?: [number, string][]) { let r = this.rows.find((x) => x.by === by); if (!r) { r = { by, id, text: '', left, el: document.createElement('p'), t: 0 }; this.rows.push(r); this.el.append(r.el); } r.id = id; r.left = left; r.parts = parts; r.t = 0; this.write(r, parts?.[0][1] ?? text); this.show(); }
   private write(r: Row, text: string) { const n = this.name(r.id); if (r.text === n + text) return; r.text = n + text; r.el.replaceChildren(); if (n) { const b = document.createElement('b'); b.textContent = n + ': '; r.el.append(b); } r.el.append(text); }
