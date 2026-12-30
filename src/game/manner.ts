@@ -8,14 +8,15 @@ const _mP = new T.Quaternion(), _mPi = new T.Quaternion(), _mT = new T.Quaternio
 /** Turns a bone in the world's terms. */ function swing(b: T.Object3D, q: T.Quaternion) { b.parent!.getWorldQuaternion(_mP); _mPi.copy(_mP).invert(); b.quaternion.premultiply(_mPi.multiply(q).multiply(_mP)); b.updateWorldMatrix(false, true); }
 /** An old man's hands. Five beats a second, worse for a while and then better, the thumb rubbing on the first finger. It stops the moment he does the one thing they never forgot. */
 export class Tremor {
-  /** How much, 0 to 1. */ k = 1; /** For each hand by itself: 0 is as still as a stone. */ still: Record<Side, number> = { l: 1, r: 1 }; private now: Record<Side, number> = { l: 1, r: 1 }; private t = Math.random() * 60;
+  /** How much, 0 to 1. */ k = 1; /** For each hand by itself: 0 is as still as a stone. */ still: Record<Side, number> = { l: 1, r: 1 }; private now: Record<Side, number> = { l: 1, r: 1 }; private phase: Record<Side, number> = { l: Math.random() * 60, r: Math.random() * 60 }; private t = Math.random() * 60;
   constructor(private bones: Bones) {}
   tick(dt: number) {
     this.t += dt; const t = this.t;
     for (const s of ['l', 'r'] as const) {
-      /* stops at once, comes back slowly */ const goal = this.k * this.still[s]; this.now[s] += (goal - this.now[s]) * (1 - Math.exp(-(goal < this.now[s] ? 30 : 1.6) * dt)); const o = s === 'r' ? 0 : 7.3, swell = .55 + .3 * Math.sin(t * .71 + o) + .25 * Math.sin(t * 1.9 + o * 2.1), a = this.now[s] * Math.max(.15, swell); if (a < .004) continue;
-      const w = 2 * Math.PI * (4.9 + .25 * Math.sin(t * .37 + o)), beat = Math.sin(t * w + o), late = Math.sin(t * w + o - 1.1), lazy = Math.sin(t * w * .5 + o), add = (n: string, x: number, y: number, z: number) => { this.bones.get(n + '_' + s)!.quaternion.multiply(_mQ1.setFromEuler(_mE.set(x * DEG * a, y * DEG * a, z * DEG * a))); };
-      add('upperarm', 0, .5 * lazy, .6 * beat); add('lowerarm', 3.2 * beat, .4 * late, .9 * beat); add('hand', 1.6 * late, 1.6 * beat, 3.8 * late); for (const [i, f] of FINGERS.entries()) { const m = i < 2 ? 1 : .55; add(f + '_01', 0, 0, (i ? 5.5 : 4) * m * Math.sin(t * w + o - .5 * i)); add(f + '_02', 0, 0, 5 * m * Math.sin(t * w + o - .5 * i - .4)); }
+      /* stops at once, comes back slowly */ const goal = this.k * this.still[s]; this.now[s] += (goal - this.now[s]) * (1 - Math.exp(-(goal < this.now[s] ? 30 : 1.6) * dt)); const o = s === 'r' ? 0 : 7.3, swell = .55 + .3 * Math.sin(t * .71 + o) + .25 * Math.sin(t * 1.9 + o * 2.1), a = this.now[s] * Math.max(.15, swell);
+      const w = 2 * Math.PI * (4.9 + .25 * Math.sin(t * .37 + o)), ph = (this.phase[s] += dt * w); if (a < .004) continue;
+      const beat = Math.sin(ph + o), late = Math.sin(ph + o - 1.1), lazy = Math.sin(ph * .5 + o), add = (n: string, x: number, y: number, z: number) => { this.bones.get(n + '_' + s)!.quaternion.multiply(_mQ1.setFromEuler(_mE.set(x * DEG * a, y * DEG * a, z * DEG * a))); };
+      add('upperarm', 0, .5 * lazy, .6 * beat); add('lowerarm', 3.2 * beat, .4 * late, .9 * beat); add('hand', 1.6 * late, 1.6 * beat, 3.8 * late); for (const [i, f] of FINGERS.entries()) { const m = i < 2 ? 1 : .55; add(f + '_01', 0, 0, (i ? 5.5 : 4) * m * Math.sin(ph + o - .5 * i)); add(f + '_02', 0, 0, 5 * m * Math.sin(ph + o - .5 * i - .4)); }
     }
   }
 }
