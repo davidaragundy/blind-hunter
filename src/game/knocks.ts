@@ -26,7 +26,7 @@ export class Knocks {
     if (!r || r.v.done || r.name !== name) { r?.v.stop(.1); const part = r && r.name === name ? r.loud : soft ? .3 : 1; r = { name, loud: part, last: now, v: this.sound.play(name, a.b, loud * part, { follow: true, pitch: .06 }) }; this.rubs.set(a, r); } r.last = now; r.v.volume = loud * r.loud;
   }
   /** It lies still, or it is in the air: nothing rubs. */
-  private fade() { const now = this.level.phys.time; for (const [l, r] of this.rubs) if (now - r.last > .12) { r.v.stop(.12); this.rubs.delete(l); } }
+  private fade() { const now = this.level.phys.time; for (const [l, r] of this.rubs) if (r.v.done || now - r.last > .12) { if (!r.v.done) r.v.stop(.12); this.rubs.delete(l); } }
 }
 /** A dry hinge. It sings as long as something turns in it, louder the faster, and stops when that stops. */
 export class Hinge {
