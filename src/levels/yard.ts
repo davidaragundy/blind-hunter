@@ -2,7 +2,26 @@
 import * as T from 'three'; import type { Place, Stage } from '../game/stage'; import type { On } from '../game/game'; import type { Enemy } from '../game/enemy'; import { touch } from '../settings'; import { rowstone } from '../game/items'; import { DEG, clamp, flat, turnTo, yawOf } from '../engine/maths'; import { tell, type Play } from './house'; import { wrench } from './handy'; import { night } from './barn';
 const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), FRONT = V(6.6, 1.35, 10.42), WINDOW = V(13.45, 1.55, 7.6), BACK = V(6.6, 1, -.2), BOOTS = V(7.5, .15, -.5), /** The family plot, and what Randy digs in it. */ HOLE = V(-5, -.35, 15.75), TRACTOR = V(-.35, 1.1, 18);
 
+/** Ground floating barn props and blend pale dusk grass/fence materials in both yard and barn scenes. */
+function polishYardAndBarn(s: Stage) {
+  const L = s.level;
+  const lamp = L.items.get('WorkLamp') ?? L.named.get('WorkLamp');
+  if (lamp) { lamp.matrixAutoUpdate = true; lamp.position.y = .045; lamp.rotation.x = -.18; lamp.updateMatrixWorld(true); }
+  const keys = L.items.get('RandyKeys') ?? L.named.get('RandyKeys');
+  if (keys) { keys.matrixAutoUpdate = true; keys.position.set(keys.position.x + .115, 1.66, 5.28); keys.updateMatrixWorld(true); }
+  const cutters = L.items.get('cutters') ?? L.named.get('cutters');
+  if (cutters) {
+    const peg = new T.Mesh(new T.CylinderGeometry(.008, .008, .12, 8), new T.MeshStandardMaterial({ color: 0x2a2624, metalness: .7, roughness: .65 }));
+    peg.rotation.x = Math.PI / 2; peg.position.set(-5.72, 1.38, 3.31); peg.castShadow = true; L.root.add(peg);
+  }
+  for (const m of L.still) {
+    if (/^(Brush|Grass|Weeds)/i.test(m.name)) { const mat = (m.material as T.MeshStandardMaterial).clone(); mat.color.multiplyScalar(.55); mat.color.r *= 1.08; mat.color.b *= .82; m.material = mat; }
+    else if (m.name === 'Fence') { const mat = (m.material as T.MeshStandardMaterial).clone(); mat.color.setRGB(.48, .44, .39); mat.roughness = .94; m.material = mat; }
+  }
+}
+
 async function story(s: Stage) {
+  polishYardAndBarn(s);
   if (s.way === 'cellar') return night(s);
   const you = s.you, view = s.game.view, sound = s.sound, { play, line, think } = tell(s); let inside = false, /** Randy is out here, or on his way. */ out = false;
   s.cover(); s.game.input.enabled = false; you.held = true; you.pos.z = 21.2; you.yaw = 266; s.game.flames!.set(1, true);
