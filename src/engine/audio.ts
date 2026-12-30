@@ -1,5 +1,5 @@
 /** Sound placed exactly where it happens. What is behind a wall reaches you through the doorway it would really come through. */
-import * as T from 'three'; import { BASE, type Assets } from './assets'; import { clamp, lerp, rand } from './maths'; import { onSettings, settings } from '../settings'; import { Ears, Spot, Walls } from './ears'; import { Echo, type Trace } from './echo'; import { Air } from './air'; import { beatsOf } from '../game/beats';
+import * as T from 'three'; import { BASE, type Assets } from './assets'; import { clamp, lerp, rand } from './maths'; import { onSettings, settings } from '../settings'; import { Ears, Spot, Walls } from './ears'; import { Echo, type Trace } from './echo'; import { Air } from './air'; import { Score } from './score'; import { beatsOf } from '../game/beats';
 type Take = { f: string; len: number; first: number }; 
 /** One way a sound reaches you. at: where it seems to come from, dist: how far it has travelled, lost: decibels left behind on the way, dull: 0 clear to 1 muffled. wall: straight through something solid. */
 export type Heard = { at: T.Vector3; dist: number; lost: number; dull?: number; wall?: boolean };
@@ -12,13 +12,13 @@ export type Voice = { stop(fade?: number): void; at: T.Vector3 | null; done: boo
 function level(d: Float32Array, rate: number) { const n = rate / 10 | 0; let top = 0; for (let i = 0; i + n <= d.length; i += n) { let e = 0; for (let j = i; j < i + n; j += 3) e += d[j] * d[j]; top = Math.max(top, e * 3 / n); } const off = -16 - 10 * Math.log10(top + 1e-9); return 10 ** (clamp(off > 0 ? off * .5 : off * .2, -4, 8) / 20); }
 export class Sound {
   ears: Ears; private walls: Walls | null = null; /** Nothing in the way, for the sound check. */ open = false; /** Set by the level: how many metres to the wall that way. */ far: (dir: T.Vector3) => number = () => 20;
-  ctx: AudioContext; /** The last thing before the speakers, for the recorder. */ end: AudioNode; private out: GainNode; private room: GainNode; /** The room you are in, answering. */ echo: Echo | null = null; /** What never stops. */ air: Air | null = null; /** Set by the level: which room that is, -1 to keep the last, and how to look around it. */ inside: () => number = () => -1; around: (() => Trace) | null = null; private list: Record<string, Take[]> = {}; private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private live: any[] = [];
+  ctx: AudioContext; /** The last thing before the speakers, for the recorder. */ end: AudioNode; private out: GainNode; private room: GainNode; /** Subtle procedural dramatic score. */ score: Score; /** The room you are in, answering. */ echo: Echo | null = null; /** What never stops. */ air: Air | null = null; /** Set by the level: which room that is, -1 to keep the last, and how to look around it. */ inside: () => number = () => -1; around: (() => Trace) | null = null; private list: Record<string, Take[]> = {}; private bufs = new Map<string, AudioBuffer>(); private last = new Map<string, number>(); private live: any[] = [];
   /** Set by the level: the ways a sound reaches you once walls are in the way. None means nothing is. */
   route: (from: T.Vector3) => Heard[] = () => []; onPlay: (name: string, at: T.Vector3, volume: number) => void = () => {}; log: { name: string; t: number; at?: number[] }[] = [];
   private ear = new T.Vector3(); private fwd = new T.Vector3(0, 0, -1);
   constructor(private assets: Assets) {
     this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }); const c = this.ctx, lim = c.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .16;
-    this.out = c.createGain(); this.ear2(this.out, lim); lim.connect(c.destination); this.end = lim; this.room = c.createGain(); this.room.gain.value = WET; const level = c.createGain(); level.gain.value = .75; level.connect(this.out); this.ears = new Ears(c, level);
+    this.out = c.createGain(); this.ear2(this.out, lim); lim.connect(c.destination); this.end = lim; this.room = c.createGain(); this.room.gain.value = WET; const level = c.createGain(); level.gain.value = .75; level.connect(this.out); this.ears = new Ears(c, level); this.score = new Score(c, this.out);
     const v = () => this.out.gain.setTargetAtTime(settings.volume, c.currentTime, .03); v(); onSettings(v);
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.paused) this.wake(); });
   }
