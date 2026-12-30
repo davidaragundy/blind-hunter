@@ -61,27 +61,39 @@ async function story(s: Stage) {
   { wrench(s); const torch = s.level.named.get('OldTorch'), mid = (o: T.Object3D) => new T.Box3().setFromObject(o).getCenter(V(0, 0, 0)), hold = (o: T.Object3D) => { const at = new T.Object3D(); at.position.copy(mid(o)); at.up.set(-1, 0, 0); at.lookAt(at.position.clone().add(V(0, 1, 0))); return at; };
     if (torch) void s.use(mid(torch), 'Try the flashlight', 2).then(async () => { const p = torch.position.clone(), at = hold(torch); let hits = 0; torch.matrixAutoUpdate = true; await s.game.hands.act({ grip: 'grab', at, seconds: 1.8, reach: .3, held: () => { play('relayOn', p, .8); void think('D87', 'Come on. Come on. Come ON!'); }, move: (k) => { const n = Math.floor(k * 4); if (n > hits) { hits = n; play('palm', p, .5); } const up = .05 * Math.abs(Math.sin(k * Math.PI * 4)); at.position.y += p.y + up - torch.position.y; torch.position.y = p.y + up; torch.updateMatrixWorld(true); } }); s.found(); }); }
   { /* on the pole: older than all of this */ const p = (s.level.data as unknown as { spots: Record<string, number[]> }).spots.poster; if (p) void s.find('poster', 1, V(p[0], p[2], p[1]), 'Read the poster', 0, { drawn: 180 }).then(() => { s.mark('poster'); s.found(); }); }
+  let bag = again, sawNails = again, stepped = false;
+  const way = (x: number) => -4.5 - .075 * Math.max(0, x - 6.5) ** 1.6;
+  const stepAt = V(chain.x, .8, chain.z + .8), carAt = V(1.72, 1, 1.5), boardAt = V(board.x, ground(board.x, board.z) + .2, board.z);
+  s.guide(() => {
+    if (!called) {
+      if (!bag && !sawNails) return flat(you.pos, boardAt) < flat(you.pos, carAt) - 1.5 ? { at: boardAt, label: 'Nail board' } : { at: carAt, label: 'Kayla’s car' };
+      if (!bag) return { at: carAt, label: 'Kayla’s car' };
+      if (!sawNails) return { at: boardAt, label: 'Nail board' };
+      return null;
+    }
+    if (!stepped) return { at: stepAt, label: 'Step over chain' };
+    return { at: V(12.2, ground(12.2, way(12.2)) + 1.2, way(12.2)), label: 'Up the driveway' };
+  });
   if (!again) {
     // Her school bag is on the back seat, where she threw it, and the present beside it.
-    s.level.named.get('LaundryBag')!.visible = false; const pack = lay('backpack', 1); pack.position.set(2.34, .58, 2.34); pack.rotation.set(-.3, 184 * DEG, .06, 'YXZ'); s.level.root.add(pack); let bag = false;
+    s.level.named.get('LaundryBag')!.visible = false; const pack = lay('backpack', 1); pack.position.set(2.34, .58, 2.34); pack.rotation.set(-.3, 184 * DEG, .06, 'YXZ'); s.level.root.add(pack);
     /** Anything he finds is getting somewhere, and what is left to find changes what he may think of. */ const next = () => s.found(bag ? 'Check the brush beside her car — something tore that tire open.' : 'Check Kayla’s car — her things are still inside.');
     s.goal('Find Kayla', 'Check Kayla’s car — her things are still inside.');
     /* nothing stands between him and it but air, so near and in view is enough */ void s.until(() => { const f = facing(you.pos, you.eye.y, pane); return flat(you.pos, pane) < 2.6 && Math.abs(turnTo(you.yaw, f.yaw)) < 42 && Math.abs(you.pitch - f.pitch) < 38; }).then(() => { s.found(); if (sound.length('glassStep')) play('glassStep', V(you.pos.x, 0, you.pos.z), .4); return think('D4', 'Oh, no. No, no, no. I told you to take this road. I told you! Save the tolls, Bug. Twelve bucks. Twelve goddamn bucks...'); });
     // What she was bringing him goes in her bag, and her bag goes with him.
-    const things = s.use(V(1.72, 1, 1.5), 'Take her things', 1.75).then(async () => {
+    const things = s.use(carAt, 'Take her things', 1.75).then(async () => {
       s.game.input.enabled = false; await lean(V(seat.x + .1, seat.y - .02, seat.z - .02), { x: 1.52, z: seat.z + .12 }, .5, 2.2, async () => { play('glassStep', V(1.4, 0, seat.z), .5); await s.wait(.9); /* he goes on reaching while he says it: with his face in the car he must not stand still for all of it */ void think('D63', '“Not before Sunday.” Okay. Okay, Bug. Sunday. You’re gonna watch me open it.'); });
       const at = new T.Object3D(); at.position.copy(seat); at.up.set(1, 0, 0); at.lookAt(at.position.clone().add(V(0, 1, 0))); s.game.input.enabled = false; await s.glide({ x: 1.5, z: 1.4, pitch: -30 }, .6); await s.game.hands.act({ grip: 'grab', at, seconds: .3, move: () => {}, held: () => { play('takeCloth', seat, .6); for (const n of ['Present', 'Ribbon', 'DadTag', 'DadCard']) { const o = s.level.named.get(n); if (o) o.visible = false; } } }); you.bag.add('present', 1); await take(pack); bag = true; next(); /* what he has carried in his shirt for three weeks */ await s.wait(.8); await s.until(() => s.time >= s.talk && !s.game.hands.busy); void s.game.hands.envelope?.(3.4); play('takePaper', you.eye.clone().setY(1.3), .5); await think('D111', 'I was gonna give it to you. I was. I swear to God, Bug, I was gonna... You just come home. You come home, and it’s yours.'); });
     // Painted the colour of the road, by hand.
     void s.until(() => flat(you.pos, board) < 3).then(() => flush(s, play, V(board.x + .5, ground(board.x + .5, board.z + 1.3) + .3, board.z + 1.3), V(.5, 0, 1)));
-    const nails = s.use(V(board.x, ground(board.x, board.z), board.z), 'Look closer', 1.9).then(() => lean(V(board.x, ground(board.x, board.z) + .1, board.z), { x: board.x - .75, z: board.z - .25 }, .95, 3.2, () => { void think('D5', 'Nails. That’s... those are nails. They painted it. Some son of a bitch sat down and painted it!'); })).then(() => { next(); });
+    const nails = s.use(V(board.x, ground(board.x, board.z), board.z), 'Look closer', 1.9).then(() => lean(V(board.x, ground(board.x, board.z) + .1, board.z), { x: board.x - .75, z: board.z - .25 }, .95, 3.2, () => { void think('D5', 'Nails. That’s... those are nails. They painted it. Some son of a bitch sat down and painted it!'); })).then(() => { sawNails = true; next(); });
     // Now he knows it was no accident. His phone finds her, and then it is gone.
     await Promise.all([things, nails]); await s.wait(1.2); await s.until(() => s.time >= s.talk && !s.game.hands.busy && !you.held); s.goal(''); await ring(); called = true;
     s.checkpoint('called');
   }
   // With the phone goes the last light on her car, and then there is only the one up there.
   called = true; s.goal('Get into the house', 'Step over the chain and follow the driveway up the hill.'); weak = true;
-  const way = (x: number) => -4.5 - .075 * Math.max(0, x - 6.5) ** 1.6;
-  const stepAt = V(chain.x, .8, chain.z + .8); let stepped = false; void s.each(() => { stepAt.z = clamp(you.pos.z, chain.z - 1.0, chain.z + 1.0); return stepped; });
+  void s.each(() => { stepAt.z = clamp(you.pos.z, chain.z - 1.0, chain.z + 1.0); return stepped; });
   await Promise.race([s.use(stepAt, 'Step over', 1.9).then(async () => { if (stepped) return; stepped = true; s.game.input.enabled = false; feet = false; const z = clamp(you.pos.z, chain.z - 1.1, chain.z + 1.2), side = Math.abs(z - chain.z) < .5 ? chain.z + .75 : z, yaw = yawOf({ x: 1, z: -.12 }); await s.glide({ x: chain.x - .42, z: side, yaw, pitch: -28, rise: ground(chain.x - .42, side) }, .9); play('chains', V(chain.x, .6, side), .6); play('jacket', you.eye, .6); await s.glide({ x: chain.x + .02, rise: ground(chain.x, side) + .12, pitch: -34 }, .75); await s.glide({ x: chain.x + .6, rise: ground(chain.x + .6, side), pitch: -6 }, .75); play('gravel', you.pos.clone(), .8); play('chains', V(chain.x, .6, side), .35); feet = true; you.held = false; s.game.input.enabled = true; /* his porch, before he can see it */ if (sound.length('chime')) s.loop('chime', V(20, 11, -11), .8); }), s.until(() => you.pos.x > 10.4).then(() => { stepped = true; })]);
   // He goes on up, and by the time he is at the top the next place is there: the gate.
   await s.until(() => you.pos.x > 10.4); s.game.input.enabled = false; you.held = true; s.goal(''); { const up = (x: number) => ({ x, z: way(x), rise: ground(x, way(x)), yaw: yawOf({ x: 1, z: -.45 }), pitch: 3 }); s.leave('yard', '', { to: [up(you.pos.x + 1.1), up(you.pos.x + 2.2), up(you.pos.x + 3.2)], seconds: 4, feet: 'gravel', gap: .56, loud: .65 }); }

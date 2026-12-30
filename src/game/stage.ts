@@ -1,11 +1,19 @@
 /** What a place's story is written with. Every wait is a promise that belongs to one try: start over and the old ones simply never come. */
 import { Object3D, Vector3 } from 'three'; import type { Made } from '../engine/echo'; import type { Grip } from './hands'; import type { Ending, Game, On, Saved } from './game'; import type { Enemy, Kind } from './enemy'; import type { Thing } from './things'; import type { Voice } from '../engine/audio'; import { flat, turnTo, yawOf } from '../engine/maths';
 export type Place = { /** In public/assets. */ file: string; /** Sounds this place needs besides the usual ones. */ sounds?: string[]; /** Everybody who can turn up here, in the scares too: nobody else is in memory. */ people?: Kind[]; /** Who of them is not needed, after what he did before. */ skips?: (had: (place: string, id: string) => boolean) => Kind[]; /** Props that things here carry, so they are ready. */ props?: string[]; /** What it is built of, which is what its echo sounds like. A house unless given. */ made?: Made; /** Over once everything that hunts you is dead. */ arena?: boolean; /** You bring your own light: a lighter, a candle, a flashlight. Without this the gun has a lamp on it. */ carries?: boolean; /** He has no gun when he gets here. */ unarmed?: boolean; /** He may not have her backpack yet, or not any more: the story gives it. Anywhere else he always has it. */ bagless?: boolean; /** Fetched quietly while you play this one. */ next?: string; /** What is in his pockets if the game begins here. */ pockets?: [string, number][]; /** What happens here, in order. */ story?: (s: Stage) => Promise<void> | void };
+export type Waypoint = { at: Vector3; label?: string };
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
   time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; /** The thing under your eyes that your hands could act on. */ touch: { label: string; at: Vector3 } | null = null; gone = false; /** Until when somebody is talking. */ talk = 0;
-  /** World position of the nearest active story objective, for the minimalist waypoint pin. */
-  get target(): Vector3 | null {
+  private guider: (() => Waypoint | Vector3 | null) | null = null;
+  /** Register a dynamic, inventory- and route-aware waypoint resolver for this place. */
+  guide(fn: (() => Waypoint | Vector3 | null) | null) { this.guider = fn; }
+  /** Active story objective waypoint (position + optional short label), adapting to the player's chosen route. */
+  get waypoint(): Waypoint | null {
+    if (this.guider) {
+      const g = this.guider();
+      if (g) return g instanceof Vector3 ? { at: g } : g;
+    }
     const p = this.you.pos;
     if (this.offers.length) {
       const minor = /^(Read|Try the flashlight|Look in)/i;
@@ -13,17 +21,19 @@ export class Stage {
       const list = primary.length ? primary : this.offers;
       let best = list[0], dist = best.at.distanceToSquared(p);
       for (let i = 1; i < list.length; i++) { const d = list[i].at.distanceToSquared(p); if (d < dist) { dist = d; best = list[i]; } }
-      return best.at;
+      return { at: best.at, label: best.label };
     }
-    let best: Vector3 | null = null, dist = Infinity;
+    let best: Thing | null = null, dist = Infinity;
     for (const t of this.game.things.all.values()) {
       if (t.off || t.taken || t.broken || t.d.kind === 'slide') continue;
       if (t.d.kind === 'turn' && t.k > .4) continue;
       const d = t.at.distanceToSquared(p);
-      if (d < dist) { dist = d; best = t.at; }
+      if (d < dist) { dist = d; best = t; }
     }
-    return best;
+    return best ? { at: best.at, label: best.d.label } : null;
   }
+  /** World position of the active story objective, for the minimalist waypoint pin. */
+  get target(): Vector3 | null { return this.waypoint?.at ?? null; }
   private taken: string[]; /** The small frights this place has, by name, so that a check can start one. */ frights: Record<string, () => boolean> = {}; /** Small frights that already happened: they never come twice. */ used: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; this.used = kept.used ??= []; for (const t of game.things.all.values()) this.mind(t); }
   /** Something taken stays taken, once a checkpoint has passed. */
   private mind(t: Thing) { if (t.d.kind === 'glass') t.on.push((w) => { if (w === 'break') this.taken.push(t.d.id); }); if (t.d.kind !== 'take') return; if (this.taken.includes(t.d.id)) t.gone(); else t.on.push((w) => { if (w === 'take') this.taken.push(t.d.id); }); }

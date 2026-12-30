@@ -1,6 +1,6 @@
 /** The yard again, after dark, and the barn. Everything that opens a padlock is in there. He has his hand on it when Randy cocks a gun behind him. */
-import * as T from 'three'; import { double } from '../game/irons'; import type { Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { Tractor, hammers } from '../game/foley'; import { clamp, ease, yawOf } from '../engine/maths'; import { cast, tell } from './house';
-const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), CUT = V(-5.72, 1.4, 3.36), COAT = V(-4.98, 1.45, 5.22), TRACTOR = V(-.35, 1.1, 18), GATE = V(6.6, .7, 22), PARKED = V(9.2, .7, 17.2), /** Where he stands with his face to the tools. */ BENCH = { x: -5.75, z: 4.5 }, /** And Randy, two metres behind him. */ BEHIND = { x: -6.5, z: 6.35 };
+import * as T from 'three'; import { double } from '../game/irons'; import type { Stage } from '../game/stage'; import type { Enemy } from '../game/enemy'; import { Tractor, hammers } from '../game/foley'; import { clamp, ease, flat, yawOf } from '../engine/maths'; import { cast, tell } from './house';
+const V = (x: number, y: number, z: number) => new T.Vector3(x, y, z), CUT = V(-6.04, 1.56, 3.36), COAT = V(-4.98, 1.52, 5.05), TRACTOR = V(-.35, 1.1, 18), GATE = V(6.6, .7, 22), PARKED = V(9.2, .7, 17.2), /** Where he stands with his face to the tools. */ BENCH = { x: -6.04, z: 4.5 }, /** And Randy, two metres behind him. */ BEHIND = { x: -6.5, z: 6.35 };
 
 /** His double-barrelled shotgun, in both his hands. aim: on you, however he walks. lower: it sinks, and he cries. fire: one barrel. */
 export async function twelve(s: Stage, e: Enemy) {
@@ -14,13 +14,21 @@ function headlights(s: Stage) {
 }
 
 /** The nearer panel of the lattice at the back of the house. */ export const LATTICE = V(8.93, .3, -.3);
-/** It comes off its nails, and falls flat. now: it lies there already. */ export function panel(s: Stage, now = false) { const o = s.level.root.children.filter((c) => c.name === 'lattice').sort((a, b) => Math.abs(a.position.x - LATTICE.x) - Math.abs(b.position.x - LATTICE.x))[0]; if (!o) return; let k = 0; void s.each((dt) => { k = now ? 1 : Math.min(1, k + dt * 2.6); o.rotation.x = 1.5 * k * k; o.position.z = -.25 + .3 * k; o.position.y = -.26 + .2 * k; return k >= 1; }); }
+/** It comes off its nails, and falls flat. now: it lies there already. */ export function panel(s: Stage, now = false) { const o = s.level.root.children.filter((c) => c.name === 'lattice').sort((a, b) => Math.abs(a.position.x - LATTICE.x) - Math.abs(a.position.x - LATTICE.x))[0]; if (!o) return; let k = 0; void s.each((dt) => { k = now ? 1 : Math.min(1, k + dt * 2.6); o.rotation.x = 1.5 * k * k; o.position.z = -.25 + .3 * k; o.position.y = -.26 + .2 * k; return k >= 1; }); }
 /** Twice with the heel of his boot. */ export async function kick(s: Stage, last: () => void) { const you = s.you; for (let i = 0; i < 2; i++) { await s.use(LATTICE, i ? 'Again' : 'Kick it in', 1.6); you.held = true; if (s.game.hands.kick) await s.game.hands.kick(LATTICE); else { you.jolt(-10, 0, 3); await s.wait(.15); } s.sound.play(i ? 'woodSplit' : 'plankHit', LATTICE, 1.3); await s.wait(.5); if (i) { panel(s); last(); } else you.held = false; } }
 export async function night(s: Stage) {
   const you = s.you, view = s.game.view, t = tell(s), { play, line, think } = t; s.cover(); s.game.input.enabled = false; you.held = true;
   for (const [n, m] of s.level.named) if (/^Sod/.test(n)) m.visible = false; const lamps = headlights(s), folk = await cast(s, ['randy']), engine = new Tractor(s.sound, TRACTOR, 3), he = folk.get('randy'), gun = await twelve(s, he); engine.start(false); for (const [p, v] of [[V(-6.4, 5.5, 17.2), .5], [V(16.2, 6, 15.8), .5]] as const) s.loop('wind', p, v); s.game.flames!.set(1, true);
   for (const id of ['wiper', 'whitestone', 'Back']) s.thing(id).off = true; s.thing('barndoor').set(0); you.pos.set(6.6, 0, -.75); you.yaw = 262; you.pitch = -2; const lit = you.bag.has('lighter'); if (lit) s.game.light.take('lighter');
   await s.show(); void s.wait(.35).then(() => play('doorShut', V(6.6, 1, 0), .6)); await s.come({ z: -1.45, yaw: 175 }, 2.1); s.game.input.enabled = true; you.held = false; s.goal('Get that lock off before she stops knocking', 'Randy works in that barn. He’d have something that cuts.');
+  s.guide(() => {
+    if (!he.off) return null;
+    if (you.pos.x > -4.6) {
+      if (s.had('cellar', 'cody') && !s.had('cellar', 'codydead') && !s.marked('codyout') && flat(you.pos, LATTICE) < 5) return { at: LATTICE, label: 'Cellar lattice' };
+      return { at: V(-4.7, 1.2, 4.4), label: 'Barn' };
+    }
+    return flat(you.pos, COAT) < flat(you.pos, CUT) ? { at: COAT, label: 'Randy’s keys' } : { at: CUT, label: 'Bolt cutters' };
+  });
   void s.until(() => you.pos.x < -4.6 && you.pos.z > 3 && you.pos.z < 12).then(() => s.found());
 
   /* the family plot. By day there was one hole in it. He says it when he looks at them, all four, and never if he doesn't; and not over the boy under the house */ { const four = V(-5, .5, 17.65), ends = [V(-5, .5, 15.75), V(-5, .5, 19.55)]; void s.until(() => he.off && s.time > s.talk && !you.held && you.pos.x < 2 && s.looks(four, 13, 20) && ends.every((e) => s.looks(e, 14, 34))).then(() => s.seen(four, 13, 24)).then(() => { if (he.off && !you.held) void think('D149', 'One, two, three... four. There was one. When I got here there was one!'); }); }
