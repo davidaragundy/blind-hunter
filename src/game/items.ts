@@ -98,6 +98,18 @@ function phone(nora: boolean, map = false) {
     const cx = nora ? 500 : 150, cy = nora ? 330 : 1220; g.lineWidth = 1.6; for (let i = 0; i < (nora ? 26 : 5); i++) { let a = r(0, 6.3), x = cx, y = cy; g.strokeStyle = `rgba(225,232,238,${r(.3, .8)})`; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 9; k++) { a += r(-.35, .35); const d = r(20, 90); x += Math.cos(a) * d; y += Math.sin(a) * d; g.lineTo(x, y); } g.stroke(); } if (nora) for (let q = 30; q < 210; q += 42) { g.beginPath(); for (let k = 0; k <= 18; k++) { const a = k / 18 * 6.283, d = q * r(.8, 1.2); g.lineTo(cx + Math.cos(a) * d, cy + Math.sin(a) * d); } g.strokeStyle = 'rgba(225,232,238,.4)'; g.stroke(); } });
   const t = tex(glass), front = mesh(new T.PlaneGeometry(W - .005, H - .005), mat({ map: t, emissiveMap: t, emissive: nora || map ? 0xffffff : 0, emissiveIntensity: .9, roughness: .1 }), 0, 0, D / 2 + .0003); front.name = 'screen'; const smear = grain(256, 512, .05, .3, 14, 260); (front.material as T.MeshStandardMaterial).roughnessMap = tex(smear, false); (front.material as T.MeshStandardMaterial).roughness = 1; return group(mesh(new RoundedBoxGeometry(W + .003, H + .003, D, 6, .0042), caseOf), mesh(new RoundedBoxGeometry(W - .001, H - .001, D, 6, .004), black, 0, 0, .00015), front);
 }
+let deadScreen: T.CanvasTexture | null = null;
+/** Dying phone screen: red empty battery icon and 0% warning before the display goes dark. */
+export function deadBatteryTex() {
+  if (!deadScreen) deadScreen = tex(sheet(720, 1480, (g) => {
+    g.fillStyle = '#07080a'; g.fillRect(0, 0, 720, 1480);
+    g.strokeStyle = '#e04238'; g.lineWidth = 14; g.strokeRect(230, 560, 240, 120);
+    g.fillStyle = '#e04238'; g.fillRect(474, 594, 20, 52); g.fillRect(246, 576, 22, 88);
+    g.textAlign = 'center'; g.font = '700 64px Archivo, Arial'; g.fillText('0%', 360, 770);
+    g.fillStyle = '#b8b8bc'; g.font = '500 38px Archivo, Arial'; g.fillText('Shutting down...', 360, 835);
+  }));
+  return deadScreen;
+}
 function wallet() {
   const W = .092, H = .108, hide = sheet(512, 600, (g) => { g.fillStyle = '#4b2f1e'; g.fillRect(0, 0, 512, 600); for (let i = 0; i < 5200; i++) { g.fillStyle = `rgba(${r() < .5 ? '22,12,6' : '132,88,58'},${r(.06, .3)})`; g.beginPath(); g.arc(r(0, 512), r(0, 600), r(.5, 3), 0, 7); g.fill(); } age(g, 1.2); g.setLineDash([9, 6]); g.strokeStyle = '#a27a50'; g.lineWidth = 2.6; g.strokeRect(16, 16, 480, 568); g.setLineDash([]); g.strokeStyle = 'rgba(20,10,5,.7)'; g.lineWidth = 9; g.strokeRect(0, 0, 512, 600); }), m = mat({ map: tex(hide), bumpMap: tex(hide, false), bumpScale: 2, roughness: .62 });
   const photo = sheet(420, 540, (g) => { /* its back, because he put it in the wrong way round */ g.fillStyle = '#e6dfcc'; g.fillRect(0, 0, 420, 540); g.fillStyle = 'rgba(120,130,140,.25)'; g.font = '600 24px Archivo, Arial'; g.save(); g.translate(60, 500); g.rotate(-.5); for (let i = 0; i < 3; i++) g.fillText('Caney School Photos', 0, -i * 170); g.restore(); g.fillStyle = '#26365e'; g.translate(48, 170); g.rotate(-.06); g.font = '96px "Covered By Your Grace"'; g.fillText('Kayla,', 0, 0); g.fillText('4th grade', 0, 96); g.font = '70px "Covered By Your Grace"'; g.fillText('"Bug"', 60, 200); g.setTransform(1, 0, 0, 1, 0, 0); age(g, .8); });
