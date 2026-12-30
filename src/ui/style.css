@@ -142,3 +142,9 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; w
 .call.big { position: absolute; left: 50%; top: 44%; translate: -50% -50%; gap: 4px; animation: in .5s; } .call.big p { display: block; } .call.big .who { font-size: 26px; font-weight: 680; font-stretch: 106%; color: #fff; } .call.big .state { font-size: 15px; color: var(--dim); font-variant-numeric: tabular-nums; } .call.big canvas, .touch .call.big canvas { width: min(620px, 80vw); height: min(150px, 30vh); margin-top: 14px; }
 /* held upright: beside the weapon button, and what teaches him something waits until they have finished */
 @media (orientation: portrait) { .touch .talk:not(.black) { max-width: calc(100vw - 156px); } .touch .talk:has(.say:not([hidden])) ~ .tip { visibility: hidden; } }
+/* Minimalist world-space objective waypoint pin: crisp white diamond + distance, no box or gradient. */
+.pin { position: fixed; translate: -50% -50%; display: grid; justify-items: center; gap: 5px; pointer-events: none; opacity: 0; transition: opacity .35s var(--ease); z-index: 4; }
+.pin.on { opacity: .88; } .pin.edge { opacity: .68; }
+.pin i { width: 9px; height: 9px; rotate: 45deg; border: 1.6px solid #fff; box-shadow: 0 0 3px #000c, inset 0 0 2px #0008; }
+.pin span { font-size: 12px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: .02em; -webkit-text-stroke: 2px #000000b0; paint-order: stroke fill; }
+

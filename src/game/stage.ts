@@ -4,6 +4,26 @@ export type Place = { /** In public/assets. */ file: string; /** Sounds this pla
 type Offer = { at: Vector3; reach: number; label: string; done: () => void };
 export class Stage {
   time = 0; private waits: { test: () => boolean; done: () => void }[] = []; private offers: Offer[] = []; /** What you could use right now. */ offer: Offer | null = null; /** Close enough to notice, not to touch. */ hint: Offer | null = null; /** The thing under your eyes that your hands could act on. */ touch: { label: string; at: Vector3 } | null = null; gone = false; /** Until when somebody is talking. */ talk = 0;
+  /** World position of the nearest active story objective, for the minimalist waypoint pin. */
+  get target(): Vector3 | null {
+    const p = this.you.pos;
+    if (this.offers.length) {
+      const minor = /^(Read|Try the flashlight|Look in)/i;
+      const primary = this.offers.filter((o) => !minor.test(o.label));
+      const list = primary.length ? primary : this.offers;
+      let best = list[0], dist = best.at.distanceToSquared(p);
+      for (let i = 1; i < list.length; i++) { const d = list[i].at.distanceToSquared(p); if (d < dist) { dist = d; best = list[i]; } }
+      return best.at;
+    }
+    let best: Vector3 | null = null, dist = Infinity;
+    for (const t of this.game.things.all.values()) {
+      if (t.off || t.taken || t.broken || t.d.kind === 'slide') continue;
+      if (t.d.kind === 'turn' && t.k > .4) continue;
+      const d = t.at.distanceToSquared(p);
+      if (d < dist) { dist = d; best = t.at; }
+    }
+    return best;
+  }
   private taken: string[]; /** The small frights this place has, by name, so that a check can start one. */ frights: Record<string, () => boolean> = {}; /** Small frights that already happened: they never come twice. */ used: string[]; constructor(public game: Game, private kept: Saved) { this.taken = [...kept.taken]; this.used = kept.used ??= []; for (const t of game.things.all.values()) this.mind(t); }
   /** Something taken stays taken, once a checkpoint has passed. */
   private mind(t: Thing) { if (t.d.kind === 'glass') t.on.push((w) => { if (w === 'break') this.taken.push(t.d.id); }); if (t.d.kind !== 'take') return; if (this.taken.includes(t.d.id)) t.gone(); else t.on.push((w) => { if (w === 'take') this.taken.push(t.d.id); }); }
