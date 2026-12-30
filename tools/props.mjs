@@ -29,6 +29,6 @@ await Promise.all(names.map(async (n) => {
     const name = set ? k.getName() : n, lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; k.setName(name); for (const p of k.getMesh().listPrimitives()) { const a = p.getAttribute('POSITION'), x = a.getMinNormalized([]), y = a.getMaxNormalized([]); for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], x[i]); hi[i] = Math.max(hi[i], y[i]); } }
     if (set && !open) k.setTranslation([0, 0, 0]).setRotation([0, 0, 0, 1]); man[name] = { file: n, ...(pivot && { pivot: pivot.map((v) => +v.toFixed(4)) }), min: lo.map((v) => +v.toFixed(4)), max: hi.map((v) => +v.toFixed(4)) };
   }
-  await d.transform(prune(), ...squeeze()); await io().write(`${O}/${n}.glb`, d); console.log(n, (fs.statSync(`${O}/${n}.glb`).size / 1024) | 0, 'KB', root.listMeshes().reduce((a, m) => a + m.listPrimitives().reduce((b, p) => b + p.getIndices().getCount() / 3, 0), 0) | 0);
+  await d.transform(prune(), ...(n === 'vintage_lighter' ? [] : squeeze())); await io().write(`${O}/${n}.glb`, d); console.log(n, (fs.statSync(`${O}/${n}.glb`).size / 1024) | 0, 'KB', root.listMeshes().reduce((a, m) => a + m.listPrimitives().reduce((b, p) => b + p.getIndices().getCount() / 3, 0), 0) | 0);
 }));
 fs.writeFileSync(`${O}/props.json`, JSON.stringify(Object.fromEntries(Object.entries(man).sort()), null, 0).replace(/},/g, '},\n'));
