@@ -8,7 +8,7 @@ export class Door {
     const p = far(-.06, .05), q = far(d.width + .06, -.12); this.guard = level.phys.box(Math.min(p.x, q.x), 0, Math.min(p.z, q.z), Math.max(p.x, q.x), d.height, Math.max(p.z, q.z), d.bars ? GROUP.bars : GROUP.shut); this.locked = !!d.locked;
   }
   /** Pointing at it is enough, even with a post in the way: a locked door must never be a riddle. */
-  aimed(from: T.Vector3, yaw: number) { const dx = this.middle.x - from.x, dz = this.middle.z - from.z, n = Math.hypot(dx, dz); return !this.broken && n < 9 && Math.abs(turnTo(yaw, yawOf({ x: dx, z: dz }))) < Math.atan2(.6, n) / DEG + 5; }
+  aimed(from: T.Vector3, yaw: number) { const dx = this.middle.x - from.x, dz = this.middle.z - from.z, n = Math.hypot(dx, dz); return !this.broken && n < 9 && Math.abs(from.y - this.middle.y) < 2.2 && Math.abs(turnTo(yaw, yawOf({ x: dx, z: dz }))) < Math.atan2(.6, n) / DEG + 5 && this.level.phys.clear(from, this.middle); }
   /** Opens it without a shot, for the story. */ unlock() { if (!this.broken) { this.broken = true; this.since = 1.6; } }
   break() {
     if (this.broken) return; this.sound.play('lock', this.middle, this.locked ? .6 : 1); if (this.locked) { this.tried++; return; } this.broken = true; this.since = 0; const c = this.chain; if (!c) return; this.sound.play('chains', this.middle, .9, { delay: .03 }); const s = this.side;

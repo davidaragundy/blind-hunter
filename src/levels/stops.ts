@@ -64,7 +64,7 @@ export const PARTS: Part[] = [
     { id: 'lock', name: 'Randy’s keys', start: his, here: /^Get that lock off/ },
     { id: 'stairs', name: 'Get her up the stairs', start: { ...his, from: 'open' }, here: /^Get her out/ },
     { id: 'present', name: 'Her present, in the dark', start: { ...his, from: 'shut', light: 'none' as const }, here: /^Open it/ },
-    { id: 'pins', name: 'Three ways up', start: { ...his, from: 'lit', light: 'flashlight' as const }, here: /^Get her some air/ },
+    { id: 'pins', name: 'Three ways up', start: { ...his, from: 'lit', light: 'flashlight' as const, bag: [...his.bag, ['flashlight', 1]] as [string, number][] }, here: /^Get her some air/ },
   ] },
   { name: 'The way out', stops: [
     { id: 'breath', name: 'Air', start: { ...last, from: '' }, here: /^Get her out of this house/ },
@@ -72,6 +72,6 @@ export const PARTS: Part[] = [
     { id: 'comb', name: 'The comb', start: { ...last, from: 'comb' }, here: /^Get her back/ },
     { id: 'threshold', name: 'The doorstep', start: { ...last, place: 'sundays', way: 'home', from: '' }, here: /^Take her home/ },
     { id: 'fetch', name: 'Back in for the old man', start: { ...last, place: 'cellar', way: 'home', from: '', past: { ...last.past, sundays: ['back', 'codyout'] } }, here: /^Bring him out/ },
-    { id: 'drive', name: 'The deputy’s car', start: { ...last, place: 'sundays', way: 'home', from: 'car' }, here: /^Take her home/ },
+    { id: 'drive', name: 'The deputy’s car', start: { ...last, place: 'sundays', way: 'home', from: 'car', past: { ...last.past, sundays: ['codyout'] } }, here: /^Take her home/ },
   ] },
 ];
