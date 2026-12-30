@@ -17,7 +17,7 @@ export const PARTS: Part[] = [
   { name: 'The road', stops: [
     { id: 'call', name: 'The phone call', start: road, here: () => true },
     { id: 'car', name: 'Kayla’s car', start: { ...road, used: ['call'] }, here: /^Find Kayla/ },
-    { id: 'nails', name: 'With her backpack', go: async (j) => { j.to(1.2, 1.7); await j.press('Take her things'); await j.until(() => j.has('backpack') && !j.game.hands.busy && !j.you.held); }, here: /Something tore/ },
+    { id: 'nails', name: 'With her backpack', go: async (j) => { j.to(1.2, 1.7); await j.press('Take her things'); await j.until(() => j.has('backpack') && !j.game.hands.busy && !j.you.held); }, here: /something tore/i },
     { id: 'help', name: 'His last call', go: (j) => { j.to(4.3, 6.1, 0); return j.press('Look closer'); }, here: (j) => j.game.hands.busy && !j.game.goal },
     { id: 'hill', name: 'The way up the hill', start: { ...road, from: 'called', bag: HIS }, here: /^Get into the house/ },
   ] },
