@@ -20,6 +20,7 @@ export class Sound {
     this.ctx = new AudioContext({ latencyHint: 'interactive', sampleRate: 48000 }); const c = this.ctx, lim = c.createDynamicsCompressor(); lim.threshold.value = -4; lim.knee.value = 3; lim.ratio.value = 12; lim.attack.value = .002; lim.release.value = .16;
     this.out = c.createGain(); this.ear2(this.out, lim); lim.connect(c.destination); this.end = lim; this.room = c.createGain(); this.room.gain.value = WET; const level = c.createGain(); level.gain.value = .75; level.connect(this.out); this.ears = new Ears(c, level);
     const v = () => this.out.gain.setTargetAtTime(settings.volume, c.currentTime, .03); v(); onSettings(v);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !this.paused) this.wake(); });
   }
   private deaf: { clear: GainNode; dull: GainNode; ring: GainNode }[] = [];
   /** The very last stretch, one lane for each ear, so that one of them can go deaf. Both ways through are always there and only change in loudness. */
@@ -27,22 +28,22 @@ export class Sound {
     const c = this.ctx, m = c.createChannelMerger(2), s = c.createChannelSplitter(2), g = (v: number) => { const n = c.createGain(); n.gain.value = v; return n; }; from.channelCount = 2; from.channelCountMode = 'explicit'; from.connect(s); m.connect(to);
     for (const i of [0, 1]) { const clear = g(1), dull = g(0), ring = g(0), f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = -3; s.connect(clear, i); clear.connect(m, 0, i); s.connect(f, i); f.connect(dull).connect(m, 0, i); ring.connect(m, 0, i); this.deaf.push({ clear, dull, ring }); }
   }
-  private whine: OscillatorNode | null = null;
+  private whine: OscillatorNode | null = null; private stunner: OscillatorNode | null = null; private paused = false; private snapped = false;
   /** A shot right beside his head. That ear hears next to nothing but its own ringing, as through a wall of water, and comes back over the seconds given; the other is dazed for a moment. */
   deafen(side: 'left' | 'right', seconds = 90) {
     this.undeafen(0); const c = this.ctx, t = c.currentTime, w = this.whine = c.createOscillator(); w.frequency.value = 5850; w.start(); w.stop(t + seconds * 1.6);
     this.deaf.forEach((e, i) => { const hit = i === (side === 'right' ? 1 : 0), hold = t + (hit ? seconds * .3 : 1.2), back = hit ? seconds * .22 : 2.5; w.connect(e.ring); for (const [p, low, end] of [[e.clear.gain, hit ? .03 : .22, 1], [e.dull.gain, hit ? .35 : .5, 0]] as const) { p.setValueAtTime(p.value, t); p.setTargetAtTime(low, t + .05, .03); p.setTargetAtTime(end, hold, back); } e.ring.gain.setValueAtTime(0, t); e.ring.gain.setTargetAtTime(hit ? .011 : .0025, t + .08, .1); e.ring.gain.setTargetAtTime(0, t + (hit ? seconds * .15 : 2), hit ? seconds * .25 : 4); });
   }
-  /** Both ears as they were, for a new start. */ undeafen(fade = .3) { const t = this.ctx.currentTime; this.whine?.stop(t + fade); this.whine = null; for (const e of this.deaf) for (const [p, v] of [[e.clear.gain, 1], [e.dull.gain, 0], [e.ring.gain, 0]] as const) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(.01, fade / 3)); } }
+  /** Both ears as they were, for a new start. */ undeafen(fade = .3) { const t = this.ctx.currentTime; for (const osc of [this.whine, this.stunner]) { try { osc?.stop(t + fade); } catch { /* already stopped */ } } this.whine = this.stunner = null; for (const e of this.deaf) for (const [p, v] of [[e.clear.gain, 1], [e.dull.gain, 0], [e.ring.gain, 0]] as const) { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, Math.max(.01, fade / 3)); } }
   /** A gun goes off near him, indoors: for a moment both ears shut themselves, and the room comes back out of the ringing. k: 1 right in front of him. After the one beside his ear, that is bad enough as it is. */
   private stun(k: number) {
-    const c = this.ctx, t = c.currentTime; if (this.whine || k < .1) return; const w = c.createOscillator(); w.frequency.value = 4700; w.start(); w.stop(t + 5); w.onended = () => w.disconnect();
+    const c = this.ctx, t = c.currentTime; if (this.whine || k < .1) return; try { this.stunner?.stop(t); } catch { /* already stopped */ } const w = this.stunner = c.createOscillator(); w.frequency.value = 4700; w.start(); w.stop(t + 5); w.onended = () => { if (this.stunner === w) this.stunner = null; w.disconnect(); };
     for (const e of this.deaf) { w.connect(e.ring); for (const [p, low, end] of [[e.clear.gain, 1 - .82 * k, 1], [e.dull.gain, .45 * k, 0]] as const) { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); /* the shot itself is heard whole */ p.setTargetAtTime(low, t + .16, .05); p.setTargetAtTime(end, t + .75, .55); } e.ring.gain.cancelScheduledValues(t); e.ring.gain.setValueAtTime(e.ring.gain.value, t); e.ring.gain.setTargetAtTime(.0035 * k, t + .16, .05); e.ring.gain.setTargetAtTime(0, t + .7, .7); }
   }
   /** For a place that is only known by its numbers. */ point = (x: number, y: number, z: number) => new T.Vector3(x, y, z);
   /** Phones only allow sound after a touch. */
   wake() { if (this.ctx.state !== 'running') void this.ctx.resume(); }
-  pause(on: boolean) { void (on ? this.ctx.suspend() : this.ctx.resume()); }
+  pause(on: boolean) { this.paused = on; void (on ? this.ctx.suspend() : this.ctx.resume()); }
   /** What this place asked for, and what every place needs. */ private asked = new Set<string>(); private always: Set<string> | null = null;
   /** A new place begins: what was loaded before the first one stays for good. */ begin() { this.always ??= new Set(this.asked); this.asked.clear(); }
   /** These are his own, and go with him everywhere. */ stay(names: string[]) { for (const n of names) (this.always ?? this.asked).add(n); }
@@ -73,7 +74,7 @@ export class Sound {
       v.wall = c.createGain(); v.wall.gain.value = 0; v.thick = tone(700); v.thick2 = tone(1100); g.connect(v.thick).connect(v.thick2).connect(v.wall); v.wall.connect(send); g.gain.value = 1; v.off = new T.Vector3(); this.place(v, true); }
     else if (dry) { g.gain.value = volume; g.connect(this.out); } else { g.gain.value = volume; g.connect(this.out); g.connect(send); send.gain.value = .32; /* his own mouth and hands are much closer than the walls */ v.echo = c.createGain(); v.echo.gain.value = .5; g.connect(v.echo).connect(this.walls!.in); }
     send.connect(this.room); if (loop) { s.loop = true; s.loopStart = skip; s.loopEnd = skip + takes[i].len; } s.start(now, skip); s.onended = () => { v.done = true; this.live.splice(this.live.indexOf(v), 1); g.disconnect(); send.disconnect(); for (const k of ['air', 'clear', 'dull', 'dim', 'wall', 'thick', 'thick2', 'echo']) v[k]?.disconnect(); v.spot?.free(); v.behind?.free(); }; this.live.push(v); v.node = s;
-    if (this.log.push({ name, t: performance.now() / 1000, at: at?.toArray().map((n) => +n.toFixed(2)) }) > 400) this.log.shift(); if (at) this.onPlay(name, v.at, volume); return v;
+    if (this.log.push({ name, t: performance.now() / 1000, at: at?.toArray().map((n) => +n.toFixed(2)) }) > 400) this.log.shift(); if (v.at) this.onPlay(name, v.at, volume); return v;
   }
   /** A recorded line as it is: the sound itself, how long it is, and its phrases. null: not here. */ voice(name: string): { data: Float32Array; rate: number; skip: number; seconds: number; says: [number, string][] } | null { const t = this.list[name]?.[0] as { f: string; len: number; says?: [number, string][]; /** The same, word by word. */ words?: [number, string][] } | undefined, b = t && this.bufs.get(t.f); return b ? { data: b.getChannelData(0), rate: b.sampleRate, skip: (b as any).skip ?? 0, seconds: t.len, says: t.words ?? t.says ?? [] } : null; }
   /** How far into it he is, in seconds, NaN if it is not sounding, null while all sound stands still. */ into(name: string): number | null { if (this.ctx.state !== 'running') return null; const v = this.live.find((v: any) => v.name === name && !v.over) as any; return v ? this.ctx.currentTime - (this.ctx.outputLatency || 0) - v.due : NaN; }
@@ -92,7 +93,7 @@ export class Sound {
   private held(first = false) { const w = this.wire; if (!w) return; w.off.copy(w.at).sub(this.ear); const d = w.off.length(); if (d < .03) w.off.copy(this.fwd); w.spot.place(w.off.normalize(), .15, first); w.out.gain.setTargetAtTime(LINE * Math.min(1, .6 / Math.max(.1, d)), this.ctx.currentTime, .05); }
   private place(v: any, first = false) {
     const c = this.ctx, straight = this.ear.distanceTo(v.at), ways = straight < .6 || this.open ? [] : this.route(v.at), wall = ways.find((w) => w.wall), air = ways.find((w) => !w.wall) ?? (wall ? null : { at: v.at, dist: straight, lost: 0, dull: 0 }), t = c.currentTime, set = (p: AudioParam, x: number) => first ? p.setValueAtTime(x, t) : p.setTargetAtTime(x, t, .06), loud = (w: Heard) => 10 ** ((HUSH * clamp((w.dist - NEAR) / (FAR - NEAR)) - w.lost) / 20);
-    const close = clamp((1.1 - straight) / .9), open = air ? v.volume * loud(air) * (1 + .7 * close) : 0, dull = air ? Math.max(air.dull ?? 0, .4 * clamp((air.dist - 6) / 20)) : 1, thru = wall ? v.volume * loud(wall) : 0, d = Math.min(air?.dist ?? 99, wall?.dist ?? 99);
+    const close = clamp((1.1 - straight) / .9), open = Math.min(2.2, air ? v.volume * loud(air) * (1 + .7 * close) : 0), dull = air ? Math.max(air.dull ?? 0, .4 * clamp((air.dist - 6) / 20)) : 1, thru = wall ? v.volume * loud(wall) : 0, d = Math.min(air?.dist ?? 99, wall?.dist ?? 99);
     set(v.clear.gain, open * (1 - dull)); set(v.dull.gain, open * dull); set(v.wall.gain, thru); set(v.send.gain, 10 ** (-HUSH * .6 * clamp((d - NEAR) / (FAR - NEAR)) / 20) * (1 - .6 * close)); /* a room fills evenly: far off you hear mostly the room, close up mostly the thing */ set(v.echo.gain, lerp(.9, .5, clamp(d / 12)) * (1 - .8 * close)); if (thru && !v.behind) v.behind = new Spot(this.ears, v.wall);
     const to = air?.at ?? v.at, was = v.from; if (!first && was && was !== to) v.off.add(was).sub(to); v.from = to; v.close = close; this.aim(v, first); // a new way round slides there instead of jumping
   }
@@ -102,11 +103,12 @@ export class Sound {
   /** Every frame: where the head is and which way it faces. */
   listen(cam: T.Camera, dt: number) {
     cam.getWorldPosition(this.ear); if (this.wire) { this.held(); for (const v of this.live) if (v.wired && !v.over) v.g.gain.setTargetAtTime(v.volume, this.ctx.currentTime, .03); } for (const v of this.live) if (!v.at && !v.wired && !v.over && v.volume !== v.had) v.g.gain.setTargetAtTime(v.had = v.volume, this.ctx.currentTime, .03); cam.getWorldDirection(this.fwd); cam.getWorldQuaternion(this.ears.turn).invert();
-    if ((this.tock += dt) > .06) { this.tock = 0; for (const v of this.live) if (v.at && !v.left) { this.aim(v, false, dt); this.place(v); } this.walls?.tick((d) => this.far(d)); this.echo?.aim(); } else { for (const v of this.live) if (v.at && !v.left) this.aim(v, false, dt); this.walls?.aim(); this.echo?.aim(); this.air?.aim(); }
+    const snap = this.snapped; this.snapped = false;
+    if (snap || (this.tock += dt) > .06) { this.tock = 0; for (const v of this.live) if (v.at && !v.left) { v.off.multiplyScalar(Math.exp(-9 * dt)); this.place(v, snap); } this.walls?.tick((d) => this.far(d), snap); this.echo?.aim(); this.air?.aim(); } else { for (const v of this.live) if (v.at && !v.left) this.aim(v, false, dt); this.walls?.aim(); this.echo?.aim(); this.air?.aim(); }
     if (this.around && this.echo) { const r = this.inside(); if (r >= 0) this.echo.tick(r, this.around); }
   }
   /** He leaves this place: what goes on by itself fades behind him, whoever talks is cut short gently, and everything else rings out where it was, over the dark and into the next place. */
-  part(fade = 1.6) { for (const v of [...this.live] as any[]) { v.left = true; if (v.loop) v.stop(fade); else if (v.said) v.stop(.5); } }
-  /** The next place is there: of the steps still to come over the dark, only the nearest are taken. */ arrive(keep = 1.2) { const t = this.ctx.currentTime; for (const v of [...this.live] as any[]) if (v.left && v.due > t + keep) v.stop(0); }
+  part(fade = 1.6) { this.snapped = true; for (const v of [...this.live] as any[]) { v.left = true; if (v.loop) v.stop(fade); else if (v.said) v.stop(.5); } }
+  /** The next place is there: of the steps still to come over the dark, only the nearest are taken. */ arrive(keep = 1.2) { this.snapped = true; const t = this.ctx.currentTime; for (const v of [...this.live] as any[]) if (v.left && v.due > t + keep) v.stop(0); }
   quiet(fade = .2) { this.undeafen(fade); for (const v of [...this.live]) v.stop(fade); }
 }

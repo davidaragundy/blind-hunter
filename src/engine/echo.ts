@@ -53,7 +53,7 @@ export class Echo {
   /** The next room fades in over the last one. */
   private put(b: AudioBuffer[]) {
     const c = this.ears.ctx, t = c.currentTime, old = this.now, g = b.map(() => c.createGain()), v = b.map((x, s) => { const k = c.createConvolver(); k.normalize = false; k.buffer = x; this.in.connect(k).connect(g[s]).connect(this.sides[s].bus); return k; }); this.now = { v, g }; if (!old) return;
-    for (const k of g) { k.gain.setValueAtTime(0, t); k.gain.linearRampToValueAtTime(1, t + .4); } for (const k of old.g) { k.gain.setValueAtTime(1, t); k.gain.linearRampToValueAtTime(0, t + .5); } setTimeout(() => { for (const k of old.v) { this.in.disconnect(k); k.disconnect(); } for (const k of old.g) k.disconnect(); }, 1200);
+    for (const k of g) { k.gain.cancelScheduledValues(t); k.gain.setValueAtTime(0, t); k.gain.setTargetAtTime(1, t, .13); } for (const k of old.g) { k.gain.cancelScheduledValues(t); k.gain.setValueAtTime(k.gain.value, t); k.gain.setTargetAtTime(0, t, .15); } setTimeout(() => { for (const k of old.v) { this.in.disconnect(k); k.disconnect(); } for (const k of old.g) k.disconnect(); }, 1200);
   }
   /** Keeps the sides where they are as the head turns. */ aim() { this.sides.forEach((s, i) => s.spot.place(flat[i])); }
 }

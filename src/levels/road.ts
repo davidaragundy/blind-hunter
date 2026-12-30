@@ -25,7 +25,7 @@ async function story(s: Stage) {
   if (!again) {
     // Four hours of road, seen from behind his wheel: he drives off somewhere else on it in the afternoon, and at dusk there is her car.
     const start = { x: you.pos.x, z: you.pos.z }, yaw = facing(start, 1.5, V(2, .9, .4)).yaw, d = drive(s); feet = false; s.game.flames!.sun = true; s.game.flames!.set(0, true); const off = d.left, inside: { v: (Voice & { volume: number }) | null } = { v: null }; you.pos.set(2.6, 0, -4.6 - off); you.yaw = 236; you.pitch = -6; you.rise = -.01;
-    const hum = () => { let up = 0; const v = inside.v = sound.play('carInside', null, 0, { loop: true, pitch: 0 }) as Voice & { volume: number }; sound.air?.set('house', .1); void s.each((dt) => { up = Math.min(1, up + dt / 2.5); if (inside.v !== v) return true; v.volume = up * (.35 + .75 * d.speed); return false; }); };
+    const hum = () => { let up = 0; const v = inside.v = sound.play('carInside', null, 0, { loop: true, pitch: 0, dry: true }) as Voice & { volume: number }; sound.air?.set('house', .1); void s.each((dt) => { up = Math.min(1, up + dt / 2.5); if (inside.v !== v) return true; v.volume = up * (.35 + .75 * d.speed); return false; }); };
     await s.wait(.8); let ready = () => {}; const there = new Promise<void>((f) => { ready = f; });
     await call(s, (skipped) => void (async () => { const t0 = s.time, at = (t: number) => s.until(() => s.time - t0 >= t); you.held = true; s.game.input.enabled = true;
       if (skipped) { d.board(); d.dark(9); d.go(true); slow = .9; black = .99; hum(); await s.wait(5.2); ready(); return; }
