@@ -146,5 +146,5 @@ input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; w
 .pin { position: fixed; translate: -50% -50%; display: grid; justify-items: center; gap: 5px; pointer-events: none; opacity: 0; transition: opacity .35s var(--ease); z-index: 4; }
 .pin.on { opacity: .88; } .pin.edge { opacity: .68; }
 .pin i { width: 9px; height: 9px; rotate: 45deg; border: 1.6px solid #fff; box-shadow: 0 0 3px #000c, inset 0 0 2px #0008; }
-.pin span { font-size: 12px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: .02em; -webkit-text-stroke: 2px #000000b0; paint-order: stroke fill; }
+.pin span { font-size: 12px; font-weight: 600; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: .02em; -webkit-text-stroke: 2px #000000b0; paint-order: stroke fill; }
 

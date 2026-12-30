@@ -22,6 +22,23 @@ async function story(s: Stage) {
   /* he has been digging since three. As long as the engine runs, that is where he is; then it stops, and he comes in with his lamp */ async function home() { out = true; const engine = sound.length('tractor') ? s.loop('tractor', TRACTOR, 1) : null; /* there he is, at the grave, with his back to the gate, clear of the tractor */ const e = randy(-3.2, 14.25, 215); const t = s.time; await s.until(() => s.time > t + 14 || flat(you.pos, HOLE) < 9 || s.looks(TRACTOR, 30, 30)); await s.wait(2.4); engine?.stop(); play('tractorStop', TRACTOR, 1); for (const n of ['TractorLamp']) { const o = s.level.named.get(n) as T.Mesh | undefined; if (o) (o.material as T.MeshStandardMaterial).emissiveIntensity = 0; } await s.wait(1.8); if (!e) { out = false; return; } await s.wait(.6); void s.wait(2.2).then(() => line('R8', 'Forty dollars. Forty goddamn dollars a tow. Should’ve pulled them boards up, Randy. Should’ve pulled ’em up in the spring.', e.mouth, { follow: true })); void s.until(() => !out || (flat(e.pos, you.pos) < 5 && e.sees(you.eye) && Math.abs(turnTo(e.yaw, yawOf({ x: you.pos.x - e.pos.x, z: you.pos.z - e.pos.z }))) < 60)).then(() => { if (out && !inside) met(e); }); await s.walk(e, 1.5, -2.2, 1.05); if (e.state === 'led' && !hunting) await indoors(e); if (hunting) await s.until(() => !hunting); out = false; }
 
   /** He walks in on somebody in his own yard. */ let hunting = false; const met = (e: Enemy) => { hunting = true; void line('R13', 'Who the hell are you?', e.mouth, { follow: true }); e.K = { ...e.K, friend: false }; e.wake(you.pos); s.goal('Get away from him', 'It’s dark behind the barn.'); let calm = 0; void s.each((dt) => { const sees = flat(e.pos, you.pos) < 8 && e.sees(you.eye); calm = sees || e.state !== 'idle' ? 0 : calm + dt; if (sees && e.state === 'idle') e.wake(you.pos); return calm > 3; }).then(async () => { e.K = { ...e.K, friend: true }; await indoors(e); hunting = false; s.goal('Get into the house', 'He’s gone back in.'); }); };
+  const HIDE = V(-9.5, 1.1, -2.0);
+  s.guide(() => {
+    if (inside) return null;
+    if (hunting) return { at: HIDE, label: 'Hide behind barn' };
+    if (out && !s.marked('grave') && flat(you.pos, HOLE) < 12 && flat(you.pos, BACK) > 6) return { at: HIDE, label: 'Stay out of sight' };
+    if (pane.broken) return { at: WINDOW, label: 'Climb in window' };
+    if (has('lockpick')) return { at: BACK, label: 'Back door · pick lock' };
+    if (has('stone')) return { at: WINDOW, label: 'Dining window · throw' };
+    if (you.iron) return flat(you.pos, BACK) <= flat(you.pos, WINDOW) ? { at: BACK, label: 'Back door · force' } : { at: WINDOW, label: 'Dining window · break' };
+    const opts: { at: T.Vector3; label: string }[] = [{ at: BACK, label: 'Back door' }];
+    if (!s.marked('knocked')) opts.push({ at: FRONT, label: 'Front door' });
+    if (!wiper.taken) opts.push({ at: wiper.at, label: 'Barn · wiper steel' });
+    if (!stone.taken) opts.push({ at: stone.at, label: 'White stone' });
+    let best = opts[0], d = flat(you.pos, best.at);
+    for (let i = 1; i < opts.length; i++) { const k = flat(you.pos, opts[i].at); if (k < d) { d = k; best = opts[i]; } }
+    return best;
+  });
   // What he was digging. Eric has to look.
   void s.until(() => flat(you.pos, HOLE) < 2.6 && HOLE.clone().sub(you.eye).angleTo(you.ahead) < 30 * DEG && s.time >= s.talk && !out /* not while he runs for his life */).then(async () => { if (inside) return; s.mark('grave'); s.found(); await think('D148', 'No. No, no, please. Please... It’s empty. Oh, God. It’s empty.'); });
 

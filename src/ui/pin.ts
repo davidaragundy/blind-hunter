@@ -24,16 +24,17 @@ export class Pin {
   /** Progress was made: reset idle timer. */
   found() { this.idle = 0; }
 
-  tick(dt: number, cam: T.Camera, target: T.Vector3 | null, active: boolean, goalVisible: boolean) {
-    if (!active || !target) {
+  tick(dt: number, cam: T.Camera, waypoint: { at: T.Vector3; label?: string } | null, active: boolean, goalVisible: boolean) {
+    if (!active || !waypoint) {
       if (this.shown) { this.shown = false; this.el.classList.remove('on'); }
       return;
     }
+    const target = waypoint.at;
     this.left = Math.max(0, this.left - dt);
     this.idle += dt;
 
     const d = cam.position.distanceTo(target);
-    const want = d > 2.6 && (this.left > 0 || (goalVisible && d > 4.2) || this.idle > 18);
+    const want = d > 2.4 && (this.left > 0 || (goalVisible && d > 3.8) || this.idle > 16);
     if (!want) {
       if (this.shown) { this.shown = false; this.el.classList.remove('on'); }
       return;
@@ -49,7 +50,9 @@ export class Pin {
     y = clamp(y, 10, 88);
 
     const meters = `${Math.max(1, Math.round(d))} m`;
-    if (this.distEl.textContent !== meters) this.distEl.textContent = meters;
+    const short = waypoint.label ? (waypoint.label.length > 26 ? waypoint.label.slice(0, 25) + '…' : waypoint.label) : '';
+    const text = short ? `${short} · ${meters}` : meters;
+    if (this.distEl.textContent !== text) this.distEl.textContent = text;
     this.el.style.left = `${x.toFixed(1)}%`;
     this.el.style.top = `${y.toFixed(1)}%`;
     this.el.classList.toggle('edge', edge);
