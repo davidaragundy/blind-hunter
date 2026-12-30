@@ -47,7 +47,7 @@ export class Barber {
   /** The blade jumps: he moved. */ async slip() { const a = this.cut(); await this.send(() => ({ p: a.p.clone().add(V(-.012, .02, .012)), b: a.b, e: a.e }), .07, 0); this.on = false; await this.send(() => OFF, .28, 0); this.steady(false); }
   /** Takes it off the skin, and the shaking comes back. */ async off() { await this.send(() => OFF, .9, .03); this.on = false; this.steady(false); }
   /** Straightens up and lets go of him. */ async done() { this.on = false; this.steady(false); this.bend = 0; this.r.free(1.1); this.l.free(1); await this.till(() => this.r.there && this.l.there); }
-  /** It is over, and the razor is out of his hand. */ end() { this.blade.removeFromParent(); if (this.e.craft === this) this.e.craft = null; for (const w of this.wait.splice(0)) w.r(); this.steady(false); }
+  /** It is over, and the razor is out of his hand. */ end() { this.blade.removeFromParent(); this.sheet?.removeFromParent(); this.sheet = null; if (this.e.craft === this) this.e.craft = null; for (const w of this.wait.splice(0)) w.r(); this.steady(false); }
   /** Where he stands, right up against the chair, whatever would push him off. */ spot: { x: number; z: number } | null = null; private me: { x: number; z: number } | null = null;
   private road: { x: number; z: number }[] = []; private pace = .6;
   /** Out from between the chair and the furniture, which no walker fits through: he goes sideways and slowly along these points, and from the last one on he walks by himself. */
