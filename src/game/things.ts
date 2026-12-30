@@ -81,7 +81,7 @@ export class Thing {
   /** Sets it going. However it was moving before, it goes on from there. */ private go(to: number, s: number, part = 0) { this.run = { from: this.k, to, u: 0, s: Math.max(s, .05), part, rate: 1, held: 0 }; }
   private glides(dt: number) {
     const r = this.run, m = this.level.mover; if (!r || dt <= 0) return; this.byHand = .2; if (r.side && m) { /* he draws back, and pulls it after him */ const q = this.past(m.pos) * r.side; if (q < .4) { const l = this.box.getCenter(new T.Vector3()).sub(this.pivot.position).setY(0).normalize(); m.shove(new T.Vector3(-l.z, 0, l.x).multiplyScalar(r.side * Math.min(1.7 * dt, .4 - q))); } } const u = Math.min(1, r.u + dt / r.s * r.rate), goal = r.from + (r.to - r.from) * glide(clamp((u - r.part) / (1 - r.part))), w = 18, x = this.k - goal, c = (this.v + w * x) * dt, e = Math.exp(-w * dt); let k = goal + (x + c) * e; const v = (this.v - w * c) * e; if (u >= 1 && Math.abs(k - goal) < .0008) k = goal; this.set(k);
-    if (Math.abs(this.k - k) > 1e-6) { /* somebody is in the way */ this.v = 0; r.rate = 0; if (!this.moving) r.held += dt; if (r.held > .8 && r.to < .5) { this.shuts = ''; this.go(1, 1.4); this.tell('open'); } else if (r.held > 3) this.run = null; return; }
+    if (Math.abs(this.k - k) > 1e-6) { /* somebody is in the way */ this.v = 0; r.rate = 0; if (!this.moving) r.held += dt; if (r.held > 1.15 && r.to < .5) { this.shuts = ''; this.go(1, 1.4); this.tell('open'); } else if (r.held > 3) this.run = null; return; }
     r.u = u; r.rate = Math.min(1, r.rate + dt * 4); this.v = v; if (k === goal && u >= 1) { this.run = null; this.v = 0; if (k > .001) this.shuts = ''; }
   }
   private creak = 0;
