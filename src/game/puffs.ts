@@ -20,7 +20,7 @@ export class Puffs {
     const U = this.mat.uniforms; U.lamp.value = lamp; U.flash.value = flash; let n = 0; const L = this.live; for (let i = L.length - 1; i >= 0; i--) { L[i].age += dt; if (L[i].age >= L[i].life) L.splice(i, 1); }
     for (const p of L) { if (p.age < 0) continue; const a = p.age / p.life, c = p.curl ?? 0, t = p.age * 2.2 + p.seed; p.v.multiplyScalar(Math.exp(-(p.drag ?? 2.4) * dt)); p.v.y += (p.rise ?? 0) * dt; if (c) { p.v.x += Math.sin(t * 1.7 + p.p.y * 14) * c * dt; p.v.z += Math.cos(t * 1.3 + p.p.y * 11) * c * dt; } p.p.addScaledVector(p.v, dt);
       const near = this.fire ? 1 : 1 / (1 + p.p.distanceToSquared(eye)), f = this.fire ? 1 - a ** 2 : clamp(p.age / .05) * (1 - a) ** 1.7; this.a.at.setXYZW(n, p.p.x, p.p.y, p.p.z, lerp(p.from, p.to, 1 - (1 - a) ** 2.4)); this.a.look.setXYZW(n, p.turn + p.age * (p.spin ?? 0), p.tile!, p.power * f, 0); this.a.tint.setXYZ(n, p.tint.r * near, p.tint.g * near, p.tint.b * near); const s = p.streak ?? 0; this.a.along.setXYZ(n, p.v.x * s, p.v.y * s, p.v.z * s); n++; }
-    this.g.instanceCount = n; for (const k in this.a) { this.a[k].clearUpdateRanges(); this.a[k].addUpdateRange(0, n * this.a[k].itemSize); this.a[k].needsUpdate = true; }
+    this.g.instanceCount = n; this.mesh.visible = n > 0; if (!n) return; for (const k in this.a) { this.a[k].clearUpdateRanges(); this.a[k].addUpdateRange(0, n * this.a[k].itemSize); this.a[k].needsUpdate = true; }
   }
-  clear() { this.live = []; this.g.instanceCount = 0; }
+  clear() { this.live = []; this.g.instanceCount = 0; this.mesh.visible = false; }
 }
