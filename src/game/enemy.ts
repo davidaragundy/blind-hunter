@@ -95,10 +95,10 @@ export class Enemy {
     this.reachLeft = d; this.anim.update(dt); if (top && fact?.feet) fact.lands!.forEach((k, i) => { if (!this.anim.passed(k)) return; const at = this.bone('foot_' + fact.feet![i]).getWorldPosition(new T.Vector3()).setY(this.floor + .03), hard = name === 'Run_A' || this.kind === 'pa' ? 1 : .75; this.level.footfall(at, hard, this.kind === 'kayla' && fact.feet![i] === 'l' ? 'socks' : this.feet); if (this.kind === 'pa' && this.tool && fact.feet![i] === 'l') this.sound.play('shovel', this.bone('hand_r').getWorldPosition(new T.Vector3()).setY(.03), .8); });
 
     // Upright enough to look at you while it runs, and the body gives where it is shot.
-    if (this.kind === 'mimic') { this.gaze = chase(this.gaze, !this.shown && d < 3.4 ? 1 : 0, 2.2, dt); /* its face comes up as you get close */ this.stare(you.eye.clone().sub(this.mouth)); }
-    if (K.friend) { this.gaze = chase(this.gaze, d < 6 ? .8 : 0, 2.5, dt); this.stare(this.easy((this.regard ?? you.eye).clone().sub(this.mouth))); }
+    if (this.kind === 'mimic' && !K.friend && !this.asleep) { this.gaze = chase(this.gaze, !this.shown && d < 3.4 ? 1 : 0, 2.2, dt); /* its face comes up as you get close */ this.stare(you.eye.clone().sub(this.mouth)); }
+    if (K.friend && !this.asleep) { this.gaze = chase(this.gaze, d < 6 ? .8 : 0, 2.5, dt); this.stare(this.easy((this.regard ?? you.eye).clone().sub(this.mouth))); }
     if (this.from.length) this.blend(); this.dazzle(you, d, dt);
-    this.gait.tick(dt, this.root, this.yaw, real, this.state === 'search' || run || this.state === 'windup' ? this.heard : null, this.floor, this.state !== 'leap' && this.state !== 'rise' && this.kneel < .02); if (this.kneel > .01) this.onKnees(real, dt);
+    this.gait.tick(dt, this.root, this.yaw, real, this.state === 'search' || run || this.state === 'windup' ? this.heard : null, this.floor, this.state !== 'leap' && this.state !== 'rise' && this.kneel < .02 && !/lay|lie|sit|slump|kneel|drag|crawl|shot|fall/i.test(name)); if (this.kneel > .01) this.onKnees(real, dt);
     const f = this.flinch; for (const k of ['x', 'y', 'z'] as const) { const s = ('v' + k) as 'vx'; f[s] += (-f[k] * 210 - f[s] * 17) * dt; f[k] += f[s] * dt; } if (Math.abs(f.x) + Math.abs(f.y) + Math.abs(f.z) > .002) for (const [n, w] of [['spine_02', .35], ['spine_04', .4], ['neck_01', .5]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), q = new T.Quaternion().setFromEuler(new T.Euler(f.x * w, f.y * w, f.z * w)); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); }
     if (this.bow > .1 || this.bent > .1) this.stoop(dt); if (this.raise.k > .001) { lift(this.bone, this.raise.at, this.raise.k); if (this.raise.give) offer(this.bone, this.raise.give, this.raise.k, this.raise.down); }
     this.carry(dt); this.hang(dt);
@@ -131,8 +131,22 @@ export class Enemy {
   }
   /** Moves while nobody can see it. */ place(x: number, z: number) { this.pos.x = x; this.pos.z = z; this.body.setTranslation({ x, y: this.mid, z }); this.kick.setTranslation({ x, y: SHIN, z }, true); }
   /** Set to hold its face in front of your eyes, that many metres away, whatever its body has to do for it. */ facing: { eye: T.Vector3; metres: number } | null = null; private gaze = 0; /** Whom a friend looks at instead of you. */ regard: T.Vector3 | null = null;
-  /** Turns its face that way, neck first, however its head hangs. */
-  private stare(to: T.Vector3) { for (const [n, w] of [['neck_01', .5], ['head', 1]] as const) { const b = this.bone(n); b.updateWorldMatrix(true, false); const pq = b.parent!.getWorldQuaternion(new T.Quaternion()), look = new T.Vector3(0, 0, 1).applyQuaternion(b.getWorldQuaternion(new T.Quaternion())), q = new T.Quaternion().slerp(new T.Quaternion().setFromUnitVectors(look, to.clone().normalize()), this.gaze * w); b.quaternion.premultiply(pq.clone().invert().multiply(q).multiply(pq)); } }
+  private static sQ1 = new T.Quaternion(); private static sQ2 = new T.Quaternion(); private static sQ3 = new T.Quaternion(); private static sQ4 = new T.Quaternion(); private static sV1 = new T.Vector3(); private static sV2 = new T.Vector3(); private static readonly sUP = new T.Vector3(0, 1, 0);
+  /** Turns its face that way, neck first, without unnatural roll. */
+  private stare(to: T.Vector3) {
+    const len = to.length(); if (len < 1e-4) return;
+    const toYaw = Math.atan2(to.x, to.z), toPitch = Math.asin(clamp(to.y / len, -1, 1)), { sQ1, sQ2, sQ3, sQ4, sV1, sV2, sUP } = Enemy;
+    for (const [n, w] of [['neck_01', .42], ['head', .82]] as const) {
+      const b = this.bone(n); b.updateWorldMatrix(true, false);
+      const pq = b.parent!.getWorldQuaternion(sQ1), bq = b.getWorldQuaternion(sQ2), look = sV1.set(0, 0, 1).applyQuaternion(bq);
+      const curYaw = Math.atan2(look.x, look.z), curPitch = Math.asin(clamp(look.y, -1, 1));
+      const dy = clamp(((toYaw - curYaw + Math.PI * 3) % (Math.PI * 2)) - Math.PI, -1.08, 1.08) * this.gaze * w;
+      const dp = clamp(toPitch - curPitch, -.78, .78) * this.gaze * w;
+      sV2.set(Math.cos(curYaw), 0, -Math.sin(curYaw));
+      sQ3.setFromAxisAngle(sUP, dy).multiply(sQ4.setFromAxisAngle(sV2, -dp));
+      b.quaternion.premultiply(pq.invert().multiply(sQ3).multiply(b.parent!.getWorldQuaternion(sQ4)));
+    }
+  }
   private loom(dt: number) { const f = this.facing!; this.shown = true; this.gaze = 1; this.anim.update(dt); this.face(); this.root.updateMatrixWorld(true); this.stare(heading(this.yaw)); this.root.updateMatrixWorld(true); const head = this.bone('head').getWorldPosition(new T.Vector3()); this.pos.add(f.eye.clone().addScaledVector(heading(this.yaw), -f.metres).add(new T.Vector3(0, -.06, 0)).sub(head)); this.root.updateMatrixWorld(true); }
   /** Where the story sends him, and what he looks at once he is there. While it does he neither hears nor hunts. */
   private lead: { going: boolean; speed: number; look: P2 | null } = { going: false, speed: .8, look: null };
@@ -146,7 +160,7 @@ export class Enemy {
   seat: { x: number; z: number; yaw: number; from: P2; t: number } | null = null;
   sit(x: number, z: number, yaw: number) { if (!this.alive) return; this.stand(); this.seat = { x, z, yaw, from: { x: this.pos.x, z: this.pos.z }, t: 0 }; this.act('Sit_A', true, .9); /* the chair comes out from the table, and takes his weight */ if (Math.hypot(this.pos.x - x, this.pos.z - z) > .3) { this.sound.play('chairScrape', new T.Vector3(x, this.floor + .05, z), .7); this.sound.play('chairSit', new T.Vector3(x, this.floor + .45, z), .9, { delay: .75 }); } }
   /** Up: the chair goes back. */ unseat() { const s = this.seat; this.seat = null; if (s && s.t > .5) this.sound.play('chairScrape', new T.Vector3(s.x, this.floor + .05, s.z), .8); }
-  private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.bone('head').getWorldPosition(this.mouth); this.anim.update(dt); this.root.updateMatrixWorld(true); if (this.raise.k > .001) { lift(this.bone, this.raise.at, this.raise.k); if (this.raise.give) offer(this.bone, this.raise.give, this.raise.k, this.raise.down); } this.hang(dt); }
+  private seated(dt: number) { const s = this.seat!, k = ease(s.t += dt / .9); this.place(s.from.x + (s.x - s.from.x) * k, s.from.z + (s.z - s.from.z) * k); this.yaw += turnTo(this.yaw, s.yaw) * Math.min(1, dt * 6); this.face(); this.anim.update(dt); this.root.updateMatrixWorld(true); this.bone('head').getWorldPosition(this.mouth); if (this.raise.k > .001) { lift(this.bone, this.raise.at, this.raise.k); if (this.raise.give) offer(this.bone, this.raise.give, this.raise.k, this.raise.down); } this.hang(dt); }
   /** On his way somewhere, how fast, and which way he goes. */ get walking() { return this.state === 'led' && this.lead.going; } get pace() { return this.lead.speed ?? 0; } get route(): readonly P2[] { return this.way; }
   get arrived() { return this.state === 'led' && !this.lead.going; }
   private long = 1.12;

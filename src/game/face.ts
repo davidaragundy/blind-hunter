@@ -3,7 +3,7 @@ import * as T from 'three'; import { chase } from '../engine/maths';
 export type Mood = 'grin' | 'snarl' | 'wide' | 'cry';
 const MOODS: Mood[] = ['grin', 'snarl', 'wide', 'cry'];
 export class Face {
-  /** How much of each expression he should wear, 0 to 1. */ want: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private now: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private next = 1 + Math.random() * 3; private lid = 9; private parts: T.SkinnedMesh[]; /** Eyes shut, whatever else happens. */ shut = 0;
+  /** How much of each expression he should wear, 0 to 1. */ want: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private now: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private next = 1 + Math.random() * 3; private lid = 9; private parts: T.SkinnedMesh[]; /** Eyes shut, whatever else happens. */ shut = 0; private closed = 0;
   /** Lips pushed forward, 0 to 1. */ round = 0; /** Where his eyes look, from straight ahead, in degrees: to his left, and up. */ eyes = { x: 0, y: 0 }; /** Eyes half shut with crying or weariness. */ heavy = 0; /** What the mouth asks of the rest of the face while he talks. */ speech = { wide: 0, loud: 0 }; /** The mouth is open: 0 to 1. */ gape = 0; /** One blink now. */ wink() { this.lid = 0; this.next = 1 + Math.random() * 3; } private lidded = 0; private hung = 0;
   private head?: T.Object3D;
   constructor(parts: T.SkinnedMesh[]) { shapes(parts); this.head = parts[0]?.skeleton.getBoneByName('head'); this.parts = parts.filter((p) => p.morphTargetDictionary && p.morphTargetInfluences?.length); for (const p of parts) for (const m of [p.material].flat() as T.MeshStandardMaterial[]) { if (m.name === 'Lens') { p.castShadow = p.receiveShadow = false; m.depthWrite = false; } if (m.name === 'Beard') p.castShadow = false; } }
@@ -11,12 +11,13 @@ export class Face {
   only(mood: Mood | '', much = 1) { for (const k of MOODS) this.want[k] = k === mood ? much : 0; }
   tick(dt: number) {
     if (!this.parts.length) return; this.lid += dt; if ((this.next -= dt) < 0) { this.lid = 0; this.next = Math.random() < .2 ? .28 : 1.6 + Math.random() * 4.5; }
-    const t = this.lid, blink = Math.max(this.shut, t < .07 ? t / .07 : t < .1 ? 1 : Math.max(0, 1 - (t - .1) / .16)); for (const k of MOODS) this.now[k] = chase(this.now[k], this.want[k], k === 'grin' ? 2.2 : 7, dt);
+    this.closed = chase(this.closed, this.shut, 14, dt);
+    const t = this.lid, blink = Math.max(this.closed, t < .07 ? t / .07 : t < .1 ? 1 : Math.max(0, 1 - (t - .1) / .16)); for (const k of MOODS) this.now[k] = chase(this.now[k], this.want[k], k === 'grin' ? 2.2 : 7, dt);
     const h = this.head?.matrixWorld.elements, hang = h ? Math.max(0, Math.min(1, .15 - h[1] * 1.2)) : 0; // hair falls the way she hangs: the head bone's x runs up out of the crown
     this.lidded = blink; this.hung = hang; this.dress();
   }
   /** Puts all of it on. */
-  dress() { const blink = this.lidded, hang = this.hung, S = this.speech, more: Partial<Record<Mood, number>> = { grin: S.wide * .22, wide: S.loud * .3 }; for (const p of this.parts) { const d = p.morphTargetDictionary!, v = p.morphTargetInfluences!; for (const k of MOODS) if (k in d) v[d[k]] = Math.min(1, this.now[k] + (more[k] ?? 0)) * (k === 'wide' ? 1 - blink : 1); if ('blink' in d) v[d.blink] = Math.max(blink, this.heavy * .55, /* the lids go down with the eyes */ Math.min(.45, -this.eyes.y / 60)); if ('round' in d) v[d.round] = this.round; if ('left' in d) { v[d.left] = this.eyes.x / TURN; v[d.up] = this.eyes.y / TURN; } if ('grief' in d) v[d.grief] = Math.max(this.now.cry, this.heavy * .8) * (1 - this.now.snarl * .6); if ('gape' in d) v[d.gape] = this.gape; if ('hang' in d) v[d.hang] = hang; } }
+  dress() { const blink = this.lidded, hang = this.hung, S = this.speech, more: Partial<Record<Mood, number>> = { grin: S.wide * .22, wide: S.loud * .3 }; for (const p of this.parts) { const d = p.morphTargetDictionary!, v = p.morphTargetInfluences!; for (const k of MOODS) if (k in d) v[d[k]] = Math.min(1, this.now[k] + (more[k] ?? 0)) * (k === 'wide' ? 1 - blink : k === 'cry' ? 1 - blink * .35 : k === 'grin' ? 1 - blink * .2 : 1); if ('blink' in d) v[d.blink] = Math.max(blink, this.heavy * .55, /* the lids go down with the eyes */ Math.min(.45, -this.eyes.y / 60)); if ('round' in d) v[d.round] = this.round; if ('left' in d) { v[d.left] = this.eyes.x / TURN; v[d.up] = this.eyes.y / TURN; } if ('grief' in d) v[d.grief] = Math.max(this.now.cry, this.heavy * .8) * (1 - this.now.snarl * .6); if ('gape' in d) v[d.gape] = this.gape; if ('hang' in d) v[d.hang] = hang; } }
 }
 /** The eyes turn by this much, in degrees, where their shape is at 1. */ const TURN = 15;
 /** Two things the models do not bring: lips that push forward, and eyes that turn in their holes. Made once for each head, from where its own teeth and eyeballs are. */
