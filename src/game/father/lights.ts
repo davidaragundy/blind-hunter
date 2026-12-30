@@ -1,12 +1,13 @@
 /** Held lights: flashlight, chest lamp, lighter, candle, kerosene lantern, and flame physics. */
 import * as T from 'three';
 import { chase, clamp, DEG, ease, lerp } from '../../engine/maths';
+import { litAll } from '../../engine/baked';
 import type { Flame } from '../hands';
 import { BEND, type Spot } from '../limbs';
 import { flip, model, WICK } from '../items';
 import type { Father } from '../father';
 import type { Hand } from './hand';
-import { V, Q, double, fist, flame, PALM, type Where } from './math';
+import { V, Q, double, fist, flame, FORWARD, PALM, type Where } from './math';
 
 export function shelter(this: Father, dt: number) {
     const c = this.lit?.kind === 'candle' && !this.doing && this.lit.on > .5 ? this.lit : null, v = Math.hypot(this.hunter.vel.x, this.hunter.vel.z), h = this.right; this.walked = clamp(this.walked + (v > .9 ? dt : -dt * .7), 0, .8); const want = !!c && this.walked > .3; if (want && !this.guard && h.idle) { this.guard = 1; const w: Where = Object.assign(() => { const q = h.seen(0, 0, 0, 74, -8, 118)().q, m = V(-.004, .118, .024).applyQuaternion(q); return { p: (this.lit?.at ?? V()).clone().add(V(.05, .004, -.045).applyQuaternion(this.view.cam.quaternion)).sub(m), q }; }, { ahead: V(.08, -.15, -.38) }); void h.go(w, 'shelter', .42); }
@@ -45,12 +46,12 @@ export async function lift(this: Father, at: T.Vector3, held: () => void, what: 
 
 export function lamp(this: Father, hand: Hand, id = 'flashlight') { const o = double(model(id)), glass: T.MeshStandardMaterial[] = []; o.traverse((k: any) => { if (k.isMesh) { k.castShadow = false; if (k.material.emissive?.getHex()) { k.material = k.material.clone(); k.material.userData.full = k.material.emissiveIntensity; glass.push(k.material); } } }); return { o, hand, glass, up: null as Where | null }; }
 
-export function torchUp(this: Father): Where { const r = fist(V(.16, -.08, -1), V(.86, -.48, -.08), this.left.side); return Object.assign(() => { const back = this.short, e = new T.Euler().setFromQuaternion(this.view.cam.quaternion, 'YXZ'), low = clamp(.48 - e.x * .35); /* he looks down: the hand stays out in front of his chest and only the wrist goes with his eyes */ return ({ p: V(-.24 + .04 * back + .02 * low, -.24 - .22 * back - .04 * low, -.46 + .08 * back - .04 * low).applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(e.x * (e.x < 0 ? .5 : 1), e.y, e.z, 'YXZ'))).add(this.view.cam.position).add(this.left.room), q: this.view.cam.quaternion.clone().multiply(r), give: { at: PALM, frame: this.view.cam.quaternion, turn: [6 + 14 * back, 5, 5] as [number, number, number] } }); }, { ahead: V(-.24, -.24, -.46) }); }
+export function torchUp(this: Father): Where { const r = Q(0, -14, 0).multiply(Q(0, 0, 72)).multiply(Q(-14, 0, 0)).multiply(FORWARD); return Object.assign(() => { const back = this.short, e = new T.Euler().setFromQuaternion(this.view.cam.quaternion, 'YXZ'), low = clamp(.48 - e.x * .35); /* forearm enters naturally from bottom-left pointing forward, wrist straight */ return ({ p: V(-.21 + .03 * back + .02 * low, -.22 - .20 * back - .04 * low, -.40 + .07 * back - .03 * low).applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(e.x * (e.x < 0 ? .55 : 1), e.y, e.z, 'YXZ'))).add(this.view.cam.position).add(this.left.room), q: this.view.cam.quaternion.clone().multiply(r), give: { at: PALM, frame: this.view.cam.quaternion, turn: [8 + 12 * back, 6, 6] as [number, number, number] } }); }, { ahead: V(-.21, -.22, -.40) }); }
 
 /** Where the flashlight is while nothing else wants his hands: along the barrel, or up in his left. */
   export function carryLamp(this: Father, dt: number) {
     this.short = chase(this.short, this.hunter.holds ? 1 : 1 - clamp((this.hunter.near - .55) / .2), 6, dt); const on = this.beam > .01, H = this.hunter, gun = H.weapon === 'shotgun'; H.arms.strap(on && gun && !this.inHand ? this.beam : null, () => model('flashlight').clone()); const t = this.torch; if (t) for (const m of t.glass) m.emissiveIntensity = m.userData.full * this.beam; H.lamped = !!t && !this.inHand && this.left.at(t.up); if (this.inHand) return;
-    if (on && !gun && !this.lit && this.left.idle && !this.doing) { if (!t) { const l = this.torch = this.lamp(this.left), L = this.left, up = this.torchUp(); l.up = up; L.hold(l.o, 'grab', 'wrap', Q(0, 180, 0), V(-.042, 0, -.003)); l.o.traverse((k: any) => { if (k.isMesh) k.castShadow = false; }); void this.left.go(up, 'grab', .35); } }
+    if (on && !gun && !this.lit && this.left.idle && !this.doing) { if (!t) { const l = this.torch = this.lamp(this.left), L = this.left, up = this.torchUp(); l.up = up; L.hold(l.o, 'bar', 'wrap', Q(0, 0, -56).multiply(Q(0, 180, 0)), V(-.014, .006, .010)); l.o.traverse((k: any) => { if (k.isMesh) k.castShadow = false; }); void this.left.go(up, 'bar', .35); } }
     else if (t && (!on || gun || this.lit || (this.doing && !this.left.at(t.up)))) { t.o.removeFromParent(); this.torch = null; if (this.left.at(t.up)) void this.left.home(.3); }
   }
 
@@ -119,10 +120,10 @@ export async function fetchLamp(this: Father) { this.tin ??= (await this.load('p
 
 export async function fetchFlames(this: Father) {
     const z = this.zip ? null : await this.load('props/vintage_lighter.glb');
-    if (z && !this.zip) { const f = z.scene.clone(), g = new T.Group(), lid = new T.Group(), top = f.getObjectByName('vintage_lighter_hinge')!, shut = Q(0, 0, -132); lid.name = 'lid'; lid.position.set(-.0198, .0065, 0); top.position.sub(lid.position).applyQuaternion(shut); top.quaternion.premultiply(shut); lid.add(top); g.add(f, lid); this.zip = g; }
+    if (z && !this.zip) { const f = z.scene.clone(), g = new T.Group(), lid = new T.Group(), top = f.getObjectByName('vintage_lighter_hinge')!, shut = Q(0, 0, -132); lid.name = 'lid'; lid.position.set(-.0198, .0065, 0); top.position.sub(lid.position).applyQuaternion(shut); top.quaternion.premultiply(shut); lid.add(top); g.add(f, lid); g.traverse((k: any) => { if (k.isMesh) { k.frustumCulled = false; k.castShadow = false; } }); litAll(g); this.zip = g; }
   }
 
-export function take(this: Father, kind: Flame['kind'], hand: Hand) { if (kind === 'lamp') { const f = flame(); this.view.world.add(f); const o = this.lantern(); return { kind, hand, o, flame: f, wick: V(0, -this.hang.tall + .088, 0), on: 0, want: 0, at: V() }; } const o = (kind === 'lighter' ? this.zip! : model(kind)).clone(), f = flame(); this.view.world.add(f); if (kind === 'lighter') hand.hold(o, 'stick', 'wrap', Q(0, hand.side * 90, 0).premultiply(Q(0, 0, -90 * hand.side)), V(hand.side * .012, 0, -.004)); else hand.hold(o, 'key', 'pinch'); return { kind, hand, o, flame: f, wick: kind === 'lighter' ? V(-.0015, .021, 0) : WICK.clone(), on: 0, want: 0, at: V() }; }
+export function take(this: Father, kind: Flame['kind'], hand: Hand) { if (kind === 'lamp') { const f = flame(); this.view.world.add(f); const o = this.lantern(); return { kind, hand, o, flame: f, wick: V(0, -this.hang.tall + .088, 0), on: 0, want: 0, at: V() }; } const o = (kind === 'lighter' ? this.zip! : model(kind)).clone(), f = flame(); this.view.world.add(f); if (kind === 'lighter') hand.hold(o, 'stick', 'wrap', Q(0, hand.side * 90, 0).premultiply(Q(0, 0, -90 * hand.side)), V(hand.side * .018, 0, -.002)); else hand.hold(o, 'key', 'pinch'); return { kind, hand, o, flame: f, wick: kind === 'lighter' ? V(-.0015, .021, 0) : WICK.clone(), on: 0, want: 0, at: V() }; }
 
 /** Lid back with the thumb, a turn of the wheel, and a flame, the second time if not the first. */
   export async function flick(this: Father, l: NonNullable<Father['lit']>, n: number) {
@@ -148,7 +149,7 @@ export async function shown(this: Father, kind: Flame['kind'] | null) {
     if (was?.kind === 'lamp') { /* up to his mouth, one breath, and back to his hip */ const L = was.hand; void L.go(this.hangs(L, .05, .075, -.33), 'bar', .34); if (!await this.wait(.40, n)) return; this.hear('candleOut', L, .7); if (!await this.wait(.09, n)) return; was.want = 0; if (!await this.wait(.22, n)) return; await L.go(this.side1(L), 'bar', .42); if (!still()) return; this.douse(); void L.home(.35); }
     else if (was) { was.want = 0; if (was.kind === 'lighter') { this.hear('lighterShut', was.hand, .6); let t = 0; await this.each((dt) => { t += dt; flip(was.o, 1 - ease(clamp(t / .09))); return t > .14; }); } else { this.hear('candleOut', was.hand, .5); let t = 0; await this.each((dt) => (t += dt) > .18); } if (!still()) return; await was.hand.home(.4); if (!still()) return; if (this.lit === was) this.douse(); }
     if (!kind) { H.put = 0; this.doing = false; return; } if (H.armed) await this.each(() => H.away > .55 || !still()); if (!still()) return; if (H.weapon === 'shotgun') H.sling(); /* it takes both hands, and one now holds a flame */
-    const R = this.gun && kind === 'lighter' ? this.left : this.right, L = this.left; if (kind !== 'lighter' && !await this.stow(n)) return; const up = R.seen(.13, -.17, -.40, 26, 54, 24); if (kind === 'lighter') { const l = this.lit = this.take('lighter', R); l.o.traverse((k: any) => { if (k.isMesh) k.castShadow = false; }); await R.go(up, 'stick', .46); if (!still() || !await this.flick(l, n)) return; }
+    const R = this.gun && kind === 'lighter' ? this.left : this.right, L = this.left; if (kind !== 'lighter' && !await this.stow(n)) return; const up = R.seen(.13, -.17, -.40, 26, 72, 30); if (kind === 'lighter') { const l = this.lit = this.take('lighter', R); l.o.traverse((k: any) => { if (k.isMesh) { k.castShadow = false; k.frustumCulled = false; } }); await R.go(up, 'stick', .46); if (!still() || !await this.flick(l, n)) return; }
     else {
       if (kind === 'lamp') { await L.go(this.side1(L), 'bar', .28); if (!still()) return; }
       const lamp = kind === 'lamp', c = this.lit = this.take(kind, L), l = this.take('lighter', R); this.using.push(l.o, l.flame); H.tending = true; if (lamp) void L.go(this.hangs(L, .09, .045, -.42), 'bar', .5); else void L.go(L.seen(.21, -.20, -.38, 24, 56, 34), 'key', .5); await R.go(R.seen(.1, -.15, -.36, 26, 72, 34), 'stick', .5); this.spare = l; if (!still() || !await this.flick(l, n)) return;
