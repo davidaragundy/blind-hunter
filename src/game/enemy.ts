@@ -8,10 +8,10 @@ export type Kind = 'randy' | 'ricky' | 'crawler' | 'pa' | 'mimic' | 'dustin' | '
 type Traits = { health: number; idle: string; walk: string; run: string; slow: number; fast: number; reach: number; bite: number; half: number; size: number; /** Never stays put for long: it drifts your way even when it hears nothing. */ hound?: boolean; /** Hears nothing, hits nobody, and no shot of yours can find her. */ friend?: boolean; /** Dead before you came: never moves, blinks or looks. */ still?: boolean; };
 const FEET: Record<Kind, Feet> = { randy: 'shoes', ricky: 'shoes', crawler: 'bare', pa: 'shuffle', mimic: 'bare', dustin: 'bare', kayla: 'shoes', jeremy: 'shoes', bragg: 'shoes', drema: 'bare' };
 const KINDS: Record<Kind, Traits> = {
-  randy: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.6, bite: 45, half: .55, size: 1.02 },
+  randy: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .68, fast: 2.1, reach: 1.6, bite: 45, half: .55, size: .97 },
   ricky: { health: 190, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .72, fast: 2.2, reach: 1.5, bite: 45, half: .55, size: 1 },
   crawler: { health: 95, idle: 'Laying_Idle_A', walk: 'Belly_Crawling_A', run: 'Belly_Crawling_B', slow: .75, fast: 1.4, reach: 1.05, bite: 34, half: .05, size: 1, hound: true },
-  pa: { health: 330, idle: 'Idle_A', walk: 'Walk_C', run: 'Walk_C', slow: .8, fast: 1.05, reach: 1.7, bite: 60, half: .62, size: 1.06, hound: true },
+  pa: { health: 330, idle: 'Idle_A', walk: 'Walk_C', run: 'Walk_C', slow: .8, fast: 1.05, reach: 1.65, bite: 60, half: .53, size: .90, hound: true },
   mimic: { health: 120, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: .7, fast: 2.3, reach: 1.45, bite: 60, half: .55, size: 1 },
   dustin: { health: 150, idle: 'Idle_A', walk: 'Walk_C', run: 'Run_A', slow: .7, fast: 1.2, reach: 1.4, bite: 40, half: .55, size: 1 },
   kayla: { health: 100, idle: 'Idle_A', walk: 'Walk_B', run: 'Run_A', slow: 1.1, fast: 2.9, reach: 0, bite: 0, half: .55, size: 1, friend: true },
