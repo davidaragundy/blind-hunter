@@ -6,7 +6,7 @@ export class Face {
   /** How much of each expression he should wear, 0 to 1. */ want: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private now: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private next = 1 + Math.random() * 3; private lid = 9; private parts: T.SkinnedMesh[]; /** Eyes shut, whatever else happens. */ shut = 0; private closed = 0;
   /** Lips pushed forward, 0 to 1. */ round = 0; /** Where his eyes look, from straight ahead, in degrees: to his left, and up. */ eyes = { x: 0, y: 0 }; /** Eyes half shut with crying or weariness. */ heavy = 0; /** What the mouth asks of the rest of the face while he talks. */ speech = { wide: 0, loud: 0 }; /** The mouth is open: 0 to 1. */ gape = 0; /** One blink now. */ wink() { this.lid = 0; this.next = 1 + Math.random() * 3; } private lidded = 0; private hung = 0;
   private head?: T.Object3D;
-  constructor(parts: T.SkinnedMesh[]) { shapes(parts); this.head = parts[0]?.skeleton.getBoneByName('head'); this.parts = parts.filter((p) => p.morphTargetDictionary && p.morphTargetInfluences?.length); for (const p of parts) for (const m of [p.material].flat() as T.MeshStandardMaterial[]) { if (m.name === 'Lens') { p.castShadow = p.receiveShadow = false; m.depthWrite = false; } if (m.name === 'Beard') p.castShadow = false; } }
+  constructor(parts: T.SkinnedMesh[]) { shapes(parts); this.head = parts[0]?.skeleton.getBoneByName('head'); this.parts = parts.filter((p) => p.morphTargetDictionary && p.morphTargetInfluences?.length); for (const p of parts) for (const m of [p.material].flat() as T.MeshStandardMaterial[]) { if (m.name === 'Lens') { p.castShadow = p.receiveShadow = false; m.depthWrite = false; m.envMapIntensity = 2.2; m.roughness = Math.min(m.roughness, .06); } if (m.name === 'Teeth' && !m.userData.tuned) { m.userData.tuned = true; m.color.multiplyScalar(.82); m.roughness = Math.max(m.roughness, .32); } if (m.name === 'Beard') p.castShadow = false; } }
   get real() { return this.parts.length > 0; }
   only(mood: Mood | '', much = 1) { for (const k of MOODS) this.want[k] = k === mood ? much : 0; }
   tick(dt: number) {
@@ -36,16 +36,24 @@ function shapes(parts: T.SkinnedMesh[]) {
 }
 /** Which way round the axes above turn an eye. */ const EYES = { left: 1, up: -1 };
 /** A flame or a torch a hand away does not burn anybody white, and a shadow side does not glow like a coal. */
-const TAME = '#include <lights_fragment_end>\n{ /* a flame or a torch a hand away does not burn a face white, and its shadow side does not glow like a coal */ vec3 d = reflectedLight.directDiffuse; float m = max(d.r, max(d.g, d.b)), top = .24; if (m > top) reflectedLight.directDiffuse = d * (top + .38 * (1. - exp(-(m - top) / 1.5))) / m; reflectedLight.directDiffuse.r = min(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g * 2.9 + .02); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.45)); }';
+const TAME = '#include <lights_fragment_end>\n{ /* a flame or a torch a hand away does not burn a face white, and its shadow side does not glow like a coal */ vec3 d = reflectedLight.directDiffuse; float m = max(d.r, max(d.g, d.b)), top = .30; if (m > top) reflectedLight.directDiffuse = d * (top + .52 * (1. - exp(-(m - top) / 1.5))) / m; reflectedLight.directDiffuse.r = min(reflectedLight.directDiffuse.r, reflectedLight.directDiffuse.g * 2.9 + .02); reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.18)); }';
 /** Light goes into skin and comes out redder a little further on, so the edge of a shadow on a face is warm, not grey. */
 export function softSkin(m: T.Material) {
   if (m.userData.soft) return; m.userData.soft = true;
-  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; vec3 through = clamp((dot(geometryNormal, directLight.direction) + vec3(.09, .042, .03)) / vec3(1.09, 1.042, 1.03), 0., 1.) * directLight.color;').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF', 'reflectedLight.directDiffuse += through * diffuseBRDF');
+  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; vec3 through = clamp((dot(geometryNormal, directLight.direction) + vec3(.12, .048, .028)) / vec3(1.12, 1.048, 1.028), 0., 1.) * directLight.color;').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF', 'reflectedLight.directDiffuse += through * diffuseBRDF');
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', lit).replace('#include <lights_fragment_end>', TAME); }; m.customProgramCacheKey = () => 'skin';
 }
 /** What people wear. A light that only grazes the cloth lights no thread, so the edge of a sleeve has no jagged bright seam where the shadow picture ends. */
 export function softCloth(m: T.Material) {
   if (m.userData.soft || !(m as T.MeshStandardMaterial).isMeshStandardMaterial || m.transparent) return; m.userData.soft = true; const was = m.onBeforeCompile, key = m.customProgramCacheKey();
-  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * smoothstep(.03, .46, dotNL) * directLight.color;');
-  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', lit).replace('#include <lights_fragment_end>', TAME.replace(/reflectedLight\.directDiffuse\.r = [^;]+;/, '').replace('vec3(.45)', 'vec3(.09)')); }; m.customProgramCacheKey = () => key + 'cloth';
+  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * smoothstep(0., .16, dotNL) * directLight.color;');
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', lit).replace('#include <lights_fragment_end>', TAME.replace(/reflectedLight\.directDiffuse\.r = [^;]+;/, '').replace('vec3(.18)', 'vec3(.09)')); }; m.customProgramCacheKey = () => key + 'cloth';
+}
+/** Hair, brows, lashes and beard: soft wrap diffuse, subtle warm backlit rim tied to real light, capped specular, and alpha-to-coverage for cutout strands. */
+export function softHair(m: T.Material) {
+  if (m.userData.soft || !(m as T.MeshStandardMaterial).isMeshStandardMaterial) return; m.userData.soft = true; const std = m as T.MeshStandardMaterial, was = m.onBeforeCompile, key = m.customProgramCacheKey();
+  if (std.alphaTest > 0) std.alphaToCoverage = true;
+  const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = clamp((dot(geometryNormal, directLight.direction) + .22) / 1.22, 0., 1.) * directLight.color;');
+  const end = '#include <lights_fragment_end>\n{ vec3 base = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.directDiffuse += base * pow(1. - saturate(dot(normal, geometryViewDir)), 3.) * .65; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.24)); }';
+  m.onBeforeCompile = (s, r) => { was.call(m, s, r); s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', lit).replace('#include <lights_fragment_end>', end); }; m.customProgramCacheKey = () => key + 'hair';
 }
