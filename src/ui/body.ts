@@ -4,7 +4,7 @@ const h = (html: string) => { const t = document.createElement('template'); t.in
 /** Seconds the lost part stays behind, and seconds the mark of a blow lasts. */ const LINGER = .55, BLOW = 1.4;
 export class Body {
   el = h('<div class="body"><div class="vital" role="meter" aria-label="Health" aria-valuemin="0" aria-valuemax="100"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 2.5h5v5h5v5h-5v5h-5v-5h-5v-5h5z"/></svg><div class="life"><i class="next"></i><i class="lost"></i><i class="now"></i></div></div></div>'); finds = h('<div class="finds" role="status"></div>'); /** Points at whatever hurt you. */ blow = h('<div class="blow" aria-hidden="true"><svg viewBox="-150 -150 300 300"><path d="M-46-112A121 121 0 0 1 46-112L41-100A108 108 0 0 0-41-100Z"/></svg></div>');
-  private vital = this.el.querySelector<HTMLElement>('.vital')!; private bars = ['now', 'lost', 'next'].map((c) => this.el.querySelector<HTMLElement>('.' + c)!); private was = ''; private now = 100; private lost = 100; private wait = 0; private health = 100; private wounds = 0; private since = 9; private drawn = '';
+  private vital = this.el.querySelector<HTMLElement>('.vital')!; private bars = ['now', 'lost', 'next'].map((c) => this.el.querySelector<HTMLElement>('.' + c)!); private was = ''; private now = 100; private lost = 100; private wait = 0; private health = 100; private wounds = 0; private since = 9; private drawn = ''; private blowOp = ''; private blowTr = '';
   /** slot: where the thing that heals is shown, a button on a phone. */
   constructor(private game: Game, private touch: boolean, private slot: HTMLElement) { if (!touch) { slot.className = 'slot'; this.el.append(slot); } }
   /** Something new in his pockets. Shells found with no gun yet are only another thing he carries. */
@@ -15,7 +15,7 @@ export class Body {
     if (y.health < this.health - 1) this.wait = LINGER; else if (y.health > this.lost) this.lost = y.health; this.health = y.health; this.now = y.health < this.now ? y.health : chase(this.now, y.health, 9, dt); if ((this.wait -= dt) <= 0) this.lost = Math.max(this.now, this.lost - dt * 90);
     const next = g.treating ? Math.min(100, y.health + ITEMS[g.treating].heals!) : 0, all = [this.now, this.lost, next], d = all.map((n) => n.toFixed(1)).join(); if (d !== this.drawn) { this.drawn = d; this.bars.forEach((b, i) => { b.style.transform = `translateX(${(all[i] - 100).toFixed(1)}%)`; }); this.vital.setAttribute('aria-valuenow', y.health.toFixed(0)); this.vital.classList.toggle('low', y.health <= 30); }
     this.since += dt; if (y.wounds < this.wounds) this.wounds = y.wounds; if (y.wounds > this.wounds) { this.wounds = y.wounds; this.since = 0; this.vital.animate([{ transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 200 }); }
-    const k = clamp(1.6 * (1 - this.since / BLOW)); this.blow.style.opacity = String(k); if (k > 0) this.blow.style.transform = `rotate(${(Math.atan2(y.from.z - y.pos.z, y.from.x - y.pos.x) / DEG - y.yaw).toFixed(1)}deg)`;
+    const k = clamp(1.6 * (1 - this.since / BLOW)), op = k.toFixed(2); if (op !== this.blowOp) { this.blowOp = op; this.blow.style.opacity = op; } if (k > 0) { const tr = `rotate(${(Math.atan2(y.from.z - y.pos.z, y.from.x - y.pos.x) / DEG - y.yaw).toFixed(1)}deg)`; if (tr !== this.blowTr) { this.blowTr = tr; this.blow.style.transform = tr; } }
     this.help();
   }
   /** The thing that fits this wound, how many, and how far along he is. */

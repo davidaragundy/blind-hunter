@@ -6,7 +6,7 @@ const make = (kind: string, name: string) => { const e = document.createElementN
 /** The same peak always looks the same. */ const shape = (i: number, loud: number) => { let d = ''; for (let k = -6; k <= 6; k++) { const r = Math.abs(Math.sin((i + 1) * 12.9898 + k * 78.233) * 43758.5453) % 1, y = Math.max(2, 46 * loud * (.35 + .65 * r) * Math.exp(-((k / 3.6) ** 2))); d += `M${(k * 2.7).toFixed(1)} ${(-y).toFixed(1)}V${y.toFixed(1)}`; } return d; };
 export class Tape {
   el = document.createElement('div'); private svg = make('svg', 'line') as SVGSVGElement; private thumb = make('g', 'thumb'); private time = document.createElement('p'); private hint = document.createElement('p'); private marks: Element[] = [];
-  private peaks: Peak[] = []; private heard = new Set<number>(); private done: (() => void) | null = null; private x = 0; private hours = 4; private rest = 0; private idle = 0; private now = -1; private moved = false;
+  private peaks: Peak[] = []; private heard = new Set<number>(); private done: (() => void) | null = null; private x = 0; private hours = 4; private rest = 0; private idle = 0; private now = -1; private moved = false; private drawn = '';
   /** Without a screen, or for somebody who only wants to see the place: it goes from one to the next by itself. */ skim = false;
   constructor(private input: Input, private touch: boolean) {
     this.el.className = 'tape'; this.time.className = 'time'; this.hint.className = 'how'; this.svg.setAttribute('viewBox', `0 0 ${W} ${MID * 2}`); this.svg.setAttribute('preserveAspectRatio', 'none'); this.el.setAttribute('role', 'slider'); this.el.setAttribute('aria-label', 'The recording'); this.el.append(this.hint, this.svg, this.time);
@@ -16,7 +16,7 @@ export class Tape {
   private get last() { return this.peaks.length - 1; } private get free() { return this.heard.size >= this.last; }
   /** Comes back when the last one has been heard. */
   run(peaks: Peak[], hours = 4) {
-    this.end(); this.peaks = [...peaks].sort((a, b) => a.at - b.at); this.hours = hours; this.heard.clear(); this.x = this.idle = this.rest = 0; this.now = -1; this.moved = false; if (!peaks.length) return Promise.resolve();
+    this.end(); this.peaks = [...peaks].sort((a, b) => a.at - b.at); this.hours = hours; this.heard.clear(); this.x = this.idle = this.rest = 0; this.now = -1; this.moved = false; this.drawn = ''; if (!peaks.length) return Promise.resolve();
     const flat = make('path', 'flat'); flat.setAttribute('d', `M0 ${MID}H${W}`); this.marks = this.peaks.map((p, i) => { const g = make('g', 'peak'), s = make('path', ''); s.setAttribute('d', shape(i, p.loud ?? .8)); g.setAttribute('transform', `translate(${p.at * W} ${MID})`); g.append(s); return g; }); this.thumb.replaceChildren(make('path', 'needle')); this.thumb.firstElementChild!.setAttribute('d', `M0 6V${MID * 2 - 6}`); this.svg.replaceChildren(flat, ...this.marks, this.thumb);
     this.hint.textContent = this.touch ? 'Drag your thumb to a peak' : 'Move to a peak'; this.el.classList.add('on'); this.draw(); return new Promise<void>((f) => { this.done = f; });
   }
@@ -26,7 +26,7 @@ export class Tape {
   private async play(i: number) {
     this.now = i; this.heard.add(i); this.input.slide = null; this.marks[i].classList.add('on'); this.x = this.peaks[i].at - .012; const f = this.done; await this.peaks[i].play(); if (this.done !== f || !f) return; this.marks[i].classList.replace('on', 'old'); this.now = -1; this.idle = this.rest = 0; if (i === this.last) this.end();
   }
-  private draw() { this.thumb.setAttribute('transform', `translate(${(this.x * W).toFixed(1)} 0)`); const s = Math.round(this.x * this.hours * 3600), two = (n: number) => String(n).padStart(2, '0'); this.time.textContent = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; this.time.style.left = `${this.x * 100}%`; this.marks[this.last]?.classList.toggle('shut', !this.free); this.hint.classList.toggle('gone', this.moved || this.now >= 0); }
+  private draw() { const tx = (this.x * W).toFixed(1), s = Math.round(this.x * this.hours * 3600), gone = this.moved || this.now >= 0, key = `${tx}|${s}|${this.free}|${gone}`; if (key === this.drawn) return; this.drawn = key; this.thumb.setAttribute('transform', `translate(${tx} 0)`); const two = (n: number) => String(n).padStart(2, '0'); this.time.textContent = `${Math.floor(s / 3600)}:${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`; this.time.style.left = `${this.x * 100}%`; this.marks[this.last]?.classList.toggle('shut', !this.free); this.hint.classList.toggle('gone', gone); }
   tick(dt: number) {
     if (!this.done) return; if (this.now >= 0) { const p = this.peaks[this.now]; this.x = Math.min(p.at + .014, this.x + dt * .0022); this.draw(); return; }
     this.input.slide = (d) => this.drag(d); const near = (gap: number) => this.peaks.findIndex((p, i) => !this.heard.has(i) && (i < this.last || this.free) && Math.abs(p.at - this.x) < gap), at = near(WIDE / W);
