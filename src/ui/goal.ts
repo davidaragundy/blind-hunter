@@ -1,5 +1,5 @@
 /** What he is after, in a few words. It shows when it changes and then leaves him alone; G, or the button on a phone, brings it back. A nudge is kept for somebody who asks twice, or has been at it for a while. */
-const SHOWN = 7, STUCK = 90, LOST = 210;
+const SHOWN = 7, STUCK = 45, LOST = 120;
 /** How to work something, not where to go: he can't guess a button, so that is said at once. */ const HOW = /\[|^(Click|Press|Hold|Tap|Aim|Swipe|Push)\b/;
 export class Goal {
   el = document.createElement('div'); private text = ''; private more = ''; private left = 0; private since = 0; private help = false; private told = 0; private last = ''; private when = -9; private time = 0;

@@ -31,7 +31,7 @@ async function story(s: Stage) {
   await s.game.meet('randy');
   for (const [n, p, v] of [['wind', V(-6.4, 5.5, 17.2), .5], ['wind', V(16.2, 6, 15.8), .5], ['chime', V(8, 2.1, 12.2), .55]] as const) if (sound.length(n)) s.loop(n, p, v);
   man = s.spawn(-3.4, 5.6, 250, 'randy'); if (man) { man.tool?.removeFromParent(); man.tool = null; /* nobody kills him out here: the wrench only holds him off */ man.health = 1e5; await s.game.lantern(man); away(man); }
-  await s.show(); play('gate', V(6.6, 1.2, 21.4), .7); void s.wait(1.5).then(() => { play('gateShut', V(6.6, 1.2, 21.6), 1); }); void home(); await s.come({ z: 20.1, yaw: 270 }, 2.2); s.game.input.enabled = true; you.held = false; s.goal('Get into the house', 'That back door has seen better days.'); void lantern(s, play);
+  await s.show(); play('gate', V(6.6, 1.2, 21.4), .7); void s.wait(1.5).then(() => { play('gateShut', V(6.6, 1.2, 21.6), 1); }); void home(); await s.come({ z: 20.1, yaw: 270 }, 2.2); s.game.input.enabled = true; you.held = false; s.goal('Get into the house', 'Try the back door, the side window, or check the barn for a tool.'); void lantern(s, play);
 
   /** Randy, with a lamp, going about his evening. He takes no notice of a noise unless he is sent to look. */
   function randy(x: number, z: number, yaw: number) { const e = man; if (!e) return null; e.place(x, z); e.yaw = yaw; e.root.visible = true; e.lamp!.power = 1; e.lamp!.o.traverse((o) => { o.visible = true; }); e.stand(); return e; }
