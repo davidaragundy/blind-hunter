@@ -60,3 +60,25 @@ Start `npx vite --port 5180 --host 127.0.0.1`, then:
 - `node tools/test/sheet.mjs <out> run.log <part>` lays the pictures of one part out on sheets.
 - About 25 to 30 minutes a route on 4 cores, 3 to 5 GB of memory each, so two at once at most on 16 GB.
 - The routes differ in choices, listed as `R` in `whole.mjs`. `third` and `fourth` shoot in the last part (`SHOOT`, `FELL`).
+
+## Updated 30 Dec 2026
+
+Fixed and merged across PR #1–#8 on `main`:
+- **PR #1 (`fac876e`)**: Resolved collisions, softlocks, and hand/weapon wall clipping (`walls.js` shotgun 4/52 → 1/52 at `0.04 m`, 0 barrel hits; `stops.js` 42/42 `ok`).
+- **PR #2 (`82a8480`)**: Cut GPU/CPU load, texture memory (all active places ≤ 332 MB tex, `faceMax: 2048`), and load times (27–54% faster across `road`, `yard`, `ground`, `upstairs`, `cellar`, `sundays`).
+- **PR #3 (`02a9dea`)**: Improved character acting, sleep guards (Kayla eyes shut), Lindsey neck roll (`headXDotUp: 0.987`), Arlie tremor smoothing, and scene pacing.
+- **PR #4 (`cf3dd80`)**: Fixed irregular rim terminator on clothes (`baked.ts`), upgraded `softHair`/`softSkin`/`softCloth`/eye shaders, and tamed close flashlight wall blowout (`lampI: 25.38 → 3.52`, `spillI: 10 → 0.49`).
+- **PR #5 (`0c529f8`)**: Improved tangential wall sliding, forward-only sprint, jump buffer/coyote hop, quick-turn cancellation, ADS auto-aim reduction, revolver cylinder check (`R`), shove hitstop/jolt, and door hold time.
+- **PR #6 (`e4dd389`)**: Deduplicated HRTF `Ears.load()`, added Lanczos-3 resampling, cleaned expired `Spot` sends / `stunner` / faded `air` beds / finished `knocks` rubs, added smooth `Echo.put()` crossfades, world-space shotgun positions, `dry: true` on `carInside`, and preloaded `shovel`/`rush`/`drag`/`fist` (no noise reduction or per-frame filter mutations).
+- **PR #7 (`3936ccc`)**: Added iPhone safe-area vars and `100dvh`, cached touch button geometry (no `getBoundingClientRect()` on move), `44 px` touch pick buttons, removed `.reading.held` gradients, fixed `.pads.away:not(.edit)` so the layout editor is always visible, fixed `Reader` pointer lock/`Escape`, `Check` `rAF`/rotation restore, `healSnap` restore, 0 idle DOM mutations across 30 ticks, and generated `public/assets/items/padkey.webp`.
+- **PR #8**: Split `src/game/father.ts` (768 lines, 207 KB) into `src/game/father/{math,hand,lights,combat,tools,interact}.ts` plus thin orchestrator, deduplicated `Hands` interface (`pry?`/`smash?`/`pane?`), and synced `docs/STATE.md`, `README.md`, and `docs/OPEN-PROBLEMS.md`.
+
+Still open / owner decisions:
+- **Supper: Randy did not sit down** (rare flake, cause unknown; not reproduced in PR #1–#8 checks).
+- **`tools/test/checks/sources.js`**: pre-existing test bug does not exclude Eric's own `jacket`/`jacketTurn` foley when moving toward doors and invokes `t.use` on a `Thing` lacking `d.grip`.
+- **Voices (Gemini TTS)**: 11 lines in `tools/voice/drama/patch-1.txt` (`J15 A96 A97 A32 A37 A85 D102 D143 D19 R18 R48`) still need `gemini-3.8-flash-tts` API key/quota.
+- **Lindsey's right elbow/sleeve skinning kink** in `sundays` (Blender `.glb` asset).
+- **Road light bake**: `node tools/bake.mjs road 32`.
+- **Looks backlog**: grass straight edge at mouth of drive, identical spotless green boots, Arlie's barber jacket, shimmering overalls, blood/hit puff close-ups.
+- **Not testable in this cloud environment**: real iPhone/Safari, real MacBook GPU/fans, voices & HRTF spatial audio by ear, physical gamepad, Gemini TTS API, and full route run (`tools/test/whole.mjs`, only run when requested).
+

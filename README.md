@@ -20,7 +20,7 @@ Keyboard and mouse: WASD, Shift to run, X to turn round quickly, mouse to turn, 
 | | |
 | --- | --- |
 | `src/engine/` | `view` picture and quality levels, `audio` positioned sound, `physics` Rapier, `nav` ways to walk, `anim` blended clips, `input`, `assets` |
-| `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you, `arms` the gun and the hands on it (pose, springs, kick, the empty shell), `father` his free hands: they reach, grip, turn, take and let go, `limbs` one arm and how fingers bend for each grip, `skin` skin, shirt and watch, `puffs` smoke, fire and sparks, `enemy`, `ragdoll`, `door`, `fx` |
+| `src/game/` | `game` one try at a place, `level` builds a place from JSON, `hunter` you, `arms` the gun and the hands on it (pose, springs, kick, the empty shell), `father` (+ `src/game/father/`: `math`, `hand`, `lights`, `combat`, `tools`, `interact`) his free hands: they reach, grip, turn, take and let go, `limbs` one arm and how fingers bend for each grip, `skin` skin, shirt and watch, `puffs` smoke, fire and sparks, `enemy`, `ragdoll`, `door`, `fx` |
 | `src/levels/` | one file per place: its sounds, what comes next, and its story as a list of steps (`src/game/stage.ts` has the words for it) |
 | `src/ui/` | menus, the crosshair (`sight`), shells (`ammo`), health, what heals, where a blow came from, finds (`body`), action prompt (`prompt`), hints for his hands (`tip`), inventory (`bag`), touch controls, styles |
 | `src/settings.ts` | what the player chose |
@@ -60,7 +60,7 @@ export const porch: Place = { file: 'porch.json', next: 'room', async story(s) {
 
 `ground` in the JSON says what steps sound like in a rectangle, and `solid` lists fences and rails, which stop bodies but not sound. `tools/levels/porch.mjs` uses both.
 
-A story can also `speak` from a place, `loop` a sound, set a `goal`, and mark a `checkpoint`; `s.from` says which checkpoint this try starts at. Boxes in the JSON with an `id` that starts with `shells` are picked up by walking past them. `sees` and pieces named `r<number>_` let a big place draw only what can be seen. `src/levels/basement.ts` uses all of it.
+A story can also `speak` from a place, `loop` a sound, set a `goal`, and mark a `checkpoint`; `s.from` says which checkpoint this try starts at. Boxes in the JSON with an `id` that starts with `shells` are picked up by walking past them. `sees` and pieces named `r<number>_` let a big place draw only what can be seen. `src/levels/ground.ts` uses all of it.
 
 A story must also work when `s.spawn` returns null: the tests play places empty.
 
