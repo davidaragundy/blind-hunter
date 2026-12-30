@@ -6,7 +6,7 @@ export class Face {
   /** How much of each expression he should wear, 0 to 1. */ want: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private now: Record<Mood, number> = { grin: 0, snarl: 0, wide: 0, cry: 0 }; private next = 1 + Math.random() * 3; private lid = 9; private parts: T.SkinnedMesh[]; /** Eyes shut, whatever else happens. */ shut = 0; private closed = 0;
   /** Lips pushed forward, 0 to 1. */ round = 0; /** Where his eyes look, from straight ahead, in degrees: to his left, and up. */ eyes = { x: 0, y: 0 }; /** Eyes half shut with crying or weariness. */ heavy = 0; /** What the mouth asks of the rest of the face while he talks. */ speech = { wide: 0, loud: 0 }; /** The mouth is open: 0 to 1. */ gape = 0; /** One blink now. */ wink() { this.lid = 0; this.next = 1 + Math.random() * 3; } private lidded = 0; private hung = 0;
   private head?: T.Object3D;
-  constructor(parts: T.SkinnedMesh[]) { shapes(parts); this.head = parts[0]?.skeleton.getBoneByName('head'); this.parts = parts.filter((p) => p.morphTargetDictionary && p.morphTargetInfluences?.length); for (const p of parts) for (const m of [p.material].flat() as T.MeshStandardMaterial[]) { if (m.name === 'Lens') { p.castShadow = p.receiveShadow = false; m.depthWrite = false; m.envMapIntensity = 2.2; m.roughness = Math.min(m.roughness, .06); } if (m.name === 'Teeth' && !m.userData.tuned) { m.userData.tuned = true; m.color.multiplyScalar(.82); m.roughness = Math.max(m.roughness, .32); } if (m.name === 'Beard') p.castShadow = false; } }
+  constructor(parts: T.SkinnedMesh[]) { shapes(parts); this.head = parts[0]?.skeleton.getBoneByName('head'); this.parts = parts.filter((p) => p.morphTargetDictionary && p.morphTargetInfluences?.length); for (const p of parts) for (const m of [p.material].flat() as T.MeshStandardMaterial[]) { if (m.name === 'Lens') { p.castShadow = p.receiveShadow = false; m.depthWrite = false; m.envMapIntensity = 1.4; m.roughness = Math.min(m.roughness, .08); } if (m.name === 'Eyes') softEyes(m); if (m.name === 'Teeth' && !m.userData.tuned) { m.userData.tuned = true; m.color.multiplyScalar(.82); m.roughness = Math.max(m.roughness, .32); } if (m.name === 'Beard') p.castShadow = false; } }
   get real() { return this.parts.length > 0; }
   only(mood: Mood | '', much = 1) { for (const k of MOODS) this.want[k] = k === mood ? much : 0; }
   tick(dt: number) {
@@ -42,6 +42,13 @@ export function softSkin(m: T.Material) {
   if (m.userData.soft) return; m.userData.soft = true;
   const lit = T.ShaderChunk.lights_physical_pars_fragment.replace('vec3 irradiance = dotNL * directLight.color;', 'vec3 irradiance = dotNL * directLight.color; vec3 through = clamp((dot(geometryNormal, directLight.direction) + vec3(.12, .048, .028)) / vec3(1.12, 1.048, 1.028), 0., 1.) * directLight.color;').replace('reflectedLight.directDiffuse += irradiance * diffuseBRDF', 'reflectedLight.directDiffuse += through * diffuseBRDF');
   m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_pars_fragment>', lit).replace('#include <lights_fragment_end>', TAME); }; m.customProgramCacheKey = () => 'skin';
+}
+/** Eyes under a close flashlight keep natural sclera and dark irises with a crisp catchlight instead of blowing out pure white. */
+function softEyes(m: T.MeshStandardMaterial) {
+  if (m.userData.softEye) return; m.userData.softEye = true;
+  m.color.multiplyScalar(.76); m.roughness = Math.max(m.roughness, .18); m.envMapIntensity = Math.min(m.envMapIntensity ?? 1, .7);
+  const tameEye = '#include <lights_fragment_end>\n{ vec3 d = reflectedLight.directDiffuse; float mx = max(d.r, max(d.g, d.b)), top = .22; if (mx > top) reflectedLight.directDiffuse = d * (top + .36 * (1. - exp(-(mx - top) / 1.2))) / mx; reflectedLight.directSpecular = min(reflectedLight.directSpecular, vec3(.22)); }';
+  m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <lights_fragment_end>', tameEye); }; m.customProgramCacheKey = () => 'eyes'; m.needsUpdate = true;
 }
 /** What people wear. A light that only grazes the cloth lights no thread, so the edge of a sleeve has no jagged bright seam where the shadow picture ends. */
 export function softCloth(m: T.Material) {
